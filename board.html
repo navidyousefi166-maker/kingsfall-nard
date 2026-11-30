@@ -105,6 +105,33 @@ html,body{width:100%;margin:0}
  .match-layout .match-clock-row{min-height:25px;padding:0 4px;font-size:11px}
  .match-layout .match-clock-value{min-width:58px;font-size:15px;padding:1px 7px}
 }
+
+/* End-of-match celebration, shared by online and offline matches. */
+#match-result{width:min(92vw,420px);max-width:92vw;max-height:92dvh;overflow:auto;padding:0;border:1px solid var(--nard-rim,#b58f5e);border-radius:24px;text-align:center;background:radial-gradient(ellipse at 50% 0,var(--nard-glow,#244a3c),var(--nard-bg,#101f1a) 75%);box-shadow:0 20px 70px #0009;color:var(--nard-fg,#fbf1db)}
+#match-result::backdrop{background:#050a10c9;backdrop-filter:blur(4px)}
+#match-result .result-inner{position:relative;isolation:isolate;padding:26px 22px 18px;overflow:hidden}
+#match-result .result-kicker{font:700 10px/1.5 Arial,sans-serif;letter-spacing:3px;color:var(--nard-muted,#e0cfae);margin-bottom:18px}
+#match-result .result-emblem{position:relative;width:100px;height:100px;margin:auto auto 14px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--nard-line,#456050);background:#ffffff0b}
+#match-result .result-emblem svg{width:64px;height:64px}
+#match-result[data-win="true"] .result-emblem{border-color:#e9bf68;background:radial-gradient(circle,#e9bf6833,transparent);box-shadow:0 0 42px #f4cb6240}
+#match-result[data-win="true"] .result-emblem{animation:nard-result-pop .55s cubic-bezier(.15,.8,.2,1) both}
+#match-result .result-victory{display:none;color:#f1ce7b}
+#match-result[data-win="true"] .result-victory{display:block}
+#match-result[data-win="true"] .result-defeat{display:none}
+#match-result .result-defeat{color:var(--nard-muted,#e0cfae)}
+#match-result h2{font-size:clamp(28px,6vw,38px);line-height:1.3;margin:10px 0}
+#match-result[data-win="true"] h2{color:#f4d18c}
+#match-result .result-reason{font-size:14px;color:var(--nard-muted,#e0cfae);margin:7px 0 20px}
+#match-result .result-scores{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 20px}
+#match-result .result-score{display:grid;gap:4px;padding:10px 5px;border:1px solid var(--nard-line,#456050);border-radius:12px;background:#ffffff09;font-size:12px;color:var(--nard-muted,#e0cfae)}
+#match-result .result-score b{font-size:22px;color:var(--nard-fg,#fbf1db);font-variant-numeric:tabular-nums}
+#match-result .result-inner button{margin:8px 0 0;padding:10px;border-radius:11px}
+#match-result .result-inner .result-review{border:0;background:transparent;color:var(--nard-muted,#e0cfae);font-size:12px}
+#match-result .result-confetti{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+#match-result .result-confetti i{position:absolute;top:-18px;width:7px;height:12px;border-radius:2px;animation:nard-result-fall 2.8s ease-in both}
+@keyframes nard-result-fall{0%{transform:translateY(-15px) rotate(0);opacity:1}90%{opacity:.9}100%{transform:translateY(500px) rotate(640deg);opacity:0}}
+@keyframes nard-result-pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){#match-result .result-confetti{display:none}#match-result .result-emblem{animation:none!important}}
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
@@ -113,6 +140,19 @@ html,body{width:100%;margin:0}
 <section class="controls"><div><b id="turn"></b><p id="msg" aria-live="polite"></p></div></section>
 <div class="tray"><button id="bar"></button><button id="off"></button></div>
 <dialog id="dialog"><h2>بازی جدید</h2><p>حریف را انتخاب کن.</p><button id="cpu">مقابل کامپیوتر</button><button id="local">دونفره روی همین دستگاه</button><button id="cancel">ادامهٔ بازی فعلی</button></dialog>
+<dialog id="match-result" aria-labelledby="result-title"><div class="result-inner">
+<div class="result-confetti" aria-hidden="true"></div>
+<div class="result-kicker" lang="en" dir="ltr">KINGSFALL · NARD</div>
+<div class="result-emblem" aria-hidden="true">
+<svg class="result-victory" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path fill="#dcae4e" fill-opacity=".26" d="M18 9h28v14c0 12-6 19-14 19s-14-7-14-19z"/><path d="M18 13H8v7c0 9 5 14 14 14M46 13h10v7c0 9-5 14-14 14M32 42v9M22 56h20M25 51h14v5"/><path fill="#f3cf83" stroke="none" d="m32 15 2.5 5.3 5.8.8-4.1 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.1-4.1 5.8-.8z"/></svg>
+<svg class="result-defeat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="10" y="10" width="31" height="31" rx="8" transform="rotate(-12 25 25)"/><rect x="29" y="29" width="27" height="27" rx="7" transform="rotate(12 42 42)" fill="var(--nard-bg,#101f1a)"/><g fill="currentColor" stroke="none"><circle cx="19" cy="19" r="2.8"/><circle cx="31" cy="30" r="2.8"/><circle cx="42" cy="42" r="3"/></g></svg>
+</div>
+<h2 id="result-title"></h2><p class="result-reason" id="result-reason"></p>
+<div class="result-scores"><div class="result-score"><span id="result-first-label"></span><b id="result-first-score"></b><span>مهره خارج‌شده</span></div><div class="result-score"><span id="result-second-label"></span><b id="result-second-score"></b><span>مهره خارج‌شده</span></div></div>
+<button type="button" class="gold" id="result-next">بازی بعدی</button>
+<button type="button" id="result-home">بازگشت به خانه</button>
+<button type="button" class="result-review" id="result-review">مشاهده تخته</button>
+</div></dialog>
 </main><script>
 (()=>{
  const button=document.getElementById('landscape-fullscreen');
