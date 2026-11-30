@@ -1,16 +1,49 @@
-import {accountEmail,enterAccount,signOutAccount} from './network.js';
+import {accountEmail,enterAccount,signOutAccount,getAvatars,setAvatar} from './network.js';
 const $=id=>document.getElementById(id);
 const dialog=$('auth-dialog'),sign=$('sign-in'),form=$('auth-form'),email=$('auth-email'),password=$('auth-password'),message=$('auth-message');
-let busy=false;
+let busy=false,avatarEpoch=0;
+const avatarPanel=document.createElement('section');
+avatarPanel.hidden=true;avatarPanel.style.cssText='text-align:center;margin:10px 0';
+const avatarButton=document.createElement('button');avatarButton.type='button';avatarButton.setAttribute('aria-label','انتخاب عکس پروفایل');avatarButton.style.cssText='display:flex;align-items:center;justify-content:center;width:86px;height:86px;border-radius:50%;margin:8px auto;padding:0;overflow:hidden;font-size:30px;background:var(--nard-bg);color:var(--nard-fg)';
+const avatarImage=document.createElement('img');avatarImage.alt='';avatarImage.style.cssText='width:100%;height:100%;object-fit:cover';avatarImage.hidden=true;
+const avatarIcon=document.createElement('span');avatarIcon.textContent='＋';avatarButton.append(avatarImage,avatarIcon);
+const avatarHint=document.createElement('p');avatarHint.textContent='برای تغییر عکس پروفایل روی دایره بزن.';avatarHint.style.fontSize='12px';
+const avatarFile=document.createElement('input');avatarFile.type='file';avatarFile.accept='image/jpeg,image/png,image/webp,image/gif';avatarFile.hidden=true;
+const avatarRemove=document.createElement('button');avatarRemove.type='button';avatarRemove.textContent='حذف عکس';avatarRemove.hidden=true;avatarRemove.style.cssText='font-size:12px;padding:5px 12px';
+avatarPanel.append(avatarButton,avatarHint,avatarFile,avatarRemove);$('auth-account').before(avatarPanel);
+function paintAvatar(base64){avatarImage.hidden=!base64;avatarIcon.hidden=!!base64;avatarRemove.hidden=!base64;if(base64)avatarImage.src='data:image/jpeg;base64,'+base64;else avatarImage.removeAttribute('src')}
+async function loadAvatar(){
+ const epoch=++avatarEpoch,email=accountEmail();paintAvatar(null);
+ if(!email)return;
+ try{const a=await getAvatars();if(epoch===avatarEpoch&&accountEmail()===email)paintAvatar(a.self)}catch{}
+}
+async function compressAvatar(file){
+ if(!file||!/^image\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>15000000)throw Error('عکس معتبر کمتر از ۱۵ مگابایت انتخاب کن.');
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  const canvas=document.createElement('canvas');canvas.width=192;canvas.height=192;
+  const ctx=canvas.getContext('2d');const side=Math.min(img.naturalWidth,img.naturalHeight);
+  if(!side)throw Error('عکس معتبر نیست.');
+  ctx.fillStyle='#eeeeee';ctx.fillRect(0,0,192,192);
+  ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,192,192);
+  for(const q of [.86,.72,.56,.4]){const data=canvas.toDataURL('image/jpeg',q).split(',')[1];if(data&&data.length<=87384)return data}
+  throw Error('حجم عکس زیاد است.');
+ }finally{URL.revokeObjectURL(url)}
+}
+avatarButton.onclick=()=>{if(!busy&&accountEmail())avatarFile.click()};
+avatarFile.onchange=async()=>{const file=avatarFile.files[0];avatarFile.value='';if(!file||busy||!accountEmail())return;setBusy(true);++avatarEpoch;message.textContent='در حال ذخیره عکس…';try{const data=await compressAvatar(file);await setAvatar(data);paintAvatar(data);message.textContent='عکس پروفایل ذخیره شد.'}catch(e){message.textContent=e.message||'ذخیره عکس انجام نشد.'}finally{setBusy(false)}};
+avatarRemove.onclick=async()=>{if(busy||!accountEmail())return;setBusy(true);++avatarEpoch;try{await setAvatar(null);paintAvatar(null);message.textContent='عکس پروفایل حذف شد.'}catch(e){message.textContent=e.message}finally{setBusy(false)}};
+
 function refresh(){
  const current=accountEmail();
  sign.textContent=current?'Account':'Sign In';
  $('auth-title').textContent=current?'حساب کاربری':'ورود یا ثبت‌نام';
  $('auth-intro').hidden=!!current;form.hidden=!!current;
  $('auth-account').hidden=!current;$('auth-account').textContent=current||'';
- $('auth-logout').hidden=!current;
+ $('auth-logout').hidden=!current;avatarPanel.hidden=!current;void loadAvatar();
 }
-function setBusy(value){busy=value;for(const id of ['auth-send','auth-logout','auth-close','auth-show','auth-email','auth-password'])$(id).disabled=value}
+function setBusy(value){busy=value;for(const id of ['auth-send','auth-logout','auth-close','auth-show','auth-email','auth-password'])$(id).disabled=value;avatarButton.disabled=value;avatarRemove.disabled=value}
 sign.onclick=()=>{message.textContent='';password.value='';password.type='password';$('auth-show').textContent='نمایش';refresh();dialog.showModal()};
 $('auth-close').onclick=()=>{if(!busy){password.value='';dialog.close()}};
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else password.value=''});
