@@ -1,7 +1,7 @@
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
-import {requestGame,getAvatars} from './network.js';
+import {requestGame,getAvatars,requestRematch} from './network.js';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
@@ -347,6 +347,62 @@ if(online)setInterval(tickClock,100);
 // A result is shown once per completed match, only after authoritative confirmation online.
 let presentedResult=null;
 const resultDialog=$('match-result');
+let resultTimer=null,resultUntil=0,rematchBusy=false,rematchLeaving=false;
+function stopResultTimer(){clearInterval(resultTimer);resultTimer=null}
+async function rematchAction(action){
+ if(!online||!remote?.id||rematchBusy||rematchLeaving)return;
+ rematchBusy=true;
+ try{
+  const result=await requestRematch(remote.id,action);
+  if(result.state==='matched'&&result.id){
+   rematchLeaving=true;stopResultTimer();location.replace('board.html?online&match='+encodeURIComponent(result.id));return;
+  }
+  if(!resultDialog.open)return;
+  const btn=$('result-rematch'),msg=$('rematch-status');
+  if(result.state==='open'){
+   btn.disabled=!!result.self;
+   btn.textContent=result.self?'در انتظار حریف…':result.opponent?'قبول ریمچ':'ریمچ';
+   msg.textContent=result.self?'درخواست ریمچ ارسال شد.':result.opponent?'حریف درخواست ریمچ داده است.':'';
+  }else{
+   btn.disabled=true;msg.textContent=result.state==='busy'?'یکی از بازیکنان وارد بازی دیگری شده است.':'فرصت ریمچ پایان یافت.';
+  }
+ }catch{if(resultDialog.open){$('rematch-status').textContent='ارتباط برقرار نشد؛ دوباره تلاش کن.';if(action==='offer')$('result-rematch').disabled=false}}
+ finally{rematchBusy=false}
+}
+function startResultTimer(){
+ stopResultTimer();resultUntil=performance.now()+10000;
+ $('result-countdown').textContent='بستن خودکار: ۱۰ ثانیه';
+ $('result-rematch').disabled=false;$('result-rematch').textContent='ریمچ';$('rematch-status').textContent='';
+ let lastPoll=0;
+ resultTimer=setInterval(()=>{
+  if(!resultDialog.open){stopResultTimer();return}
+  const left=Math.max(0,Math.ceil((resultUntil-performance.now())/1000));
+  $('result-countdown').textContent='بستن خودکار: '+fa(left)+' ثانیه';
+  if(left===0){stopResultTimer();if(online)void closeResult();else resultDialog.close();return}
+  if(online&&performance.now()-lastPoll>=900){lastPoll=performance.now();void rematchAction('status')}
+ },200);
+ if(online)void rematchAction('status');
+}
+async function closeResult(destination=null){
+ stopResultTimer();
+ if(online&&remote?.id&&!rematchLeaving){
+  // Wait for any in-flight offer to finish before declining; both are serialized by the server.
+  while(rematchBusy&&!rematchLeaving)await new Promise(r=>setTimeout(r,50));
+  if(rematchLeaving)return;
+  try{
+   const result=await requestRematch(remote.id,'decline');
+   if(result.state==='matched'&&result.id){rematchLeaving=true;location.replace('board.html?online&match='+encodeURIComponent(result.id));return}
+  }catch{}
+ }
+ if(resultDialog.open)resultDialog.close();
+ if(destination)location.assign(destination);
+}
+$('result-rematch').onclick=()=>{
+ if(online){$('result-rematch').disabled=true;void rematchAction('offer')}
+ else{resultDialog.close();s=fresh(s.cpu);selected=null;presentedResult=null;render()}
+};
+resultDialog.addEventListener('cancel',e=>{e.preventDefault();void closeResult()});
+resultDialog.addEventListener('close',stopResultTimer);
 function showMatchResult(){
   const winner=online?remote?.winner:s.winner;
   const ended=online?remote&&['done','left'].includes(remote.phase):!!winner;
@@ -374,12 +430,12 @@ function showMatchResult(){
     }
   }
   if($('dialog').open)$('dialog').close();
-  if(!resultDialog.open)resultDialog.showModal();
+  if(!resultDialog.open){resultDialog.showModal();startResultTimer()}
 }
-$('result-review').onclick=()=>resultDialog.close();
-$('result-home').onclick=()=>location.assign('./');
+$('result-review').onclick=()=>void closeResult();
+$('result-home').onclick=()=>void closeResult('./');
 $('result-next').onclick=()=>{
-  if(online){location.assign('./?search');return}
+  if(online){void closeResult('./?search');return}
   resultDialog.close();s=fresh(s.cpu);selected=null;presentedResult=null;render();
 };
 function render(){
