@@ -13,7 +13,7 @@
 <span class="quick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></span>
 </button>
 <div class="quick-queue"><span class="quick-radar" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div role="status" aria-live="polite" id="queue-status"></div></div>
-</section><a class="offline-link" href="board.html?quick">بازی مقابل کامپیوتر</a><a id="resume-local" href="board.html?resume=local" hidden>ادامهٔ بازی دونفره</a></div>
+</section><a class="offline-link" href="tournament.html" style="display:block;border:1px solid var(--nard-accent,#edcd90);border-radius:12px;padding:12px;text-align:center;margin:10px 0">🏆 تورنمنت</a><a class="offline-link" href="board.html?quick">بازی مقابل کامپیوتر</a><a id="resume-local" href="board.html?resume=local" hidden>ادامهٔ بازی دونفره</a></div>
 <div class="mini-board" aria-hidden="true"><div id="preview" class="field"></div></div>
 </section>
 <dialog id="auth-dialog" aria-labelledby="auth-title" style="width:min(92vw,390px);max-width:92vw">
@@ -84,4 +84,4 @@ try{
  const local=current?.cpu===false?current:JSON.parse(localStorage.getItem('nard-local'));
  if(local?.cpu===false&&!local.winner)document.getElementById('resume-local').hidden=false;
 }catch{}
-</script><script type="module" src="auth.js"></script><script type="module" src="lobby.js"></script></html>
+</script><script type="module" src="auth.js"></script><script type="module" src="lobby.js"></script><script type="module" src="tournament-watch.js"></script></html>
