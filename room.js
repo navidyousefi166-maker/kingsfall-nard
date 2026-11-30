@@ -49,7 +49,7 @@ function render(s){
 async function request(action='status',args={}){
  if(leaving)return false;if(busy){if(action==='status')return false;for(let i=0;i<80&&busy&&!leaving;i++)await new Promise(r=>setTimeout(r,100));if(busy||leaving)return false;}busy=true;try{const s=await lobbyRequest(action,args);render(s);if(action!=='status')status('');return true}catch(e){status(e.message);return false}finally{busy=false}
 }
-function tick(){if(state?.phase!=='lobby')return;const sec=Math.max(0,Math.ceil((expires-server-(performance.now()-anchor))/1000));$('room-expiry').textContent=state.members.some(m=>m.playing)?'مسابقه در حال برگزاری است.':'زمان باقی‌مانده بدون بازی: '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function tick(){if(state?.phase!=='lobby')return;const now=server+(performance.now()-anchor),hard=Date.parse(state.hard_expires_at),playing=state.members.some(m=>m.playing);const seconds=deadline=>Math.max(0,Math.ceil((deadline-now)/1000));const fmt=sec=>Math.floor(sec/3600)+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');const life=Number.isFinite(hard)?' | عمر باقی‌مانده اتاق: '+fmt(seconds(hard)):'';$('room-expiry').textContent=(playing?'مسابقه در حال برگزاری است.':'زمان باقی‌مانده بدون بازی: '+fmt(seconds(expires)))+life;if(Number.isFinite(hard)&&now>=hard&&!busy&&!leaving)void request('status')}
 $('room-create').onclick=()=>request('create');
 $('room-join').onsubmit=e=>{e.preventDefault();request('join',{invite_code:$('invite-input').value.trim()})};
 $('room-start').onclick=()=>request(state?.queued?'stop':'start');
