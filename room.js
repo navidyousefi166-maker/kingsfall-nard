@@ -1,9 +1,40 @@
-import {lobbyRequest,publicLobbies,lobbyAvatars} from './network.js';
+import {lobbyRequest,publicLobbies,lobbyAvatars,roomPrice,tokenWallet} from './network.js';
 import {initVoice,updateVoice,leaveVoice} from './room-voice.js';
 const $=id=>document.getElementById(id);
 let state=null,busy=false,leaving=false,everJoined=new URLSearchParams(location.search).has('return'),anchor=0,server=0,expires=0,chatKey='',membersKey='';
 const status=t=>{$('room-status').textContent=t};
 initVoice(status);
+const payment=$('payment-dialog');let pendingPayment=null,paymentEpoch=0,paying=false;
+const tokens=n=>String(n).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[Number(x)])+' توکن';
+async function refreshRoomPrice(){try{$('room-price').textContent=tokens(await roomPrice())}catch{$('room-price').textContent='نامشخص'}}
+async function openPayment(action,name=''){
+ if(paying||payment.open)return;
+ const e=++paymentEpoch;pendingPayment={action,name,price:null};
+ $('payment-type').textContent=action==='create_public'?'اتاق عمومی · '+name:'اتاق خصوصی';
+ $('payment-price').textContent='—';$('payment-balance').textContent='—';$('payment-status').textContent='در حال دریافت موجودی…';$('payment-confirm').disabled=true;
+ payment.showModal();
+ try{
+  const w=await tokenWallet();if(e!==paymentEpoch||!payment.open)return;
+  pendingPayment.price=w.room_price;$('payment-price').textContent=tokens(w.room_price);$('payment-balance').textContent=tokens(w.balance);$('room-price').textContent=tokens(w.room_price);
+  const enough=Number(w.balance)>=Number(w.room_price);
+  $('payment-status').textContent=enough?'':'موجودی توکن کافی نیست.';$('payment-confirm').disabled=!enough;
+ }catch(err){if(e===paymentEpoch&&payment.open)$('payment-status').textContent=err.message}
+}
+$('payment-cancel').onclick=()=>{if(!paying)payment.close()};
+payment.addEventListener('cancel',e=>{if(paying)e.preventDefault()});
+payment.addEventListener('close',()=>{++paymentEpoch;pendingPayment=null});
+$('payment-confirm').onclick=async()=>{
+ if(!pendingPayment||pendingPayment.price===null||paying)return;
+ const p=pendingPayment;paying=true;$('payment-confirm').disabled=true;$('payment-cancel').disabled=true;$('payment-status').textContent='در حال ساخت اتاق…';
+ try{
+  const ok=await request(p.action,{invite_code:String(p.price),...(p.action==='create_public'?{message:p.name}:{})});
+  if(ok&&state?.phase==='lobby'){payment.close()}else{
+   $('payment-status').textContent=$('room-status').textContent||'ساخت اتاق انجام نشد.';
+   try{const w=await tokenWallet();if(payment.open){p.price=w.room_price;$('payment-price').textContent=tokens(w.room_price);$('payment-balance').textContent=tokens(w.balance);$('room-price').textContent=tokens(w.room_price);$('payment-confirm').disabled=Number(w.balance)<Number(w.room_price)}}catch{}
+  }
+ }finally{paying=false;$('payment-cancel').disabled=false}
+};
+
 const kickDialog=$('kick-dialog');let kickTarget=null;
 function openKickDialog(member){
  if(state?.phase!=='lobby'||state.owner_id!==state.me||member.id===state.me||kickDialog.open)return;
@@ -43,7 +74,7 @@ async function refreshDirectory(){
  }catch(e){if(directoryKey===null){$('public-rooms').textContent=e.message;}}finally{directoryBusy=false}
 }
 $('room-public-toggle').onclick=()=>{$('room-public-form').hidden=!$('room-public-form').hidden;if(!$('room-public-form').hidden)$('room-name').focus()};
-$('room-public-form').onsubmit=e=>{e.preventDefault();request('create_public',{message:$('room-name').value.trim()})};
+$('room-public-form').onsubmit=e=>{e.preventDefault();openPayment('create_public',$('room-name').value.trim())};
 $('directory-refresh').onclick=refreshDirectory;
 $('room-publish-toggle').onclick=()=>{const f=$('room-publish-form');f.hidden=!f.hidden;if(!f.hidden)$('room-publish-name').focus()};
 $('room-publish-form').onsubmit=e=>{e.preventDefault();if(state?.owner_id!==state?.me||state?.is_public)return;void request('publish',{message:$('room-publish-name').value.trim()})};
@@ -83,7 +114,7 @@ async function request(action='status',args={}){
  if(leaving)return false;if(busy){if(action==='status')return false;for(let i=0;i<80&&busy&&!leaving;i++)await new Promise(r=>setTimeout(r,100));if(busy||leaving)return false;}busy=true;try{const s=await lobbyRequest(action,args);render(s);if(action!=='status')status('');return true}catch(e){status(e.message);return false}finally{busy=false}
 }
 function tick(){if(state?.phase!=='lobby')return;const now=server+(performance.now()-anchor),hard=Date.parse(state.hard_expires_at),playing=state.members.some(m=>m.playing);const seconds=deadline=>Math.max(0,Math.ceil((deadline-now)/1000));const fmt=sec=>Math.floor(sec/3600)+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');const life=Number.isFinite(hard)?' | عمر باقی‌مانده اتاق: '+fmt(seconds(hard)):'';$('room-expiry').textContent=(playing?'مسابقه در حال برگزاری است.':'زمان باقی‌مانده بدون بازی: '+fmt(seconds(expires)))+life;if(Number.isFinite(hard)&&now>=hard&&!busy&&!leaving)void request('status')}
-$('room-create').onclick=()=>request('create');
+$('room-create').onclick=()=>openPayment('create');
 $('room-join').onsubmit=e=>{e.preventDefault();request('join',{invite_code:$('invite-input').value.trim()})};
 $('room-start').onclick=()=>request(state?.queued?'stop':'start');
 $('room-leave').onclick=async()=>{if(leaving)return;await leaveVoice();if(await request('leave')){leaving=true;location.replace('./')}};
@@ -93,5 +124,5 @@ async function copy(value){try{await navigator.clipboard.writeText(value);status
 $('room-copy').onclick=()=>state?.invite&&copy(state.invite);
 $('room-share').onclick=()=>{if(!state?.invite)return;const url=new URL('room.html',location.href);url.searchParams.set('invite',state.invite);copy(url.href)};
 const invite=new URLSearchParams(location.search).get('invite');if(invite)$('invite-input').value=invite;
-request();refreshDirectory();setInterval(refreshDirectory,60000);setInterval(()=>request(),1800);setInterval(tick,250);
+request();refreshRoomPrice();refreshDirectory();setInterval(refreshDirectory,60000);setInterval(()=>request(),1800);setInterval(tick,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()});
