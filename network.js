@@ -144,3 +144,11 @@ export async function voiceSignal(gameId,action,sessionId=null,epoch=null,descri
  if(!response.ok)throw Error('Voice unavailable');
  return response.json();
 }
+
+export async function tournamentRequest(action='status'){
+ if(!accountEmail())throw Error('ابتدا با ایمیل وارد حساب شو.');
+ const access=await gameToken();
+ const response=await fetch(origin+'/rest/v1/rpc/nard_tournament',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({action}),signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw Error('درخواست انجام نشد. اگر بازی فعالی داری ابتدا آن را تمام کن.');
+ return response.json();
+}
