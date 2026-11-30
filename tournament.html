@@ -17,27 +17,54 @@
 .tournament-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}
 .tournament-actions button{padding:10px 18px}
 #t-status{font-size:13px;color:var(--nard-muted,#e0cfae);min-height:20px}
-.bracket-section{margin-top:24px}
-.bracket-section h2{margin-bottom:4px;font-size:21px}
-.bracket-section>p{font-size:12px;color:var(--nard-muted,#e0cfae)}
-.bracket-scroll{overflow:auto;max-height:70dvh;border:1px solid var(--nard-line,#456050);border-radius:16px;background:#0002;direction:ltr}
-.bracket{display:flex;gap:32px;padding:16px;align-items:flex-start;width:max-content;--match-step:108px;--match-height:80px}
-.bracket-round{width:180px;flex:none}
-.bracket-round h3{margin:0 0 12px;text-align:center;position:sticky;top:0;padding:10px 2px;background:var(--nard-bg,#101f1a);z-index:5;font-size:12px;color:var(--nard-accent,#edcd90)}
+
+.bracket-section{margin-top:30px}
+.bracket-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bracket-heading h2{margin:0;font-size:23px}
+.bracket-heading small{display:block;color:var(--nard-muted);font:700 10px Arial;letter-spacing:2px;margin-bottom:6px}
+#t-focus{font-size:12px;padding:8px 13px;border-radius:10px;width:auto;margin:0}
+.bracket-legend{display:flex;flex-wrap:wrap;gap:9px 16px;margin:14px 0;color:var(--nard-muted);font-size:11px}
+.bracket-legend span{display:inline-flex;align-items:center;gap:6px}
+.bracket-legend i{width:8px;height:8px;border-radius:50%;background:#87949a}
+.bracket-legend .own{background:#e8bc5c}.bracket-legend .won{background:#58b980}.bracket-legend .live{background:#64aef1}
+.bracket-scroll{overflow:auto;max-height:72dvh;border:1px solid var(--nard-line,#456050);border-radius:20px;background:radial-gradient(circle at 50% 0%,#ffffff0d,transparent 55%),var(--nard-bg,#101f1a);box-shadow:inset 0 1px 0 #ffffff12,0 12px 30px #0002;direction:ltr;overscroll-behavior:contain}
+.bracket{display:flex;gap:40px;padding:16px 18px 22px;align-items:flex-start;width:max-content;--match-step:132px;--match-height:104px}
+.bracket-round{width:214px;flex:none}
+.bracket-round h3{margin:0 0 12px;text-align:center;position:sticky;top:0;padding:9px 6px;border:1px solid var(--nard-line,#456050);border-radius:12px;background:var(--nard-bg,#101f1a);z-index:5;font-size:13px;color:var(--nard-accent,#edcd90);box-shadow:0 5px 12px #0002}
+.bracket-round h3 small{display:block;font:10px Arial;color:var(--nard-muted);margin-top:4px;letter-spacing:1px}
+.bracket-round.final h3{border-color:var(--nard-accent);background:var(--nard-glow)}
 .bracket-matches{position:relative}
-.bracket-match{box-sizing:border-box;position:absolute;left:0;right:0;height:80px;border:1px solid var(--nard-line,#456050);border-radius:9px;background:var(--nard-glow,#244a3c);direction:rtl;padding:4px 7px;display:grid;grid-template-rows:1fr 1fr 17px}
-.bracket-match.my-match{border-color:var(--nard-accent,#edcd90);box-shadow:0 0 0 1px var(--nard-accent,#edcd90)}
-.bracket-match .participant{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:4px;padding:2px 6px;font-size:12px;white-space:nowrap;overflow:hidden}
-.bracket-match .participant:first-child{border-bottom:1px solid #ffffff20}
-.bracket-match .participant.winner{color:#8ce3ac;font-weight:bold}
+.bracket-match{box-sizing:border-box;position:absolute;left:0;right:0;height:var(--match-height);border:1px solid var(--nard-line,#456050);border-radius:14px;background:linear-gradient(145deg,#ffffff0c,#00000010),var(--nard-glow,#244a3c);direction:rtl;padding:7px;display:grid;grid-template-rows:1fr 1fr 19px;box-shadow:0 5px 13px #0002,inset 0 1px 0 #ffffff0f}
+.bracket-match.my-match{border-color:#e8bc5c;box-shadow:0 0 0 2px #e8bc5c30,0 5px 16px #0003}
+.bracket-match.ready:not(.my-match){border-color:#64aef1}
+.bracket-match.playing:not(.my-match){border-color:#64aef1}
+.bracket-match.playing .match-meta::before{background:#64aef1;box-shadow:0 0 0 3px #64aef12e;animation:live-pulse 1.6s infinite}
+@keyframes live-pulse{50%{box-shadow:0 0 0 6px #64aef100}}
+.bracket-match .participant{display:flex;align-items:center;min-width:0;gap:7px;padding:3px 5px;font-size:12px;border-radius:7px;white-space:nowrap;overflow:hidden}
+.bracket-match .participant:first-child{border-bottom:1px solid #ffffff12}
+.participant .player-token{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:bold 10px Arial;background:#ffffff16;border:1px solid #ffffff24;color:var(--nard-fg)}
+.participant .player-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.participant .player-mark{flex:none;font-size:12px}
+.participant.me .player-token{background:#e8bc5c;color:#292011;border-color:#e8bc5c}
+.bracket-match .participant.winner{color:#a7edb9;background:#397b4938;font-weight:bold}
+.bracket-match .participant.winner .player-mark{color:#a7edb9}
 .bracket-match .participant.loser{opacity:.55}
-.bracket-match .match-meta{text-align:center;font-size:10px;color:var(--nard-muted,#e0cfae)}
-.bracket-match .line{position:absolute;left:100%;width:17px;border-right:1px solid var(--nard-line,#456050);pointer-events:none}
+.bracket-match .participant.empty{opacity:.55}
+.bracket-match .match-meta{display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;color:var(--nard-muted,#e0cfae);border-top:1px solid #ffffff12;margin-top:3px}
+.bracket-match .match-meta::before{content:'';width:5px;height:5px;background:#87949a;border-radius:50%}
+.bracket-match.done .match-meta::before{background:#58b980}
+.bracket-match.ready .match-meta::before{background:#64aef1}
+.bracket-match .line{position:absolute;left:100%;width:21px;border-right:1px solid var(--nard-line,#456050);pointer-events:none;box-sizing:border-box}
 .bracket-match .line.upper{top:50%;border-top:1px solid var(--nard-line,#456050)}
 .bracket-match .line.lower{bottom:50%;border-bottom:1px solid var(--nard-line,#456050)}
-.bracket-match .incoming{position:absolute;right:100%;top:50%;width:16px;border-top:1px solid var(--nard-line,#456050)}
-.bracket-match.pending{background:#ffffff06;border-style:dashed}
-#t-champion{margin:16px 0;padding:14px;text-align:center;border:1px solid var(--nard-accent,#edcd90);border-radius:12px;color:var(--nard-accent,#edcd90);font-weight:bold}
+.bracket-match .incoming{position:absolute;right:100%;top:50%;width:20px;border-top:1px solid var(--nard-line,#456050)}
+.bracket-match .line.advanced,.bracket-match .incoming.advanced{border-color:#58b980}
+.bracket-match.pending{background:#ffffff04;border-style:dashed}
+.bracket-match.final{background:linear-gradient(135deg,#d9af4c12,#ffffff06),var(--nard-glow);border-color:var(--nard-accent)}
+#t-champion{margin:16px 0;padding:24px 14px;text-align:center;border:1px solid #e8bc5c;border-radius:18px;color:#ffe0a2;background:radial-gradient(ellipse at top,#d9af4c30,transparent 75%),#292315;font-size:20px;font-weight:bold;box-shadow:0 6px 22px #0003}
+#t-champion small{display:block;font:700 10px Arial;letter-spacing:3px;margin-top:8px;color:#e8bc5c}
+@media(max-width:600px){.bracket-round{width:182px}.bracket{padding:10px 12px 18px}.bracket-section h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.bracket-match.playing .match-meta::before{animation:none}}
 </style>
 <main class="tournament-page"><header><strong>KINGSFALL · NARD</strong><a href="./">خانه</a></header>
 <section class="tournament-hero">
@@ -48,5 +75,5 @@
 <p id="t-date"></p><div class="tournament-actions"><button class="gold" id="t-join" hidden>ثبت‌نام در تورنمنت</button><button id="t-withdraw" hidden>لغو ثبت‌نام</button><button class="gold" id="t-ready" hidden>آماده‌ام</button><button id="t-play" class="gold" hidden>ورود به مسابقه</button><button id="t-refresh">به‌روزرسانی</button></div>
 <p id="t-status" role="status" aria-live="polite"></p>
 </section>
-<section class="bracket-section" id="t-bracket-section" hidden><h2>براکت مسابقات</h2><p>برای مشاهده مراحل بعدی به چپ و راست حرکت کنید. کادر طلایی، مسابقه شماست.</p><div id="t-champion" hidden></div><div class="bracket-scroll" tabindex="0" aria-label="جدول حذفی مسابقات"><div id="t-bracket" class="bracket"></div></div></section>
+<section class="bracket-section" id="t-bracket-section" hidden><div class="bracket-heading"><div><small dir="ltr">ROAD TO THE FINAL</small><h2>مسیر قهرمانی</h2></div><button id="t-focus" type="button" hidden>مسابقه من ◎</button></div><div class="bracket-legend"><span><i class="own"></i>مسابقه شما</span><span><i class="won"></i>صعود</span><span><i class="live"></i>در حال بازی / آمادگی</span><span><i></i>در انتظار</span></div><p>برای دیدن مراحل بعدی، جدول را به چپ و راست بکشید.</p><div id="t-champion" hidden></div><div class="bracket-scroll" tabindex="0" aria-label="جدول حذفی مسابقات"><div id="t-bracket" class="bracket"></div></div></section>
 </main><script type="module" src="tournament.js"></script></html>
