@@ -309,10 +309,22 @@ async function animateDice(rolled){
   $('roll').hidden=true;$('roll').disabled=true;$('off').disabled=true;$('settings').disabled=true;
   const dice=$('dice');
   renderBoard(s.b,[],false);
-  drawDice(rolled);
+  // Keep the server-confirmed result out of the visible faces until the spin ends.
+  dice.replaceChildren();
+  dice.setAttribute('aria-busy','true');
+  $('dice-count').hidden=true;$('dice-count').textContent='';
+  for(let i=0;i<2;i++){
+    const face=document.createElement('span');
+    face.className='die';face.setAttribute('aria-hidden','true');
+    dice.append(face);
+  }
   dice.classList.add('rolling');
   try{await new Promise(resolve=>setTimeout(resolve,660))}
-  finally{dice.classList.remove('rolling');animating=false;$('roll').disabled=false;$('settings').disabled=false}
+  finally{
+    dice.classList.remove('rolling');dice.removeAttribute('aria-busy');
+    drawDice(rolled);
+    animating=false;$('roll').disabled=false;$('settings').disabled=false;
+  }
 }
 // The countdown uses a monotonic local clock anchored to server timestamps.
 let clockEnd=0,clockKey='',clockChecked=false;
