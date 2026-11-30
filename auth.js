@@ -11,9 +11,26 @@ const avatarHint=document.createElement('p');avatarHint.textContent='برای ت
 const avatarFile=document.createElement('input');avatarFile.type='file';avatarFile.accept='image/jpeg,image/png,image/webp,image/gif';avatarFile.hidden=true;
 const avatarRemove=document.createElement('button');avatarRemove.type='button';avatarRemove.textContent='حذف عکس';avatarRemove.hidden=true;avatarRemove.style.cssText='font-size:12px;padding:5px 12px';
 avatarPanel.append(avatarButton,avatarHint,avatarFile,avatarRemove);$('auth-account').before(avatarPanel);
-function paintAvatar(base64){avatarImage.hidden=!base64;avatarIcon.hidden=!!base64;avatarRemove.hidden=!base64;if(base64)avatarImage.src='data:image/jpeg;base64,'+base64;else avatarImage.removeAttribute('src')}
+let headerAvatar=null,headerEmail=null;
+function paintHeader(){
+ const current=accountEmail(),photo=current&&headerEmail===current?headerAvatar:null;
+ sign.replaceChildren();
+ sign.classList.toggle('has-profile-photo',!!photo);
+ sign.style.cssText=photo?'flex:none;width:46px;height:46px;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;box-shadow:0 2px 6px #0005':'flex:none;font-size:14px;padding:7px 16px;white-space:nowrap';
+ sign.setAttribute('aria-label',current?'حساب کاربری و تغییر عکس':'ورود یا ثبت‌نام');
+ sign.title=current?'حساب کاربری':'ورود';
+ if(photo){
+  const img=document.createElement('img');img.alt='';img.src='data:image/jpeg;base64,'+photo;img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none';sign.append(img);
+ }else sign.textContent=current?'Account':'Sign In';
+}
+function paintAvatar(base64){
+ avatarImage.hidden=!base64;avatarIcon.hidden=!!base64;avatarRemove.hidden=!base64;
+ if(base64)avatarImage.src='data:image/jpeg;base64,'+base64;else avatarImage.removeAttribute('src');
+ headerEmail=accountEmail();headerAvatar=base64||null;paintHeader();
+}
 async function loadAvatar(){
- const epoch=++avatarEpoch,email=accountEmail();paintAvatar(null);
+ const epoch=++avatarEpoch,email=accountEmail();
+ if(!email||headerEmail!==email)paintAvatar(null);
  if(!email)return;
  try{const a=await getAvatars();if(epoch===avatarEpoch&&accountEmail()===email)paintAvatar(a.self)}catch{}
 }
@@ -37,7 +54,7 @@ avatarRemove.onclick=async()=>{if(busy||!accountEmail())return;setBusy(true);++a
 
 function refresh(){
  const current=accountEmail();
- sign.textContent=current?'Account':'Sign In';
+ paintHeader();
  $('auth-title').textContent=current?'حساب کاربری':'ورود یا ثبت‌نام';
  $('auth-intro').hidden=!!current;form.hidden=!!current;
  $('auth-account').hidden=!current;$('auth-account').textContent=current||'';
