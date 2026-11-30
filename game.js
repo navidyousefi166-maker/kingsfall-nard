@@ -344,6 +344,44 @@ function tickClock(){
   if(active&&sec===0&&!clockChecked&&!sending&&!animating&&!pollInFlight){clockChecked=true;void sync()}
 }
 if(online)setInterval(tickClock,100);
+// A result is shown once per completed match, only after authoritative confirmation online.
+let presentedResult=null;
+const resultDialog=$('match-result');
+function showMatchResult(){
+  const winner=online?remote?.winner:s.winner;
+  const ended=online?remote&&['done','left'].includes(remote.phase):!!winner;
+  if(!ended){presentedResult=null;if(resultDialog.open)resultDialog.close();return}
+  if(!winner||animating||sending)return;
+  const key=online?remote.id+':'+remote.phase+':'+winner:'local:'+winner;
+  if(presentedResult===key)return;
+  presentedResult=key;
+  const self=online?remote.seat:1, localDuel=!online&&!s.cpu;
+  const win=localDuel||winner===self;
+  resultDialog.dataset.win=String(win);
+  $('result-title').textContent=localDuel?'برد '+name(winner):win?'پیروز شدی!':'این بار باختی';
+  $('result-reason').textContent=online&&remote.end_reason==='timeout'?(win?'زمان حریف تمام شد.':'زمان شما تمام شد.'):online&&remote.phase==='left'?(win?'حریف مسابقه را ترک کرد.':'مسابقه را ترک کردی.'):'تمام ۱۵ مهرهٔ برنده از تخته خارج شدند.';
+  $('result-first-label').textContent=localDuel?name(1):'شما';
+  $('result-second-label').textContent=localDuel?name(-1):s.cpu?'کامپیوتر':'حریف';
+  $('result-first-score').textContent=fa(s.b.off[side(self)])+' / ۱۵';
+  $('result-second-score').textContent=fa(s.b.off[side(-self)])+' / ۱۵';
+  const confetti=resultDialog.querySelector('.result-confetti');confetti.replaceChildren();
+  if(win&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const colors=['#f1ce7b','#f4e3ba','#65c6a0','#ec9b76','#a9c8ef'];
+    for(let i=0;i<32;i++){
+      const piece=document.createElement('i');
+      piece.style.cssText='left:'+((i*37)%100)+'%;background:'+colors[i%colors.length]+';animation-delay:'+((i%8)*.075)+'s;animation-duration:'+(2.2+(i%5)*.15)+'s';
+      confetti.append(piece);
+    }
+  }
+  if($('dialog').open)$('dialog').close();
+  if(!resultDialog.open)resultDialog.showModal();
+}
+$('result-review').onclick=()=>resultDialog.close();
+$('result-home').onclick=()=>location.assign('./');
+$('result-next').onclick=()=>{
+  if(online){location.assign('./?search');return}
+  resultDialog.close();s=fresh(s.cpu);selected=null;presentedResult=null;render();
+};
 function render(){
   tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
   const options=s.playing?legal(s.b,s.t,s.ds):[];
@@ -368,8 +406,10 @@ function render(){
     $('msg').textContent=notice || (waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
     $('roll').disabled=sending;
+    showMatchResult();
     return;
   }
+  showMatchResult();
   if(robot()&&!s.winner&&!$('dialog').open)timer=setTimeout(()=>computer(options),650);
 }
 $('roll').onclick=roll;$('settings').onclick=()=>{if(animating)return;clearTimeout(timer);$('dialog').showModal()};
@@ -465,7 +505,7 @@ if(online){
     if(animating||sending)return;
     if(remote&&['done','left'].includes(remote.phase)){location.assign('./?search');return}
     if(remote && remote.phase!=='waiting' && !confirm('از مسابقه خارج شوی؟ برد به حریف می‌رسد.'))return;
-    if(remote){await sendAction('leave');if(remote.phase!=='left')return}
+    if(remote){await sendAction('leave');if(remote.winner||remote.phase!=='left')return}
     location.assign('./');
   };
   if(matchId)sync();else location.replace('./?search');
