@@ -285,8 +285,32 @@ async function animateDice(rolled){
   try{await new Promise(resolve=>setTimeout(resolve,660))}
   finally{dice.classList.remove('rolling');animating=false;$('roll').disabled=false;$('settings').disabled=false}
 }
+// The countdown uses a monotonic local clock anchored to server timestamps.
+let clockEnd=0,clockKey='',clockChecked=false;
+const clockBox=document.createElement('span');
+clockBox.id='turn-clock';clockBox.hidden=true;clockBox.setAttribute('role','timer');
+Object.assign(clockBox.style,{display:'inline-block',marginInlineStart:'10px',padding:'2px 10px',border:'1px solid var(--nard-line,#456050)',borderRadius:'8px',fontWeight:'bold',fontVariantNumeric:'tabular-nums',direction:'ltr'});
+$('turn').after(clockBox);
+function anchorClock(state){
+  const key=state.id+':'+state.turn_deadline;
+  const left=Date.parse(state.turn_deadline)-Date.parse(state.server_now);
+  if(!state.turn_deadline||!Number.isFinite(left)){clockEnd=0;clockKey='';return}
+  const candidate=performance.now()+Math.max(0,left);
+  if(key!==clockKey){clockEnd=candidate;clockKey=key;clockChecked=false}
+  else clockEnd=Math.min(clockEnd,candidate);
+}
+function tickClock(){
+  const active=online&&remote&&['roll','move'].includes(remote.phase)&&clockEnd>0;
+  clockBox.hidden=!active;
+  if(!active)return;
+  const sec=Math.max(0,Math.ceil((clockEnd-performance.now())/1000));
+  clockBox.textContent='00:'+String(sec).padStart(2,'0');
+  clockBox.style.color=sec<=5?'#ff6464':'var(--nard-fg,#fbf1db)';
+  if(sec===0&&!clockChecked&&!sending&&!animating&&!pollInFlight){clockChecked=true;void sync()}
+}
+if(online)setInterval(tickClock,100);
 function render(){
-  clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
+  tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
   const options=s.playing?legal(s.b,s.t,s.ds):[];
   if(s.playing&&s.b.bar[side(s.t)])selected=24;
   const playable=!animating&&(online?remote?.phase==='move'&&remote.seat===s.t&&!sending:!robot()&&!s.winner);
@@ -306,7 +330,7 @@ function render(){
     $('black').textContent=name(-1)+' · '+(remote?.seat===-1?'شما':'حریف');
     $('white').textContent=name(1)+' · '+(remote?.seat===1?'شما':'حریف');
     $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):'نوبت '+name(s.t);
-    $('msg').textContent=notice || (waiting?'منتظر بازیکن دوم هستی…':ended?(remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
+    $('msg').textContent=notice || (waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
     $('roll').disabled=sending;
     return;
@@ -318,6 +342,7 @@ $('cancel').onclick=()=>$('dialog').close();$('dialog').onclose=render;
 for(const [id,cpu] of [['cpu',true],['local',false]])$(id).onclick=()=>{s=fresh(cpu);selected=null;$('dialog').close();render()};
 async function accept(state,previousSource=null,exactMove=null,skipAnimation=false){
   if(remote && state.id===remote.id && state.version<remote.version)return;
+  anchorClock(state);
   if(remote?.version!==state.version || remote?.id!==state.id)selected=null;
   if(!skipAnimation&&remote&&remote.id===state.id){
     if(remote.phase==='roll'&&state.version!==remote.version&&['move','roll'].includes(state.phase)&&Array.isArray(state.rolled)){
@@ -338,7 +363,7 @@ async function sync(){
     try{
       const state=await requestGame('status',{game_id:matchId});
       if(state.phase==='waiting'){location.replace('./?search');return}
-      if(!sending && !animating && (notice || !remote || remote.id!==state.id || remote.version!==state.version)){notice='';await accept(state)}
+      if(!sending&&!animating){if(notice || !remote || remote.id!==state.id || remote.version!==state.version){notice='';await accept(state)}else{anchorClock(state);tickClock()}}
     }catch{if(!sending&&!animating){notice='اتصال برقرار نشد. در حال تلاش دوباره…';render()}}
     finally{pollInFlight=false}
   }
