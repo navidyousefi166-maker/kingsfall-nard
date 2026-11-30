@@ -164,7 +164,7 @@ export async function profileUsername(newName=null){
  const access=await gameToken();
  const response=await fetch(origin+'/rest/v1/rpc/nard_profile_username',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({new_name:newName}),signal:AbortSignal.timeout(8000)});
  const data=await response.json();
- if(!response.ok)throw Error(data.code==='23505'?'این نام کاربری قبلاً انتخاب شده است.':data.code==='22023'?'نام کاربری نامعتبر یا رزروشده است.':'دریافت یا ذخیره نام کاربری انجام نشد.');
+ if(!response.ok)throw Error(data.code==='23505'?'این نام کاربری قبلاً انتخاب شده است.':data.code==='P0006'?'نام کاربری نباید شامل کلمات رکیک باشد.':data.code==='22023'?'نام کاربری باید بین ۱ تا ۲۴ کاراکتر باشد.':'دریافت یا ذخیره نام کاربری انجام نشد.');
  return data.username;
 }
 
