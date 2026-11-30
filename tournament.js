@@ -6,25 +6,39 @@ function enter(id){location.replace('board.html?online&match='+encodeURIComponen
 function clock(){if(!state)return;const value=state.phase==='open'?state.starts_at:state.match_phase==='ready'?state.deadline:state.next_start;const left=Math.max(0,Math.ceil((Date.parse(value)-server-(performance.now()-anchor))/1000));$('t-clock').textContent=value&&Number.isFinite(left)?[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':'):'--:--:--'}
 function bracket(s){
  const key=JSON.stringify([s.matches,s.me,s.total_rounds]);if(key===signature)return;signature=key;
- const root=$('t-bracket');root.replaceChildren();
+ const root=$('t-bracket'),scroll=root.parentElement,oldLeft=scroll.scrollLeft,oldTop=scroll.scrollTop;root.replaceChildren();
  const map=new Map(s.matches.map(m=>[m.round+':'+m.slot,m]));
- const first=2**Math.max(0,s.total_rounds-1);
+ const first=2**Math.max(0,s.total_rounds-1),base=132,height=104;
+ let focus=null;
  for(let r=1;r<=s.total_rounds;r++){
- const col=document.createElement('section');col.className='bracket-round';
- const title=document.createElement('h3');title.textContent=r===s.total_rounds?'فینال':r===s.total_rounds-1?'نیمه‌نهایی':r===s.total_rounds-2?'یک‌چهارم نهایی':'مرحله '+fa(r);
- const area=document.createElement('div');area.className='bracket-matches';area.style.height=(first*108)+'px';
- const step=108*2**(r-1);
+ const col=document.createElement('section');col.className='bracket-round'+(r===s.total_rounds?' final':'');
+ const title=document.createElement('h3');title.textContent=r===s.total_rounds?'🏆 فینال':r===s.total_rounds-1?'نیمه‌نهایی':r===s.total_rounds-2?'یک‌چهارم نهایی':'مرحله '+fa(r);
+ const sub=document.createElement('small');sub.textContent=r===s.total_rounds?'GRAND FINAL':'ROUND '+r;title.append(sub);
+ const area=document.createElement('div');area.className='bracket-matches';area.style.height=(first*base)+'px';
+ const step=base*2**(r-1);
  for(let i=1;i<=first/2**(r-1);i++){
- const m=map.get(r+':'+i)||{phase:'pending'};const card=document.createElement('div');card.className='bracket-match '+m.phase;
- if(s.me!=null&&(m.p1===s.me||m.p2===s.me))card.classList.add('my-match');
- card.style.top=((i-.5)*step-40)+'px';
- for(const p of [m.p1,m.p2]){const row=document.createElement('div');row.className='participant';row.textContent=p==null?(m.phase==='pending'?'در انتظار تعیین حریف':'بدون بازیکن'):'بازیکن '+fa(p)+(p===s.me?' (شما)':'');if(p!=null&&m.phase==='done')row.classList.add(p===m.winner?'winner':'loser');card.append(row)}
- const meta=document.createElement('div');meta.className='match-meta';meta.textContent=({pending:'در انتظار',ready:'اعلام آمادگی',playing:'در حال بازی',done:m.winner==null?'بدون برنده':'پایان یافت'})[m.phase]||'';card.append(meta);
- if(r>1){const line=document.createElement('i');line.className='incoming';card.append(line)}
- if(r<s.total_rounds){const line=document.createElement('i');line.className='line '+(i%2?'upper':'lower');line.style.height=(step/2)+'px';card.append(line)}
+ const m=map.get(r+':'+i)||{phase:'pending'};const card=document.createElement('div');card.className='bracket-match '+m.phase+(r===s.total_rounds?' final':'');
+ const mine=s.me!=null&&(m.p1===s.me||m.p2===s.me);
+ if(mine){card.classList.add('my-match');focus=card}
+ card.style.top=((i-.5)*step-height/2)+'px';
+ for(const p of [m.p1,m.p2]){
+  const row=document.createElement('div');row.className='participant';
+  const token=document.createElement('span');token.className='player-token';token.textContent=p==null?'–':fa(p);
+  const label=document.createElement('span');label.className='player-name';label.textContent=p==null?(m.phase==='pending'?'در انتظار حریف':'بدون بازیکن'):'بازیکن '+fa(p)+(p===s.me?' (شما)':'');
+  const mark=document.createElement('span');mark.className='player-mark';
+  if(p==null)row.classList.add('empty');
+  else{if(p===s.me)row.classList.add('me');if(m.phase==='done'){const win=p===m.winner;row.classList.add(win?'winner':'loser');mark.textContent=win?'✓':'×'}}
+  row.append(token,label,mark);card.append(row);
+ }
+ const meta=document.createElement('div');meta.className='match-meta';meta.textContent=({pending:'در انتظار تعیین حریف',ready:'اعلام آمادگی',playing:'در حال بازی',done:m.winner==null?'بدون برنده':m.p1==null||m.p2==null?'صعود بدون مسابقه':'پایان یافت'})[m.phase]||'';card.append(meta);
+ if(r>1){const line=document.createElement('i');line.className='incoming'+(m.p1!=null&&m.p2!=null?' advanced':'');card.append(line)}
+ if(r<s.total_rounds){const line=document.createElement('i');line.className='line '+(i%2?'upper':'lower')+(m.phase==='done'&&m.winner!=null?' advanced':'');line.style.height=(step/2)+'px';card.append(line)}
  area.append(card);
  }col.append(title,area);root.append(col);
  }
+ scroll.scrollLeft=oldLeft;scroll.scrollTop=oldTop;
+ $('t-focus').hidden=!focus;
+ $('t-focus').onclick=()=>{if(!focus)return;const a=focus.getBoundingClientRect(),b=scroll.getBoundingClientRect();scroll.scrollTo({left:scroll.scrollLeft+a.left-b.left-(scroll.clientWidth-a.width)/2,top:scroll.scrollTop+a.top-b.top-(scroll.clientHeight-a.height)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 }
 function render(s){
  state=s;server=Date.parse(s.server_now);anchor=performance.now();
@@ -40,7 +54,7 @@ function render(s){
  $('t-status').textContent=s.phase==='open'?(s.registered?'ثبت‌نام انجام شد.':'ثبت‌نام باز است.'):s.champion_self?'قهرمان شدی!':s.phase==='done'?'تورنمنت پایان یافت.':s.eliminated?'از این دوره حذف شدی.':s.match_phase==='pending'?'در انتظار مشخص شدن حریف بعدی.':s.ready?'در انتظار آمادگی حریف.':'برای مسابقه آماده شو.';
  $('t-bracket-section').hidden=s.phase==='open'||!s.matches.length;
  $('t-champion').hidden=s.phase!=='done'||s.champion==null;
- $('t-champion').textContent=s.champion==null?'':'🏆 قهرمان: بازیکن '+fa(s.champion);
+ $('t-champion').textContent=s.champion==null?'':'🏆 قهرمان: بازیکن '+fa(s.champion);if(s.champion!=null){const subtitle=document.createElement('small');subtitle.textContent='TOURNAMENT CHAMPION';$('t-champion').append(subtitle)}
  if(!$('t-bracket-section').hidden)bracket(s);clock();
 }
 async function refresh(action='status'){if(busy)return;if(!accountEmail()){$('t-status').textContent='برای ثبت‌نام ابتدا از صفحه خانه وارد حساب شو.';return}busy=true;try{render(await tournamentRequest(action))}catch(e){$('t-status').textContent=e.message}finally{busy=false}}
