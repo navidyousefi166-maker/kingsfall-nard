@@ -93,4 +93,7 @@ form.addEventListener('submit',async e=>{
  finally{password.value='';password.type='password';$('auth-show').textContent='نمایش';setBusy(false)}
 });
 $('auth-logout').onclick=async()=>{if(busy)return;setBusy(true);try{await signOutAccount();refresh();message.textContent='از حساب خارج شدی.'}finally{setBusy(false)}};
+const shop=$('token-shop'),shopOpen=$('token-shop-open'),shopBalance=$('shop-balance'),shopStatus=$('shop-status'),shopSign=$('shop-sign-in');let shopEpoch=0;
+shopOpen.onclick=async()=>{if(shop.open||dialog.open||sign.disabled)return;const e=++shopEpoch,current=accountEmail();shopBalance.textContent='—';shopSign.hidden=!!current;shopStatus.textContent=current?'در حال دریافت موجودی…':'برای خرید توکن ابتدا وارد حساب کاربری شوید.';shop.showModal();if(!current)return;try{const w=await tokenWallet();if(e!==shopEpoch||!shop.open||accountEmail()!==current)return;shopBalance.textContent=String(w.balance).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[Number(x)])+' توکن';shopStatus.textContent='بسته‌های خرید توکن هنوز فعال نشده‌اند.'}catch{if(e===shopEpoch&&shop.open)shopStatus.textContent='دریافت موجودی ناموفق بود.'}};
+$('shop-close').onclick=()=>shop.close();shop.addEventListener('close',()=>{++shopEpoch});shopSign.onclick=()=>{shop.close();sign.click()};
 refresh();addEventListener('pageshow',refresh);
