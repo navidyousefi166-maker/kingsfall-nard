@@ -132,14 +132,34 @@ html,body{width:100%;margin:0}
 @keyframes nard-result-fall{0%{transform:translateY(-15px) rotate(0);opacity:1}90%{opacity:.9}100%{transform:translateY(500px) rotate(640deg);opacity:0}}
 @keyframes nard-result-pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){#match-result .result-confetti{display:none}#match-result .result-emblem{animation:none!important}}
+
+/* Private match chat: inline panel never blocks the board or clock. */
+.match-layout #match-chat-toggle{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;position:relative;font-size:13px;padding:5px 10px}
+#match-chat-toggle svg{width:17px;height:17px}
+#match-chat-toggle .chat-unread{min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;border-radius:20px;background:#a82737;color:#fff;font-size:10px}
+.match-layout .match-chat{margin:12px 0 0;border:1px solid var(--nard-line,#456050);border-radius:16px;background:linear-gradient(145deg,#ffffff0a,#00000013);overflow:hidden}
+.match-chat .chat-heading{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--nard-line,#456050)}
+.match-chat .chat-heading b{font-size:14px}
+.match-chat .chat-heading small{display:block;color:var(--nard-muted);font-size:10px}
+.match-chat .chat-heading button{padding:3px 9px;font-size:12px}
+.match-chat .chat-messages{height:clamp(115px,23vh,220px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:7px;padding:12px}
+.match-chat .chat-empty{margin:auto;color:var(--nard-muted);font-size:12px;text-align:center}
+.match-chat .chat-bubble{align-self:flex-start;max-width:85%;border:1px solid var(--nard-line,#456050);border-radius:12px 12px 4px 12px;background:var(--nard-glow,#244a3c);color:var(--nard-fg,#fbf1db);padding:7px 10px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;unicode-bidi:plaintext}
+.match-chat .chat-bubble.mine{align-self:flex-end;background:var(--nard-accent,#edcd90);color:var(--nard-ink,#202f25);border-color:transparent;border-radius:12px 12px 12px 4px}
+.match-chat .chat-bubble time{display:block;font:10px Arial,sans-serif;opacity:.7;margin-top:4px;text-align:left;direction:ltr}
+.match-chat .chat-form{display:flex;gap:7px;padding:10px;border-top:1px solid var(--nard-line,#456050)}
+.match-chat .chat-form input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--nard-line,#456050);border-radius:9px;background:var(--nard-bg,#101f1a);color:var(--nard-fg,#fbf1db);font:inherit;font-size:16px}
+.match-chat .chat-form button{flex:none;padding:7px 12px;font-size:13px}
+.match-chat .chat-status{font-size:11px;color:var(--nard-muted);padding:0 12px;margin:0 0 7px;min-height:0}
+@media (orientation:landscape) and (max-height:600px){.match-layout .match-chat{grid-column:1/-1;margin-top:0}.match-chat .chat-messages{height:110px}}
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
-<section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
+<section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button type="button" id="match-chat-toggle" hidden aria-controls="match-chat" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.5-4A8 8 0 1 1 20 11.5Z"/><path stroke-linecap="round" d="M8 11h.01M12 11h.01M16 11h.01"/></svg>چت <span class="chat-unread" hidden>0</span></button><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
 <div class="seats"><b id="black"></b><span>◆</span><b id="white"></b></div>
 <section class="board" aria-label="تخته بازی"><div class="field" id="field"></div><div id="dice-pad"><div id="dice" dir="ltr" role="group" aria-label="تاس‌ها"></div><span id="dice-count" hidden></span><button class="gold" type="button" id="roll"></button></div></section>
 <section class="controls"><div><b id="turn"></b><p id="msg" aria-live="polite"></p></div></section>
 <div class="tray"><button id="bar"></button><button id="off"></button></div>
-<dialog id="dialog"><h2>بازی جدید</h2><p>حریف را انتخاب کن.</p><button id="cpu">مقابل کامپیوتر</button><button id="local">دونفره روی همین دستگاه</button><button id="cancel">ادامهٔ بازی فعلی</button></dialog>
+<section id="match-chat" class="match-chat" hidden aria-label="چت خصوصی مسابقه"><div class="chat-heading"><div><b>گفت‌وگو با حریف</b><small>فقط دو بازیکن همین مسابقه</small></div><button id="match-chat-close" type="button">بستن</button></div><div class="chat-messages" id="match-chat-messages" role="log" aria-live="polite"><p class="chat-empty">هنوز پیامی ارسال نشده است.</p></div><form class="chat-form" id="match-chat-form"><input id="match-chat-input" maxlength="300" autocomplete="off" placeholder="پیام خود را بنویس…" aria-label="پیام" dir="auto"><button class="gold" type="submit" id="match-chat-send">ارسال</button></form><p id="match-chat-status" class="chat-status" role="status"></p></section><dialog id="dialog"><h2>بازی جدید</h2><p>حریف را انتخاب کن.</p><button id="cpu">مقابل کامپیوتر</button><button id="local">دونفره روی همین دستگاه</button><button id="cancel">ادامهٔ بازی فعلی</button></dialog>
 <dialog id="match-result" aria-labelledby="result-title"><div class="result-inner">
 <div class="result-confetti" aria-hidden="true"></div>
 <div class="result-kicker" lang="en" dir="ltr">KINGSFALL · NARD</div>
