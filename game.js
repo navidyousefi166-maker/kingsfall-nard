@@ -215,91 +215,35 @@ function drawDice(rolled,ds=[],playing=false){
   }
   if(countEl){countEl.hidden=!view.isDouble;countEl.textContent=view.isDouble?fa(view.count)+' حرکت':''}
 }
-// Small, pre-rendered acoustic impact bank: hard resin dice on a wooden board.
-// Distinct impact shapes, staggered bounces and a short rolling texture.
-let diceAudio=null,diceBank=null,audioResume=null;
-function makeDiceImpact(ctx,variant){
- const rate=ctx.sampleRate,duration=.115;
- const buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate),data=buffer.getChannelData(0);
- const hard=variant%3===0,shift=.91+variant*.047;
- let low=0,mid=0,peak=0;
- const modes=[[235,0.28,85],[477,.42,115],[1030,.22,185],[1840,.15,260],[3050,.09,390],[4460,.05,580]];
- const phases=modes.map(()=>Math.random()*.45);
- for(let i=0;i<data.length;i++){
-  const t=i/rate,n=Math.random()*2-1;
-  low+=.055*(n-low);mid+=.32*(n-mid);
-  const attack=Math.min(1,t/.00035),release=Math.min(1,(duration-t)/.006);
-  let body=0;
-  for(let j=0;j<modes.length;j++){
-   const [hz,amp,decay]=modes[j];
-   body+=amp*Math.sin(2*Math.PI*hz*shift*t+phases[j])*Math.exp(-t*decay);
-  }
-  // The initial edge click is short and bright; the board adds a darker tail.
-  const click=(n-mid)*Math.exp(-t*(hard?410:570))*(hard?.72:.46);
-  const wood=(mid-low)*Math.exp(-t*180)*.28+low*Math.exp(-t*80)*.14;
-  data[i]=attack*release*(body+click+wood);
-  peak=Math.max(peak,Math.abs(data[i]));
- }
- const scale=.86/Math.max(.1,peak);
- for(let i=0;i<data.length;i++)data[i]*=scale;
- return buffer;
-}
-function makeDiceRollTexture(ctx){
- const rate=ctx.sampleRate,buffer=ctx.createBuffer(1,Math.ceil(rate*.64),rate),data=buffer.getChannelData(0);
- let smooth=0,slow=0;
- for(let i=0;i<data.length;i++){
-  const t=i/rate,n=Math.random()*2-1;
-  smooth+=.27*(n-smooth);slow+=.035*(n-slow);
-  const envelope=Math.min(1,t/.008)*Math.pow(Math.max(0,1-t/.64),1.9);
-  const flutter=.25+.75*Math.pow(Math.sin(2*Math.PI*(27*t-13*t*t)),2);
-  data[i]=(smooth-slow)*envelope*flutter*.28;
- }
- return buffer;
-}
+// Locally bundled dice sound sample, decoded once and reused.
+let diceAudio=null,diceBuffer=null,diceLoading=null;
 function unlockDiceAudio(){
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
-  if(!diceAudio||diceAudio.state==='closed'){diceAudio=new Audio();diceBank=null}
-  if(!diceBank)diceBank={hits:Array.from({length:6},(_,i)=>makeDiceImpact(diceAudio,i)),roll:makeDiceRollTexture(diceAudio)};
-  if(diceAudio.state!=='running'&&!audioResume)audioResume=diceAudio.resume().catch(()=>{}).finally(()=>{audioResume=null});
- }catch{/* Audio remains optional. */}
+  if(!diceAudio||diceAudio.state==='closed'){diceAudio=new Audio();diceBuffer=null;diceLoading=null}
+  const ctx=diceAudio;
+  if(ctx.state!=='running')void ctx.resume().catch(()=>{});
+  if(!diceBuffer&&!diceLoading){
+   diceLoading=import('./dice-audio.js').then(({diceWav})=>fetch(diceWav)).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{if(ctx===diceAudio)diceBuffer=b;return b}).catch(()=>null).finally(()=>{if(ctx===diceAudio)diceLoading=null});
+  }
+ }catch{}
 }
 document.addEventListener('pointerdown',unlockDiceAudio,{passive:true});
 document.addEventListener('keydown',unlockDiceAudio);
 function playDiceSound(){
- const ctx=diceAudio,bank=diceBank;if(!ctx||!bank||document.hidden)return;
- const started=performance.now();
- function schedule(){
-  if(ctx.state!=='running'||document.hidden||performance.now()-started>140)return;
+ const ctx=diceAudio;if(!ctx||document.hidden)return;
+ const start=performance.now();
+ function play(buffer){
+  if(!buffer||ctx.state!=='running'||document.hidden||performance.now()-start>180)return;
   try{
-   const now=ctx.currentTime+.008;
-   const mix=ctx.createGain();mix.gain.value=.78;
-   const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.knee.value=9;limiter.ratio.value=3;limiter.attack.value=.002;limiter.release.value=.075;
-   mix.connect(limiter);limiter.connect(ctx.destination);
-   let count=0;
-   function sample(buffer,delay,volume,rate,pan){
-    const src=ctx.createBufferSource(),gain=ctx.createGain();
-    src.buffer=buffer;src.playbackRate.value=rate;gain.gain.value=volume;
-    src.connect(gain);let stereo=null;
-    if(ctx.createStereoPanner){stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(mix)}else gain.connect(mix);
-    count++;src.onended=()=>{src.disconnect();gain.disconnect();stereo?.disconnect();if(--count===0){mix.disconnect();limiter.disconnect()}};
-    src.start(now+Math.max(0,delay));
-   }
-   // Two overlapping bounce patterns; a firm first contact, then softer quick taps.
-   const hits=[
-    [0.012,.48,0,-.22],[.038,.39,3,.22],
-    [.102,.32,1,-.22],[.144,.29,4,.22],
-    [.211,.23,2,-.16],[.246,.21,5,.16],
-    [.316,.18,0,-.10],[.344,.16,3,.10],
-    [.407,.13,1,-.06],[.438,.12,4,.06],
-    [.503,.10,2,-.04],[.552,.08,5,.04],
-    [.590,.09,1,-.03],[.616,.07,4,.03]
-   ];
-   sample(bank.roll,0,.26,1,0);
-   for(const [delay,volume,i,pan] of hits)sample(bank.hits[i],delay+(Math.random()-.5)*.014,volume*(.93+Math.random()*.14),.94+Math.random()*.12,pan);
-  }catch{/* Never interrupt a roll if audio fails. */}
+   const source=ctx.createBufferSource(),gain=ctx.createGain();
+   source.buffer=buffer;gain.gain.value=.8;
+   source.connect(gain);gain.connect(ctx.destination);
+   source.onended=()=>{source.disconnect();gain.disconnect()};
+   source.start();
+  }catch{}
  }
- if(ctx.state==='running')schedule();else if(audioResume)void audioResume.then(schedule).catch(()=>{});
+ if(diceBuffer)play(diceBuffer);else if(diceLoading)void diceLoading.then(play);
 }
 async function animateDice(rolled){
   if(rolled.length<2||document.hidden)return;
