@@ -173,7 +173,7 @@ export async function lobbyRequest(action='status',params={}){
  const access=await gameToken();
  const response=await fetch(origin+'/rest/v1/rpc/nard_lobby',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({action,...params}),signal:AbortSignal.timeout(8000)});
  const data=await response.json();
- if(!response.ok)throw Error(data.code==='P0003'?'از این اتاق اخراج شده‌ای و دیگر اجازه ورود به آن را نداری.':data.code==='42501'?'اجازه انجام این کار را نداری.':data.code==='54000'?'ظرفیت اتاق تکمیل است.':data.code==='22023'?'کد اتاق یا اطلاعات واردشده معتبر نیست.':data.code==='55000'?'ابتدا بازی یا درخواست فعلی را پایان بده.':'ارتباط با اتاق برقرار نشد.');
+ if(!response.ok)throw Error(data.code==='P0004'?'قیمت تغییر کرده است؛ دوباره هزینه را بررسی کن.':data.code==='P0005'?'موجودی توکن کافی نیست.':data.code==='P0003'?'از این اتاق اخراج شده‌ای و دیگر اجازه ورود به آن را نداری.':data.code==='42501'?'اجازه انجام این کار را نداری.':data.code==='54000'?'ظرفیت اتاق تکمیل است.':data.code==='22023'?'کد اتاق یا اطلاعات واردشده معتبر نیست.':data.code==='55000'?'ابتدا بازی یا درخواست فعلی را پایان بده.':'ارتباط با اتاق برقرار نشد.');
  if(data.game_id)recordMatch(activeKey(access),{id:data.game_id,phase:'move'});
  return data;
 }
@@ -185,3 +185,6 @@ export async function publicLobbies(){
 }
 
 export async function lobbyAvatars(roomId){return avatarRPC('nard_lobby_avatars',{room_id:roomId})}
+
+export async function roomPrice(){const r=await fetch(origin+'/rest/v1/rpc/nard_room_price',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت قیمت ناموفق بود.');return r.json()}
+export async function tokenWallet(){const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_token_wallet',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت موجودی ناموفق بود.');return r.json()}
