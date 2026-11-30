@@ -215,8 +215,67 @@ function drawDice(rolled,ds=[],playing=false){
   }
   if(countEl){countEl.hidden=!view.isDouble;countEl.textContent=view.isDouble?fa(view.count)+' حرکت':''}
 }
+// Procedural wooden dice sound: no audio assets, downloads or awaited playback.
+let diceAudio=null,diceImpact=null,audioResume=null;
+function unlockDiceAudio(){
+  try{
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return;
+    if(!diceAudio||diceAudio.state==='closed'){
+      diceAudio=new Audio();
+      diceImpact=null;
+    }
+    if(!diceImpact){
+      const rate=diceAudio.sampleRate;
+      diceImpact=diceAudio.createBuffer(1,Math.ceil(rate*.095),rate);
+      const samples=diceImpact.getChannelData(0);
+      let low=0;
+      for(let i=0;i<samples.length;i++){
+        const t=i/rate,noise=Math.random()*2-1;
+        low+=.34*(noise-low);
+        const attack=Math.min(1,t/.0015);
+        const knock=.55*Math.sin(2*Math.PI*320*t)*Math.exp(-t*105)
+          +.22*Math.sin(2*Math.PI*890*t)*Math.exp(-t*165)
+          +.52*(noise-low)*Math.exp(-t*135)
+          +.25*low*Math.exp(-t*58);
+        samples[i]=Math.max(-1,Math.min(1,attack*knock));
+      }
+    }
+    if(diceAudio.state!=='running'&&!audioResume){
+      audioResume=diceAudio.resume().catch(()=>{}).finally(()=>{audioResume=null});
+    }
+  }catch{/* Sound is optional; gameplay is unaffected. */}
+}
+document.addEventListener('pointerdown',unlockDiceAudio,{passive:true});
+document.addEventListener('keydown',unlockDiceAudio);
+function playDiceSound(){
+  const ctx=diceAudio,buffer=diceImpact;
+  if(!ctx||!buffer||document.hidden)return;
+  const started=performance.now();
+  function schedule(){
+    if(ctx.state!=='running'||document.hidden||performance.now()-started>140)return;
+    try{
+      const now=ctx.currentTime+.008;
+      // Two dice rattle, then settle with a final quiet double knock.
+      const hits=[[0,.24],[.035,.18],[.105,.20],[.153,.14],[.225,.17],[.275,.12],[.36,.15],[.415,.10],[.49,.12],[.535,.09]];
+      for(const [delay,volume] of hits){
+        const source=ctx.createBufferSource(),gain=ctx.createGain();
+        source.buffer=buffer;
+        source.playbackRate.value=.83+Math.random()*.42;
+        gain.gain.value=volume;
+        source.connect(gain);gain.connect(ctx.destination);
+        source.onended=()=>{source.disconnect();gain.disconnect()};
+        source.start(now+delay);
+      }
+    }catch{/* Never interrupt a roll if audio is unsupported or fails. */}
+  }
+  if(ctx.state==='running')schedule();
+  else if(audioResume)void audioResume.then(schedule).catch(()=>{});
+}
 async function animateDice(rolled){
-  if(rolled.length<2||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(rolled.length<2||document.hidden)return;
+  playDiceSound();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   animating=true;clearTimeout(timer);
   $('roll').hidden=true;$('roll').disabled=true;$('off').disabled=true;$('settings').disabled=true;
   const dice=$('dice');
