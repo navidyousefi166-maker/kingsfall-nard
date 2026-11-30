@@ -7,7 +7,23 @@
 <section class="lobby">
 <div class="intro"><h1>تخته‌نرد <br>کینگزفال</h1><p>بازی آنلاین با یک حریف</p><button type="button" class="quick" id="quick-play"><span aria-hidden="true">⚄</span><b id="quick-label">کوئیک‌پلی</b></button><div role="status" id="queue-status"></div><a class="offline-link" href="board.html?quick">بازی مقابل کامپیوتر</a><a id="resume-local" href="board.html?resume=local" hidden>ادامهٔ بازی دونفره</a></div>
 <div class="mini-board" aria-hidden="true"><div id="preview" class="field"></div></div>
-</section></main>
+</section>
+<dialog id="auth-dialog" aria-labelledby="auth-title" style="width:min(92vw,390px);max-width:92vw">
+<h2 id="auth-title" style="margin:0 0 10px">ورود یا ثبت‌نام</h2>
+<p id="auth-intro">ایمیل و رمز عبور را وارد کن. اگر حساب نداری، حساب جدید ساخته می‌شود.</p>
+<form id="auth-form">
+<label for="auth-email">ایمیل</label>
+<input id="auth-email" type="email" name="email" required autocomplete="username" inputmode="email" dir="ltr" placeholder="you@example.com">
+<label for="auth-password">رمز عبور</label>
+<div style="display:flex;align-items:center;gap:6px"><input id="auth-password" type="password" name="password" required autocomplete="current-password" dir="ltr" placeholder="حداقل ۸ نویسه برای حساب جدید"><button type="button" id="auth-show" aria-label="نمایش رمز عبور" style="width:auto;margin:0;font-size:12px;padding:8px">نمایش</button></div>
+<button type="submit" class="gold" id="auth-send">ورود / ثبت‌نام</button>
+</form>
+<p id="auth-account" hidden dir="ltr" style="overflow-wrap:anywhere"></p>
+<p id="auth-message" role="status" aria-live="polite" style="font-size:13px;overflow-wrap:anywhere"></p>
+<button type="button" id="auth-logout" hidden>خروج از حساب</button>
+<button type="button" id="auth-close">بستن</button>
+</dialog><style>#auth-dialog [hidden]{display:none!important}#auth-dialog input{display:block;width:100%;min-width:0;margin:8px 0 14px;padding:12px;border:1px solid var(--nard-line,#65705b);border-radius:8px;background:var(--nard-bg,#101f1a);color:inherit;font:inherit}</style>
+</main>
 <script type="module">
 import {initial} from './rules.js';
 const field=document.getElementById('preview');
@@ -24,4 +40,4 @@ try{
  const local=current?.cpu===false?current:JSON.parse(localStorage.getItem('nard-local'));
  if(local?.cpu===false&&!local.winner)document.getElementById('resume-local').hidden=false;
 }catch{}
-</script><script type="module" src="lobby.js"></script></html>
+</script><script type="module" src="auth.js"></script><script type="module" src="lobby.js"></script></html>
