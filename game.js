@@ -27,15 +27,16 @@ function roll(){
   if(s.opening){s.t=a>b?1:-1;s.opening=false}
   s.ds=a===b?[a,a,a,a]:[a,b];s.rolled=[...s.ds];s.playing=true;s.note='';advance();
 }
-function advance(){
+function advance(previousSource=null){
   if(s.b.off[side(s.t)]===15){s.winner=s.t;s.playing=false}
   else if(!legal(s.b,s.t,s.ds).length){
     s.note=s.ds.length?name(s.t)+' حرکت قانونی دیگری ندارد.':'';
     s.t=-s.t;s.playing=false;s.ds=[];
   }
-  selected=null;render();
+  selected=s.playing && !s.winner && previousSource!==null && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource)?previousSource:null;
+  render();
 }
-function play(m){if(online){sendAction('move',{source_point:m.from,target_point:m.to,die:m.d});return} s.b=apply(s.b,s.t,m);s.ds=remaining(s.ds,m.d);advance()}
+function play(m){if(online){sendAction('move',{source_point:m.from,target_point:m.to,die:m.d});return} s.b=apply(s.b,s.t,m);s.ds=remaining(s.ds,m.d);advance(m.from)}
 function computer(options){
   if(!s.playing){roll();return}
   function score(m){
@@ -48,7 +49,8 @@ function computer(options){
 function choose(i,options){
   const move=options.find(m=>m.from===selected&&m.to===i);
   if(move){play(move);return}
-  selected=selected!==i&&options.some(m=>m.from===i)?i:null;render();
+  // Clicking a still-playable source again keeps it selected instead of deselecting it.
+  selected=options.some(m=>m.from===i)?i:null;render();
 }
 function render(){
   clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
@@ -91,11 +93,12 @@ function render(){
 $('roll').onclick=roll;$('settings').onclick=()=>{clearTimeout(timer);$('dialog').showModal()};
 $('cancel').onclick=()=>$('dialog').close();$('dialog').onclose=render;
 for(const [id,cpu] of [['cpu',true],['local',false]])$(id).onclick=()=>{s=fresh(cpu);selected=null;$('dialog').close();render()};
-function accept(state){
+function accept(state,previousSource=null){
   if(remote && state.id===remote.id && state.version<remote.version)return;
   if(remote?.version!==state.version || remote?.id!==state.id)selected=null;
   remote=state;
   s={...state,cpu:false,opening:false,playing:state.phase==='move',note:''};
+  if(previousSource!==null && s.playing && state.seat===s.t && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource))selected=previousSource;
   render();
 }
 async function sync(){
@@ -116,7 +119,7 @@ async function sendAction(action,extra={}){
   sending=true;render();
   try{
     const state=await requestGame(action,{game_id:remote.id,revision:remote.version,...extra});
-    notice='';accept(state);
+    notice='';accept(state,action==='move'?extra.source_point:null);
   }catch{notice='درخواست ثبت نشد. اتصال و نوبت را بررسی کن.'}
   finally{sending=false;render()}
 }
