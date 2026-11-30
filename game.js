@@ -1,7 +1,7 @@
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
-import {requestGame} from './network.js';
+import {requestGame,getAvatars} from './network.js';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
@@ -297,12 +297,26 @@ if(online){
     const player=document.createElement('span');player.className='match-clock-player';
     const dot=document.createElement('i');dot.className='match-clock-dot';dot.setAttribute('aria-hidden','true');
     const nameLabel=document.createElement('span');nameLabel.textContent=label;
-    player.append(dot,nameLabel);
+    const avatar=document.createElement('img');avatar.alt='';avatar.hidden=true;avatar.style.cssText='width:26px;height:26px;object-fit:cover;border-radius:50%;border:1px solid var(--nard-line,#456050);flex:none';
+    player.append(avatar,dot,nameLabel);
     const value=document.createElement('span');value.className='match-clock-value';value.setAttribute('role','timer');value.setAttribute('aria-label',label+'، زمان باقی‌مانده');value.textContent='00:30';
-    row.append(player,value);clocks[key]={row,dot,value};return row;
+    row.append(player,value);clocks[key]={row,dot,value,avatar};return row;
   }
   wrapper.append(createClock('opponent','حریف'),board,createClock('self','شما'));
   document.querySelector('.match-layout').classList.add('has-player-clocks');
+}
+let avatarMatch=null;
+function refreshMatchAvatars(state){
+  if(!online||!state?.id||state.phase==='waiting'||avatarMatch===state.id)return;
+  avatarMatch=state.id;
+  void getAvatars(state.id).then(images=>{
+    if(avatarMatch!==state.id)return;
+    for(const [key,c] of Object.entries(clocks)){
+      const data=images[key];
+      c.avatar.hidden=!data;
+      if(data)c.avatar.src='data:image/jpeg;base64,'+data;
+    }
+  }).catch(()=>{if(avatarMatch===state.id)avatarMatch=null});
 }
 function anchorClock(state){
   const key=state.id+':'+state.turn_deadline;
@@ -373,6 +387,7 @@ async function accept(state,previousSource=null,exactMove=null,skipAnimation=fal
     if(sequence.length)await animateSequence(remote.b,remote.t,sequence);
   }
   remote=state;
+  refreshMatchAvatars(state);
   s={...state,cpu:false,opening:false,playing:state.phase==='move',note:''};
   if(previousSource!==null && s.playing && state.seat===s.t && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource))selected=previousSource;
   render();
@@ -384,7 +399,7 @@ async function sync(){
     try{
       const state=await requestGame('status',{game_id:matchId});
       if(state.phase==='waiting'){location.replace('./?search');return}
-      if(!sending&&!animating){if(notice || !remote || remote.id!==state.id || remote.version!==state.version){notice='';await accept(state)}else{anchorClock(state);tickClock()}}
+      if(!sending&&!animating){if(notice || !remote || remote.id!==state.id || remote.version!==state.version){notice='';await accept(state)}else{anchorClock(state);tickClock();refreshMatchAvatars(state)}}
     }catch{if(!sending&&!animating){notice='اتصال برقرار نشد. در حال تلاش دوباره…';render()}}
     finally{pollInFlight=false}
   }
