@@ -60,5 +60,5 @@ async function copy(value){try{await navigator.clipboard.writeText(value);status
 $('room-copy').onclick=()=>state?.invite&&copy(state.invite);
 $('room-share').onclick=()=>{if(!state?.invite)return;const url=new URL('room.html',location.href);url.searchParams.set('invite',state.invite);copy(url.href)};
 const invite=new URLSearchParams(location.search).get('invite');if(invite)$('invite-input').value=invite;
-request();refreshDirectory();setInterval(refreshDirectory,4000);setInterval(()=>request(),1800);setInterval(tick,250);
+request();refreshDirectory();setInterval(refreshDirectory,60000);setInterval(()=>request(),1800);setInterval(tick,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()});
