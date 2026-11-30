@@ -5,7 +5,15 @@
 <main class="home">
 <header><strong><button class="seal" id="theme-die" type="button" aria-label="تغییر تم" title="برای تغییر تم روی تاس بزن"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span><span class="die-face back"><i></i><i></i></span><span class="die-face left-face"><i></i><i></i><i></i><i></i></span><span class="die-face bottom-face"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></button><span>کینگزفال<span id="theme-label" aria-live="polite"></span></span></strong><button id="sign-in" type="button" class="gold" lang="en" dir="ltr" style="flex:none;font-size:14px;padding:7px 16px;white-space:nowrap">Sign In</button></header>
 <section class="lobby">
-<div class="intro"><h1>تخته‌نرد <br>کینگزفال</h1><p>بازی آنلاین با یک حریف</p><button type="button" class="quick" id="quick-play"><span aria-hidden="true">⚄</span><b id="quick-label">کوئیک‌پلی</b></button><div role="status" id="queue-status"></div><a class="offline-link" href="board.html?quick">بازی مقابل کامپیوتر</a><a id="resume-local" href="board.html?resume=local" hidden>ادامهٔ بازی دونفره</a></div>
+<div class="intro"><h1>تخته‌نرد <br>کینگزفال</h1><p>بازی آنلاین با یک حریف</p><section class="quick-panel" aria-label="بازی سریع آنلاین">
+<div class="quick-top"><span class="quick-kicker" lang="en" dir="ltr">QUICK PLAY</span><span class="quick-mode"><i aria-hidden="true"></i> آنلاین · ۱ در برابر ۱</span></div>
+<button type="button" class="quick" id="quick-play" aria-describedby="queue-status">
+<span class="quick-emblem" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(-13 23 25)"><rect x="7" y="8" width="32" height="32" rx="8" fill="#fff5dc" stroke="currentColor" stroke-width="1.5"/><path d="M10 35h25" stroke="#ad8850" stroke-opacity=".45" stroke-width="2"/><g fill="currentColor"><circle cx="16" cy="17" r="2.7"/><circle cx="30" cy="17" r="2.7"/><circle cx="23" cy="24" r="2.7"/><circle cx="16" cy="31" r="2.7"/><circle cx="30" cy="31" r="2.7"/></g></g><g transform="rotate(13 44 43)"><rect x="29" y="28" width="28" height="28" rx="7" fill="#2a3a32" stroke="#fff5dc" stroke-width="1.6"/><g fill="#fff5dc"><circle cx="37" cy="36" r="2.5"/><circle cx="49" cy="48" r="2.5"/><circle cx="43" cy="42" r="2.5"/></g></g></svg></span>
+<span class="quick-copy"><b id="quick-label">کوئیک‌پلی</b><span class="quick-hint">حریف خودت رو پیدا کن</span><span class="quick-cancel-hint">برای توقف جست‌وجو بزن</span></span>
+<span class="quick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></span>
+</button>
+<div class="quick-queue"><span class="quick-radar" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div role="status" aria-live="polite" id="queue-status"></div></div>
+</section><a class="offline-link" href="board.html?quick">بازی مقابل کامپیوتر</a><a id="resume-local" href="board.html?resume=local" hidden>ادامهٔ بازی دونفره</a></div>
 <div class="mini-board" aria-hidden="true"><div id="preview" class="field"></div></div>
 </section>
 <dialog id="auth-dialog" aria-labelledby="auth-title" style="width:min(92vw,390px);max-width:92vw">
@@ -23,6 +31,42 @@
 <button type="button" id="auth-logout" hidden>خروج از حساب</button>
 <button type="button" id="auth-close">بستن</button>
 </dialog><style>#auth-dialog [hidden]{display:none!important}#auth-dialog input{display:block;width:100%;min-width:0;margin:8px 0 14px;padding:12px;border:1px solid var(--nard-line,#65705b);border-radius:8px;background:var(--nard-bg,#101f1a);color:inherit;font:inherit}</style>
+<style>
+/* Home-only Quick Play card; inherits all six Nard themes. */
+.quick-panel{--qp-accent:var(--nard-accent,#edcd90);--qp-ink:var(--nard-ink,#202f25);--qp-fg:var(--nard-fg,#fbf1db);--qp-line:var(--nard-line,#456050);--qp-muted:var(--nard-muted,#e0cfae);position:relative;isolation:isolate;width:100%;max-width:410px;border:1px solid var(--qp-line);border-radius:20px;padding:14px;background:linear-gradient(145deg,#ffffff0b,#00000024);box-shadow:0 12px 28px #0003,inset 0 1px 0 #ffffff0f}
+.quick-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 3px 12px}
+.quick-kicker{font:700 10px/1.5 Arial,sans-serif;letter-spacing:2.4px;color:var(--qp-accent)}
+.quick-mode{display:flex;align-items:center;gap:6px;color:var(--qp-muted);font-size:11px;white-space:nowrap}
+.quick-mode i{width:7px;height:7px;border-radius:50%;background:#82d8b1;box-shadow:0 0 0 3px #82d8b120}
+.home .quick-panel #quick-play{width:100%;min-height:84px;display:grid;grid-template-columns:58px minmax(0,1fr) 30px;gap:10px;align-items:center;text-align:right;padding:10px 12px;border:1px solid var(--qp-accent);border-radius:14px;color:var(--qp-ink);background:linear-gradient(115deg,var(--qp-accent),var(--qp-fg));box-shadow:0 3px 0 var(--nard-edge,#9e7741),0 8px 18px #0003,inset 0 1px 0 #fff8;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.home .quick-panel #quick-play:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--nard-edge,#9e7741)}
+@media(hover:hover){.home .quick-panel #quick-play:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-2px)}}
+.quick-panel .quick span{font:inherit}
+.quick-panel .quick-emblem{display:grid;place-items:center;width:58px;height:58px;border-radius:12px;background:#ffffff35;border:1px solid #ffffff55;box-shadow:inset 0 0 14px #fff3}
+.quick-emblem svg{width:55px;height:55px;filter:drop-shadow(0 3px 2px #0003)}
+.quick-panel .quick-copy{display:grid;gap:3px;min-width:0}
+.quick-copy b{font-size:clamp(17px,2.4vw,22px);line-height:1.35}
+.quick-panel .quick-copy .quick-hint,.quick-panel .quick-copy .quick-cancel-hint{font-size:11px;font-weight:normal;line-height:1.5;opacity:.85}
+.quick-panel .quick-copy .quick-cancel-hint{display:none}
+.quick-arrow{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#0000000e}
+.quick-arrow svg{width:18px;height:18px}
+.quick-queue{display:flex;align-items:center;gap:10px}
+.quick-panel #queue-status:not(:empty){margin:12px 0 0;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.65;color:var(--qp-muted)}
+.quick-radar{display:none;align-items:center;justify-content:center;gap:3px;flex-shrink:0;height:18px;margin-top:12px}
+.quick-radar i{width:4px;height:4px;border-radius:5px;background:var(--qp-accent);animation:qp-pulse 1.15s ease-in-out infinite}
+.quick-radar i:nth-child(2){animation-delay:.12s}.quick-radar i:nth-child(3){animation-delay:.24s}.quick-radar i:nth-child(4){animation-delay:.36s}
+.home:has(#sign-in:disabled) .quick-panel{border-color:var(--qp-accent);box-shadow:0 0 22px color-mix(in srgb,var(--qp-accent) 15%,transparent)}
+.home:has(#sign-in:disabled) .quick-panel #quick-play{color:var(--qp-fg);background:linear-gradient(130deg,var(--nard-glow,#244a3c),var(--nard-bg,#101f1a));box-shadow:inset 0 0 0 1px #ffffff12}
+.home:has(#sign-in:disabled) .quick-panel .quick-emblem{background:#ffffff0b;border-color:#ffffff20}
+.home:has(#sign-in:disabled) .quick-panel .quick-hint{display:none}
+.home:has(#sign-in:disabled) .quick-panel .quick-cancel-hint{display:block}
+.home:has(#sign-in:disabled) .quick-panel .quick-arrow svg{transform:rotate(90deg)}
+.home:has(#sign-in:disabled) .quick-radar{display:flex}
+@keyframes qp-pulse{0%,100%{height:4px;opacity:.45}50%{height:15px;opacity:1}}
+@media(max-width:650px){.quick-panel{max-width:100%}}
+@media(max-width:340px){.home .quick-panel #quick-play{grid-template-columns:43px minmax(0,1fr) 24px;gap:7px;padding:8px;min-height:74px}.quick-panel .quick-emblem{width:43px;height:43px}.quick-emblem svg{width:40px;height:40px}.quick-arrow{width:24px;height:24px}.quick-panel{padding:10px}}
+@media(prefers-reduced-motion:reduce){.quick-radar i{animation:none}.home .quick-panel #quick-play{transition:none}}
+</style>
 </main>
 <script type="module">
 import {initial} from './rules.js';
