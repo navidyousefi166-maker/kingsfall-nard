@@ -28,6 +28,8 @@ async function refreshDirectory(){
 $('room-public-toggle').onclick=()=>{$('room-public-form').hidden=!$('room-public-form').hidden;if(!$('room-public-form').hidden)$('room-name').focus()};
 $('room-public-form').onsubmit=e=>{e.preventDefault();request('create_public',{message:$('room-name').value.trim()})};
 $('directory-refresh').onclick=refreshDirectory;
+$('room-publish-toggle').onclick=()=>{const f=$('room-publish-form');f.hidden=!f.hidden;if(!f.hidden)$('room-publish-name').focus()};
+$('room-publish-form').onsubmit=e=>{e.preventDefault();if(state?.owner_id!==state?.me||state?.is_public)return;void request('publish',{message:$('room-publish-name').value.trim()})};
 function goGame(id){if(leaving)return;leaving=true;void leaveVoice(false);location.replace('board.html?online&match='+encodeURIComponent(id))}
 function render(s){
  if(leaving)return;
@@ -37,6 +39,7 @@ function render(s){
  if(s.game_id){goGame(s.game_id);return}
  $('room-entry').hidden=true;$('room-directory').hidden=true;$('room-live').hidden=false;
  $('room-title').textContent=s.is_public?s.name:'لابی خصوصی';$('private-invite').hidden=!!s.is_public;
+ const canPublish=s.owner_id===s.me&&!s.is_public;$('room-publish-controls').hidden=!canPublish;if(!canPublish)$('room-publish-form').hidden=true;
  $('room-count').textContent=s.members.length+' / 8';$('room-code').textContent=s.invite||'';
  $('room-start').textContent=s.queued?'لغو انتظار حریف':'شروع بازی';
  const me=s.members.find(m=>m.id===s.me);
