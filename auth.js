@@ -1,4 +1,4 @@
-import {accountEmail,enterAccount,signOutAccount,getAvatars,setAvatar} from './network.js';
+import {accountEmail,enterAccount,signOutAccount,getAvatars,setAvatar,profileUsername} from './network.js';
 const $=id=>document.getElementById(id);
 const dialog=$('auth-dialog'),sign=$('sign-in'),form=$('auth-form'),email=$('auth-email'),password=$('auth-password'),message=$('auth-message');
 let busy=false,avatarEpoch=0;
@@ -11,6 +11,25 @@ const avatarHint=document.createElement('p');avatarHint.textContent='برای ت
 const avatarFile=document.createElement('input');avatarFile.type='file';avatarFile.accept='image/jpeg,image/png,image/webp,image/gif';avatarFile.hidden=true;
 const avatarRemove=document.createElement('button');avatarRemove.type='button';avatarRemove.textContent='حذف عکس';avatarRemove.hidden=true;avatarRemove.style.cssText='font-size:12px;padding:5px 12px';
 avatarPanel.append(avatarButton,avatarHint,avatarFile,avatarRemove);$('auth-account').before(avatarPanel);
+const usernamePanel=document.createElement('form');usernamePanel.hidden=true;usernamePanel.style.cssText='margin:16px 0;padding:12px;border:1px solid var(--nard-line);border-radius:12px;text-align:right';
+const usernameLabel=document.createElement('label');usernameLabel.htmlFor='profile-username';usernameLabel.textContent='نام کاربری';
+const usernameInput=document.createElement('input');usernameInput.id='profile-username';usernameInput.type='text';usernameInput.dir='auto';usernameInput.maxLength=24;usernameInput.minLength=3;usernameInput.required=true;usernameInput.autocomplete='off';usernameInput.placeholder='نام کاربری دلخواه';
+const usernameHint=document.createElement('small');usernameHint.textContent='۳ تا ۲۴ حرف فارسی یا انگلیسی، عدد انگلیسی یا زیرخط';usernameHint.style.cssText='display:block;color:var(--nard-muted);font-size:11px;margin-bottom:8px';
+const usernameSave=document.createElement('button');usernameSave.type='submit';usernameSave.className='gold';usernameSave.textContent='ذخیره نام کاربری';
+usernamePanel.append(usernameLabel,usernameInput,usernameHint,usernameSave);$('auth-account').before(usernamePanel);
+let usernameEpoch=0,usernameEmail=null,usernameValue=null;
+async function loadUsername(){
+ const epoch=++usernameEpoch,current=accountEmail();
+ if(usernameEmail!==current){usernameEmail=current;usernameValue=null;usernameInput.value='';}
+ if(!current)return;
+ try{const name=await profileUsername();if(epoch===usernameEpoch&&accountEmail()===current){usernameValue=name;usernameInput.value=name||'';paintHeader()}}catch{}
+}
+usernamePanel.addEventListener('submit',async e=>{
+ e.preventDefault();if(busy||!accountEmail())return;
+ const current=accountEmail();++usernameEpoch;setBusy(true);message.textContent='در حال ذخیره نام کاربری…';
+ try{const name=await profileUsername(usernameInput.value.trim());if(accountEmail()===current){usernameEmail=current;usernameValue=name;usernameInput.value=name||'';paintHeader();message.textContent='نام کاربری ذخیره شد.'}}
+ catch(err){message.textContent=err.message}finally{setBusy(false)}
+});
 let headerAvatar=null,headerEmail=null;
 function paintHeader(){
  const current=accountEmail(),photo=current&&headerEmail===current?headerAvatar:null;
@@ -18,10 +37,10 @@ function paintHeader(){
  sign.classList.toggle('has-profile-photo',!!photo);
  sign.style.cssText=photo?'flex:none;width:46px;height:46px;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;box-shadow:0 2px 6px #0005':'flex:none;font-size:14px;padding:7px 16px;white-space:nowrap';
  sign.setAttribute('aria-label',current?'حساب کاربری و تغییر عکس':'ورود یا ثبت‌نام');
- sign.title=current?'حساب کاربری':'ورود';
+ sign.title=current?(usernameEmail===current&&usernameValue?usernameValue:'حساب کاربری'):'ورود';
  if(photo){
   const img=document.createElement('img');img.alt='';img.src='data:image/jpeg;base64,'+photo;img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none';sign.append(img);
- }else sign.textContent=current?'Account':'Sign In';
+ }else sign.textContent=current?(usernameEmail===current&&usernameValue?usernameValue:'Account'):'Sign In';
 }
 function paintAvatar(base64){
  avatarImage.hidden=!base64;avatarIcon.hidden=!!base64;avatarRemove.hidden=!base64;
@@ -58,9 +77,9 @@ function refresh(){
  $('auth-title').textContent=current?'حساب کاربری':'ورود یا ثبت‌نام';
  $('auth-intro').hidden=!!current;form.hidden=!!current;
  $('auth-account').hidden=!current;$('auth-account').textContent=current||'';
- $('auth-logout').hidden=!current;avatarPanel.hidden=!current;void loadAvatar();
+ $('auth-logout').hidden=!current;avatarPanel.hidden=!current;usernamePanel.hidden=!current;void loadAvatar();void loadUsername();
 }
-function setBusy(value){busy=value;for(const id of ['auth-send','auth-logout','auth-close','auth-show','auth-email','auth-password'])$(id).disabled=value;avatarButton.disabled=value;avatarRemove.disabled=value}
+function setBusy(value){busy=value;for(const id of ['auth-send','auth-logout','auth-close','auth-show','auth-email','auth-password'])$(id).disabled=value;avatarButton.disabled=value;avatarRemove.disabled=value;usernameInput.disabled=value;usernameSave.disabled=value}
 sign.onclick=()=>{message.textContent='';password.value='';password.type='password';$('auth-show').textContent='نمایش';refresh();dialog.showModal()};
 $('auth-close').onclick=()=>{if(!busy){password.value='';dialog.close()}};
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else password.value=''});
