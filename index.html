@@ -90,4 +90,4 @@ try{
  const local=current?.cpu===false?current:JSON.parse(localStorage.getItem('nard-local'));
  if(local?.cpu===false&&!local.winner)document.getElementById('resume-local').hidden=false;
 }catch{}
-</script><script>if(new URLSearchParams(location.search).has("roomclosed"))document.getElementById("room-closed-notice").hidden=false;</script><script type="module" src="auth.js"></script><script type="module" src="lobby.js"></script><script type="module" src="tournament-watch.js"></script><script type="module" src="tournament-countdown.js"></script></html>
+</script><script>if(new URLSearchParams(location.search).has("roomclosed")){const notice=document.getElementById("room-closed-notice");notice.hidden=false;if(new URLSearchParams(location.search).has("kicked"))notice.textContent="میزبان شما را از اتاق اخراج کرد.";}</script><script type="module" src="auth.js"></script><script type="module" src="lobby.js"></script><script type="module" src="tournament-watch.js"></script><script type="module" src="tournament-countdown.js"></script></html>
