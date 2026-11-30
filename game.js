@@ -299,8 +299,17 @@ if(online){
     const nameLabel=document.createElement('span');nameLabel.textContent=label;
     const avatar=document.createElement('img');avatar.alt='';avatar.hidden=true;avatar.style.cssText='width:44px;height:44px;object-fit:cover;border-radius:50%;border:1px solid var(--nard-line,#456050);flex:none';
     player.append(avatar,dot,nameLabel);
+    let voiceRequest=null;
+    if(key==='opponent'){
+      voiceRequest=document.createElement('span');voiceRequest.hidden=true;voiceRequest.setAttribute('role','status');
+      voiceRequest.style.cssText='display:inline-flex;align-items:center;gap:4px;max-width:180px;min-width:0;padding:4px 7px;border-radius:9px;border:1px solid var(--nard-line,#456050);background:var(--nard-glow,#244a3c);color:var(--nard-fg,#fbf1db);font-size:10px;font-weight:normal;line-height:1.55';
+      const mic=document.createElement('span');mic.textContent='🎙';mic.setAttribute('aria-hidden','true');mic.style.cssText='font-size:17px;flex:none';
+      const hint=document.createElement('span');hint.textContent='حریف درخواست می‌کند میکروفون را روشن کنی.';
+      voiceRequest.append(mic,hint);player.append(voiceRequest);
+      player.style.flexWrap='wrap';player.style.minWidth='0';
+    }
     const value=document.createElement('span');value.className='match-clock-value';value.setAttribute('role','timer');value.setAttribute('aria-label',label+'، زمان باقی‌مانده');value.textContent='00:30';
-    row.append(player,value);clocks[key]={row,dot,value,avatar};return row;
+    row.append(player,value);clocks[key]={row,dot,value,avatar,voiceRequest};return row;
   }
   wrapper.append(createClock('opponent','حریف'),board,createClock('self','شما'));
   document.querySelector('.match-layout').classList.add('has-player-clocks');
@@ -495,6 +504,7 @@ const voiceJoin=$('voice-join'),voiceAudio=$('voice-audio');
 let voiceGame=null,voiceSession=null,voiceEpoch=null,voicePC=null,voiceStream=null,voiceTimer=null,voiceBusy=false,voiceLastOK=0,voiceJoining=false,voiceRun=0,voicePassiveAt=-Infinity;
 const voiceSupported=!!(window.RTCPeerConnection&&navigator.mediaDevices?.getUserMedia&&window.isSecureContext);
 const voiceIdle='🎙 گفت‌وگوی صوتی';
+function showVoiceRequest(show){const notice=clocks.opponent?.voiceRequest;if(notice)notice.hidden=!show;}
 function voiceText(text,active=false){
  voiceJoin.textContent=text;voiceJoin.setAttribute('aria-pressed',String(active));voiceJoin.classList.toggle('voice-active',active);
 }
@@ -511,7 +521,7 @@ function voiceStop(notify=true){
  ++voiceRun;voiceSession=null;voiceJoining=false;voiceBusy=false;clearInterval(voiceTimer);voiceTimer=null;
  voiceClosePeer();
  if(voiceStream){for(const track of voiceStream.getTracks())track.stop();voiceStream=null}
- voiceAudio.muted=false;voiceJoin.disabled=false;voiceText(voiceIdle);
+ voiceAudio.muted=false;voiceJoin.disabled=false;showVoiceRequest(false);voicePassiveAt=-Infinity;voiceText(voiceIdle);
  if(notify&&game&&session)void voiceSignal(game,'leave',session).catch(()=>{});
 }
 function voiceActive(){return online&&remote&&['roll','move'].includes(remote.phase)}
@@ -573,14 +583,14 @@ async function voicePoll(action='heartbeat'){
 }
 function updateVoice(){
  if(!voiceActive()){
-  if(voiceSession||voiceJoining)voiceStop();voiceGame=null;voiceJoin.hidden=true;return;
+  if(voiceSession||voiceJoining)voiceStop();showVoiceRequest(false);voiceGame=null;voiceJoin.hidden=true;return;
  }
  if(voiceGame!==remote.id){voiceStop();voiceGame=remote.id;voicePassiveAt=-Infinity}
  voiceJoin.hidden=false;
  if(!voiceSupported){voiceJoin.disabled=true;voiceText('تماس در دسترس نیست');return}
  if(!voiceSession&&!voiceJoining&&performance.now()-voicePassiveAt>3000){
   voicePassiveAt=performance.now();const game=voiceGame;
-  void voiceSignal(game,'status').then(r=>{if(game===voiceGame&&!voiceSession&&!voiceJoining)voiceText(r.peer?'🎙 پذیرش تماس حریف':voiceIdle)}).catch(()=>{});
+  void voiceSignal(game,'status').then(r=>{if(game===voiceGame&&!voiceSession&&!voiceJoining&&voiceActive()){const requested=!!r.peer&&!r.closed;showVoiceRequest(requested);voiceText(requested?'🎙 پذیرش تماس حریف':voiceIdle)}}).catch(()=>{if(game===voiceGame&&!voiceSession&&!voiceJoining)showVoiceRequest(false)});
  }
 }
 voiceJoin.title='ارتباط مستقیم صوتی؛ ممکن است نشانی IP برای طرف مقابل قابل مشاهده باشد.';
@@ -592,7 +602,7 @@ voiceJoin.onclick=async()=>{
   }
   voiceStop();return;
  }
- voiceJoining=true;const run=++voiceRun;voiceText('در حال اتصال… ×',true);
+ showVoiceRequest(false);voiceJoining=true;const run=++voiceRun;voiceText('در حال اتصال… ×',true);
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
   if(run!==voiceRun||!voiceActive()){stream.getTracks().forEach(t=>t.stop());return}
