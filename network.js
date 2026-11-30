@@ -116,3 +116,15 @@ export async function setAvatar(image){
  if(!accountEmail())throw Error('برای عکس پروفایل با ایمیل وارد شو.');
  return avatarRPC('nard_set_avatar',{image_base64:image});
 }
+
+export async function requestRematch(gameId,action='status'){
+ if(!read(accountKey)&&!read(guestKey))throw Error('Sign in required');
+ const access=await gameToken(),key=activeKey(access);
+ return withLock('nard-match:'+ (identity(access)||'local'),async()=>{
+  const response=await fetch(origin+'/rest/v1/rpc/nard_rematch',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({game_id:gameId,action})});
+  if(!response.ok)throw Error('Rematch unavailable');
+  const result=await response.json();
+  if(result.state==='matched'&&result.id&&key)localStorage.setItem(key,JSON.stringify({id:result.id}));
+  return result;
+ });
+}
