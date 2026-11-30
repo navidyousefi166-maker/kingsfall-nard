@@ -183,3 +183,5 @@ export async function publicLobbies(){
  if(!response.ok)throw Error('دریافت اتاق‌های عمومی انجام نشد.');
  return response.json();
 }
+
+export async function lobbyAvatars(roomId){return avatarRPC('nard_lobby_avatars',{room_id:roomId})}
