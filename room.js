@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 let state=null,busy=false,leaving=false,everJoined=new URLSearchParams(location.search).has('return'),anchor=0,server=0,expires=0,chatKey='',membersKey='';
 const status=t=>{$('room-status').textContent=t};
 initVoice(status);
+$('voice-policy').onclick=()=>{if(state?.phase!=='lobby'||state.owner_id!==state.me)return;void request(state.voice_enabled?'voice_disable':'voice_enable')};
 let directoryBusy=false,directoryKey=null;
 async function refreshDirectory(){
  if(directoryBusy||leaving||state?.phase==='lobby'||document.hidden)return;
@@ -47,6 +48,7 @@ function render(s){
  server=Date.parse(s.server_now);expires=Date.parse(s.expires_at);anchor=performance.now();
  const mk=JSON.stringify([s.members,s.owner_id,s.me]);if(mk!==membersKey){membersKey=mk;const root=$('room-members');root.replaceChildren();for(let i=0;i<8;i++){const m=s.members[i];const card=document.createElement('div');card.className='room-member'+(!m?' empty':m.id===s.me?' self':'');const name=document.createElement('b');name.dir='auto';name.textContent=m?m.name+(m.id===s.me?' (شما)':'')+(m.id===s.owner_id?' · میزبان':''):'جای خالی';const detail=document.createElement('small');detail.textContent=m?(m.playing?'در حال بازی':m.queued?'آماده بازی':'در لابی')+(m.voice?' · 🎧':''):'منتظر دوست';card.append(name,detail);if(m&&s.owner_id===s.me&&m.id!==s.me){const kick=document.createElement('button');kick.type='button';kick.textContent='اخراج';kick.style.cssText='font-size:11px;width:auto;margin:8px 0 0;padding:5px 10px;color:#ffb4a9;border:1px solid #a85850;background:#88352b22';kick.onclick=()=>{if(confirm('این بازیکن از اتاق اخراج شود؟'))void request('kick',{peer_id:m.id})};card.append(kick)}root.append(card)}}
  const ck=JSON.stringify(s.messages);if(ck!==chatKey){chatKey=ck;const root=$('room-chat'),near=root.scrollHeight-root.scrollTop-root.clientHeight<60;root.replaceChildren();for(const m of s.messages){const el=document.createElement('div');el.className='room-message'+(m.self?' self':'');const name=document.createElement('b');name.textContent=m.name;const body=document.createElement('span');body.dir='auto';body.textContent=m.body;el.append(name,body);root.append(el)}if(near)root.scrollTop=root.scrollHeight}
+ const voicePolicy=$('voice-policy');voicePolicy.hidden=s.owner_id!==s.me;voicePolicy.textContent=s.voice_enabled?'قطع گفتگوی صوتی':'روشن کردن گفتگوی صوتی';voicePolicy.setAttribute('aria-pressed',String(!!s.voice_enabled));
  updateVoice(s);tick();
 }
 async function request(action='status',args={}){
