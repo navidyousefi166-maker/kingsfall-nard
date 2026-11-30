@@ -136,3 +136,11 @@ export async function matchChat(gameId,afterId=0,message=null){
  if(!response.ok)throw Error('Chat unavailable');
  return response.json();
 }
+
+export async function voiceSignal(gameId,action,sessionId=null,epoch=null,description=null){
+ if(!read(accountKey)&&!read(guestKey))throw Error('Sign in required');
+ const access=await gameToken();
+ const response=await fetch(origin+'/rest/v1/rpc/nard_voice_signal',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({game_id:gameId,action,session_id:sessionId,epoch,description}),signal:AbortSignal.timeout(6000),keepalive:action==='leave'});
+ if(!response.ok)throw Error('Voice unavailable');
+ return response.json();
+}
