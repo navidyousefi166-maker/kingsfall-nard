@@ -1,0 +1,49 @@
+import {accountEmail,tournamentRequest} from './network.js';
+const $=id=>document.getElementById(id);
+let state=null,busy=false,anchor=0,server=0,signature='';
+const fa=n=>Number(n).toLocaleString('fa-IR');
+function enter(id){location.replace('board.html?online&match='+encodeURIComponent(id))}
+function clock(){if(!state)return;const value=state.phase==='open'?state.starts_at:state.match_phase==='ready'?state.deadline:state.next_start;const left=Math.max(0,Math.ceil((Date.parse(value)-server-(performance.now()-anchor))/1000));$('t-clock').textContent=value&&Number.isFinite(left)?[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':'):'--:--:--'}
+function bracket(s){
+ const key=JSON.stringify([s.matches,s.me,s.total_rounds]);if(key===signature)return;signature=key;
+ const root=$('t-bracket');root.replaceChildren();
+ const map=new Map(s.matches.map(m=>[m.round+':'+m.slot,m]));
+ const first=2**Math.max(0,s.total_rounds-1);
+ for(let r=1;r<=s.total_rounds;r++){
+ const col=document.createElement('section');col.className='bracket-round';
+ const title=document.createElement('h3');title.textContent=r===s.total_rounds?'فینال':r===s.total_rounds-1?'نیمه‌نهایی':r===s.total_rounds-2?'یک‌چهارم نهایی':'مرحله '+fa(r);
+ const area=document.createElement('div');area.className='bracket-matches';area.style.height=(first*108)+'px';
+ const step=108*2**(r-1);
+ for(let i=1;i<=first/2**(r-1);i++){
+ const m=map.get(r+':'+i)||{phase:'pending'};const card=document.createElement('div');card.className='bracket-match '+m.phase;
+ if(s.me!=null&&(m.p1===s.me||m.p2===s.me))card.classList.add('my-match');
+ card.style.top=((i-.5)*step-40)+'px';
+ for(const p of [m.p1,m.p2]){const row=document.createElement('div');row.className='participant';row.textContent=p==null?(m.phase==='pending'?'در انتظار تعیین حریف':'بدون بازیکن'):'بازیکن '+fa(p)+(p===s.me?' (شما)':'');if(p!=null&&m.phase==='done')row.classList.add(p===m.winner?'winner':'loser');card.append(row)}
+ const meta=document.createElement('div');meta.className='match-meta';meta.textContent=({pending:'در انتظار',ready:'اعلام آمادگی',playing:'در حال بازی',done:m.winner==null?'بدون برنده':'پایان یافت'})[m.phase]||'';card.append(meta);
+ if(r>1){const line=document.createElement('i');line.className='incoming';card.append(line)}
+ if(r<s.total_rounds){const line=document.createElement('i');line.className='line '+(i%2?'upper':'lower');line.style.height=(step/2)+'px';card.append(line)}
+ area.append(card);
+ }col.append(title,area);root.append(col);
+ }
+}
+function render(s){
+ state=s;server=Date.parse(s.server_now);anchor=performance.now();
+ if(s.game_id&&s.match_phase==='playing'){enter(s.game_id);return}
+ $('t-count').textContent=fa(s.count);
+ $('t-time-label').textContent=s.phase==='open'?'شروع تورنمنت':s.match_phase==='ready'?'مهلت آمادگی':'شروع دوره بعد';
+ $('t-date').textContent=s.starts_at?new Date(s.starts_at).toLocaleString('fa-IR'):'';
+ $('t-join').hidden=s.registered&&!s.eliminated&&s.phase!=='done';
+ $('t-join').textContent=s.phase==='open'?'ثبت‌نام در تورنمنت':'ثبت‌نام دوره بعد';
+ $('t-withdraw').hidden=!(s.phase==='open'&&s.registered);
+ $('t-ready').hidden=s.match_phase!=='ready'||s.ready||s.eliminated;
+ $('t-play').hidden=true;
+ $('t-status').textContent=s.phase==='open'?(s.registered?'ثبت‌نام انجام شد.':'ثبت‌نام باز است.'):s.champion_self?'قهرمان شدی!':s.phase==='done'?'تورنمنت پایان یافت.':s.eliminated?'از این دوره حذف شدی.':s.match_phase==='pending'?'در انتظار مشخص شدن حریف بعدی.':s.ready?'در انتظار آمادگی حریف.':'برای مسابقه آماده شو.';
+ $('t-bracket-section').hidden=s.phase==='open'||!s.matches.length;
+ $('t-champion').hidden=s.phase!=='done'||s.champion==null;
+ $('t-champion').textContent=s.champion==null?'':'🏆 قهرمان: بازیکن '+fa(s.champion);
+ if(!$('t-bracket-section').hidden)bracket(s);clock();
+}
+async function refresh(action='status'){if(busy)return;if(!accountEmail()){$('t-status').textContent='برای ثبت‌نام ابتدا از صفحه خانه وارد حساب شو.';return}busy=true;try{render(await tournamentRequest(action))}catch(e){$('t-status').textContent=e.message}finally{busy=false}}
+for(const [id,action] of [['t-join','join'],['t-withdraw','withdraw'],['t-ready','ready'],['t-refresh','status']])$(id).onclick=()=>refresh(action);
+$('t-play').onclick=()=>{if(state?.game_id)enter(state.game_id)};
+refresh();setInterval(()=>{if(!document.hidden)refresh()},2000);setInterval(clock,250);addEventListener('pageshow',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
