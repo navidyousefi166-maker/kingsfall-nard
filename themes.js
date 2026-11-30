@@ -1,5 +1,5 @@
 (()=>{
- const themes=[["emerald","زمرد و طلا"],["sapphire","یاقوت کبود و نقره"],["ruby","شرابی و رزگلد"],["obsidian","مشکی و طلایی"],["ocean","فیروزه‌ای و مروارید"],["violet","بنفش و نقره‌ای"]];
+ const themes=[["emerald","زمرد و طلا"],["sapphire","یاقوت کبود و مسی"],["ruby","شرابی و سبز مریم‌گلی"],["obsidian","مشکی، طلایی و یشمی"],["ocean","فیروزه‌ای و مرجانی"],["violet","بنفش، نعناعی و طلایی"],["sky-red","آبی آسمانی، قرمز و سفید"]];
  const key='nard-theme-v1';
  let index=0,spin=null;
  try{const saved=localStorage.getItem(key);const found=themes.findIndex(t=>t[0]===saved);if(found>=0)index=found}catch{}
