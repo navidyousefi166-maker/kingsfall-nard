@@ -1,4 +1,4 @@
-import {accountEmail,enterAccount,signOutAccount,getAvatars,setAvatar,profileUsername} from './network.js';
+import {accountEmail,enterAccount,signOutAccount,getAvatars,setAvatar,profileUsername,tokenWallet} from './network.js';
 const $=id=>document.getElementById(id);
 const dialog=$('auth-dialog'),sign=$('sign-in'),form=$('auth-form'),email=$('auth-email'),password=$('auth-password'),message=$('auth-message');
 let busy=false,avatarEpoch=0;
@@ -17,6 +17,8 @@ const usernameInput=document.createElement('input');usernameInput.id='profile-us
 const usernameHint=document.createElement('small');usernameHint.textContent='۳ تا ۲۴ حرف فارسی یا انگلیسی، عدد انگلیسی یا زیرخط';usernameHint.style.cssText='display:block;color:var(--nard-muted);font-size:11px;margin-bottom:8px';
 const usernameSave=document.createElement('button');usernameSave.type='submit';usernameSave.className='gold';usernameSave.textContent='ذخیره نام کاربری';
 usernamePanel.append(usernameLabel,usernameInput,usernameHint,usernameSave);$('auth-account').before(usernamePanel);
+const walletPanel=document.createElement('div');walletPanel.hidden=true;walletPanel.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--nard-line);border-radius:12px;margin:12px 0';const walletLabel=document.createElement('span');walletLabel.textContent='موجودی توکن';const walletValue=document.createElement('strong');walletValue.style.color='var(--nard-accent)';walletPanel.append(walletLabel,walletValue);$('auth-account').before(walletPanel);let walletEpoch=0;
+async function loadWallet(){const current=accountEmail(),e=++walletEpoch;walletPanel.hidden=!current;walletValue.textContent='—';if(!current)return;try{const w=await tokenWallet();if(e===walletEpoch&&accountEmail()===current)walletValue.textContent=String(w.balance).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[Number(x)])+' توکن'}catch{if(e===walletEpoch)walletValue.textContent='نامشخص'}}
 let usernameEpoch=0,usernameEmail=null,usernameValue=null;
 async function loadUsername(){
  const epoch=++usernameEpoch,current=accountEmail();
@@ -77,7 +79,7 @@ function refresh(){
  $('auth-title').textContent=current?'حساب کاربری':'ورود یا ثبت‌نام';
  $('auth-intro').hidden=!!current;form.hidden=!!current;
  $('auth-account').hidden=!current;$('auth-account').textContent=current||'';
- $('auth-logout').hidden=!current;avatarPanel.hidden=!current;usernamePanel.hidden=!current;void loadAvatar();void loadUsername();
+ $('auth-logout').hidden=!current;avatarPanel.hidden=!current;usernamePanel.hidden=!current;void loadAvatar();void loadUsername();void loadWallet();
 }
 function setBusy(value){busy=value;for(const id of ['auth-send','auth-logout','auth-close','auth-show','auth-email','auth-password'])$(id).disabled=value;avatarButton.disabled=value;avatarRemove.disabled=value;usernameInput.disabled=value;usernameSave.disabled=value}
 sign.onclick=()=>{message.textContent='';password.value='';password.type='password';$('auth-show').textContent='نمایش';refresh();dialog.showModal()};
