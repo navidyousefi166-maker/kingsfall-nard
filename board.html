@@ -80,6 +80,14 @@ html,body{width:100%;margin:0}
 @media (orientation:portrait) and (max-width:700px){.match-layout .controls{grid-template-columns:minmax(0,1fr)}}
 @media (orientation:landscape) and (max-height:600px){.match-layout #dice .die{width:clamp(21px,7vh,31px);height:clamp(21px,7vh,31px);font-size:clamp(21px,7vh,31px)}}
 @media (prefers-reduced-motion:reduce){#dice.rolling .die{animation:none}}
+
+/* Captured checkers occupy the physical center bar, one color per half. */
+.match-layout .field .captured-stack{grid-column:7;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-width:0;min-height:0;width:100%;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;opacity:1;pointer-events:none}
+.match-layout .field .captured-stack:not(:disabled){pointer-events:auto;cursor:pointer}
+.match-layout .field .captured-stack .stone{width:5.2cqw;max-width:none;flex:none;pointer-events:none}
+.match-layout .field .captured-stack.bar-selected .stone:last-child{outline:2px solid var(--nard-accent,#edcd90);outline-offset:-2px}
+@media (orientation:portrait) and (max-width:700px){.match-layout .field .captured-stack .stone{width:6.3cqw}}
+@media (orientation:landscape) and (max-height:600px){.match-layout .field .captured-stack .stone{width:4.6cqw}}
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
