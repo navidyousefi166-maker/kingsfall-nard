@@ -64,12 +64,28 @@ html,body{width:100%;margin:0}
  .match-layout .tray button{font-size:12px;padding:4px 8px}
  .match-layout dialog{max-height:90vh;overflow:auto}
 }
+/* In-board dice layer, independent from the checker grid. */
+.match-layout .board{position:relative}
+#dice-pad{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;display:flex;align-items:center;justify-content:center;gap:6px;max-width:90%;pointer-events:none;direction:rtl}
+#dice{display:flex;gap:5px;align-items:center;direction:ltr}
+#dice:empty{display:none}
+.match-layout #dice .die{width:clamp(23px,4.2vw,34px);height:clamp(23px,4.2vw,34px);font-size:clamp(23px,4.2vw,34px);margin:0;border:1px solid #d8c29b;border-radius:6px;box-shadow:0 2px 3px #0009;transform-origin:center}
+#dice-count{white-space:nowrap;font-size:10px;font-weight:bold;color:#fff4db;background:#17382de8;border-radius:4px;padding:2px 4px;line-height:1.3}
+#dice-pad #roll{pointer-events:auto;font-size:clamp(12px,2.4vw,16px);white-space:nowrap;padding:6px 12px;box-shadow:0 2px 8px #0008}
+#dice-pad:has(#roll:not([hidden])) #dice,#dice-pad:has(#roll:not([hidden])) #dice-count{display:none}
+#dice.rolling .die{animation:nard-dice-spin .66s cubic-bezier(.2,.7,.25,1) both}
+#dice.rolling .die:nth-child(2){animation-name:nard-dice-spin-reverse}
+@keyframes nard-dice-spin{0%{transform:rotate(0) scale(1)}45%{transform:rotate(290deg) scale(1.13)}100%{transform:rotate(720deg) scale(1)}}
+@keyframes nard-dice-spin-reverse{0%{transform:rotate(0) scale(1)}45%{transform:rotate(-290deg) scale(1.13)}100%{transform:rotate(-720deg) scale(1)}}
+@media (orientation:portrait) and (max-width:700px){.match-layout .controls{grid-template-columns:minmax(0,1fr)}}
+@media (orientation:landscape) and (max-height:600px){.match-layout #dice .die{width:clamp(21px,7vh,31px);height:clamp(21px,7vh,31px);font-size:clamp(21px,7vh,31px)}}
+@media (prefers-reduced-motion:reduce){#dice.rolling .die{animation:none}}
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
 <div class="seats"><b id="black"></b><span>◆</span><b id="white"></b></div>
-<section class="board" aria-label="تخته بازی"><div class="field" id="field"></div></section>
-<section class="controls"><div><b id="turn"></b><p id="msg" aria-live="polite"></p></div><div class="actions"><div id="dice" dir="ltr"></div><button class="gold" id="roll"></button></div></section>
+<section class="board" aria-label="تخته بازی"><div class="field" id="field"></div><div id="dice-pad"><div id="dice" dir="ltr" role="group" aria-label="تاس‌ها"></div><span id="dice-count" hidden></span><button class="gold" type="button" id="roll"></button></div></section>
+<section class="controls"><div><b id="turn"></b><p id="msg" aria-live="polite"></p></div></section>
 <div class="tray"><button id="bar"></button><button id="off"></button></div>
 <dialog id="dialog"><h2>بازی جدید</h2><p>حریف را انتخاب کن.</p><button id="cpu">مقابل کامپیوتر</button><button id="local">دونفره روی همین دستگاه</button><button id="cancel">ادامهٔ بازی فعلی</button></dialog>
 </main><script>
