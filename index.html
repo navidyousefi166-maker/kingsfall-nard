@@ -1,9 +1,27 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تخته‌نرد کینگزفال</title><link rel="stylesheet" href="style.css"><main>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خانه | تخته‌نرد کینگزفال</title><link rel="stylesheet" href="style.css">
+<main class="home">
 <header><strong><span class="seal">♛</span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
-<section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><button id="settings">بازی جدید</button></section>
-<div class="seats"><b id="black"></b><span>◆</span><b id="white"></b></div>
-<section class="board" aria-label="تخته بازی"><div class="field" id="field"></div></section>
-<section class="controls"><div><b id="turn"></b><p id="msg" aria-live="polite"></p></div><div class="actions"><div id="dice" dir="ltr"></div><button class="gold" id="roll"></button></div></section>
-<div class="tray"><button id="bar"></button><button id="off"></button></div>
-<dialog id="dialog"><h2>بازی جدید</h2><p>حریف را انتخاب کن.</p><button id="cpu">مقابل کامپیوتر</button><button id="local">دونفره روی همین دستگاه</button><button id="cancel">ادامهٔ بازی فعلی</button></dialog>
-</main><script type="module" src="game.js"></script></html>
+<section class="lobby">
+<div class="intro"><h1>تخته‌نرد <br>کینگزفال</h1><p>یک دست تخته‌نرد مقابل کامپیوتر</p><a class="quick" href="board.html?quick"><span aria-hidden="true">⚄</span> کوئیک‌پلی</a><a id="resume-local" href="board.html?resume=local" hidden>ادامهٔ بازی دونفره</a></div>
+<div class="mini-board" aria-hidden="true"><div id="preview" class="field"></div></div>
+</section></main>
+<script type="module">
+import {initial} from './rules.js';
+const field=document.getElementById('preview');
+initial().p.forEach((n,i)=>{
+ const top=i>=12,col=top?i-12:11-i;
+ const p=document.createElement('div');
+ p.className='point '+(top?'':'bottom ')+(i%2?'alt':'');
+ p.style.gridColumn=col+1+(col>=6?1:0);p.style.gridRow=top?'1':'2';
+ for(let j=0;j<Math.abs(n);j++){const chip=document.createElement('span');chip.className='stone '+(n>0?'ivory':'onyx');p.append(chip)}
+ field.append(p);
+});
+try{
+ const current=JSON.parse(localStorage.getItem('nard-v1'));
+ const local=current?.cpu===false?current:JSON.parse(localStorage.getItem('nard-local'));
+ if(local?.cpu===false&&!local.winner)document.getElementById('resume-local').hidden=false;
+}catch{}
+</script></html>

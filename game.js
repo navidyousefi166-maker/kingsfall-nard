@@ -1,8 +1,19 @@
 import {initial,legal,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
+const quick=new URLSearchParams(location.search).has('quick');
 let s=fresh(true),selected=null,timer;
-try{const saved=JSON.parse(localStorage.getItem('nard-v1'));if(saved?.b?.p?.length===24)s=saved}catch{}
+try{const saved=JSON.parse(localStorage.getItem('nard-v1'));if(saved?.b?.p?.length===24){
+  if(quick&&!saved.cpu){
+    localStorage.setItem('nard-local',JSON.stringify(saved));
+    const previous=JSON.parse(localStorage.getItem('nard-cpu'));
+    if(previous?.cpu&&!previous.winner)s=previous;
+  }else if(!quick||!saved.winner)s=saved;
+}
+if(location.search==='?resume=local'){
+  const local=JSON.parse(localStorage.getItem('nard-local'));
+  if(local?.cpu===false)s=local;
+}}catch{}
 const name=t=>t===1?'سفید':'مشکی', robot=()=>s.cpu&&s.t===-1&&!s.opening;
 const die=()=>{let a=new Uint8Array(1);do{crypto.getRandomValues(a)}while(a[0]>=252);return 1+a[0]%6};
 function roll(){
@@ -35,7 +46,7 @@ function choose(i,options){
   selected=selected!==i&&options.some(m=>m.from===i)?i:null;render();
 }
 function render(){
-  clearTimeout(timer);try{localStorage.setItem('nard-v1',JSON.stringify(s))}catch{}
+  clearTimeout(timer);try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
   const options=s.playing?legal(s.b,s.t,s.ds):[];
   if(s.playing&&s.b.bar[side(s.t)])selected=24;
   const playable=!robot()&&!s.winner;
