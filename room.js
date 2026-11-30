@@ -1,7 +1,7 @@
 import {lobbyRequest} from './network.js';
 import {initVoice,updateVoice,leaveVoice} from './room-voice.js';
 const $=id=>document.getElementById(id);
-let state=null,busy=false,leaving=false,everJoined=false,anchor=0,server=0,expires=0,chatKey='',membersKey='';
+let state=null,busy=false,leaving=false,everJoined=new URLSearchParams(location.search).has('return'),anchor=0,server=0,expires=0,chatKey='',membersKey='';
 const status=t=>{$('room-status').textContent=t};
 initVoice(status);
 function goGame(id){if(leaving)return;leaving=true;void leaveVoice(false);location.replace('board.html?online&match='+encodeURIComponent(id))}
@@ -22,18 +22,18 @@ function render(s){
  updateVoice(s);tick();
 }
 async function request(action='status',args={}){
- if(busy||leaving)return false;busy=true;try{const s=await lobbyRequest(action,args);render(s);if(action!=='status')status('');return true}catch(e){status(e.message);return false}finally{busy=false}
+ if(leaving)return false;if(busy){if(action==='status')return false;for(let i=0;i<80&&busy&&!leaving;i++)await new Promise(r=>setTimeout(r,100));if(busy||leaving)return false;}busy=true;try{const s=await lobbyRequest(action,args);render(s);if(action!=='status')status('');return true}catch(e){status(e.message);return false}finally{busy=false}
 }
 function tick(){if(state?.phase!=='lobby')return;const sec=Math.max(0,Math.ceil((expires-server-(performance.now()-anchor))/1000));$('room-expiry').textContent=state.members.some(m=>m.playing)?'مسابقه در حال برگزاری است.':'زمان باقی‌مانده بدون بازی: '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 $('room-create').onclick=()=>request('create');
 $('room-join').onsubmit=e=>{e.preventDefault();request('join',{invite_code:$('invite-input').value.trim()})};
 $('room-start').onclick=()=>request(state?.queued?'stop':'start');
-$('room-leave').onclick=async()=>{if(busy||leaving)return;await leaveVoice();if(await request('leave')){leaving=true;location.replace('./')}};
+$('room-leave').onclick=async()=>{if(leaving)return;await leaveVoice();if(await request('leave')){leaving=true;location.replace('./')}};
 $('room-home').onclick=e=>{if(state?.phase==='lobby'){e.preventDefault();$('room-leave').click()}};
 $('chat-form').onsubmit=async e=>{e.preventDefault();const input=$('chat-input'),value=input.value.trim();if(!value)return;if(await request('chat',{message:value})&&input.value.trim()===value)input.value=''};
 async function copy(value){try{await navigator.clipboard.writeText(value);status('کپی شد.')}catch{status('کد نمایش‌داده‌شده را دستی کپی کن.')}}
 $('room-copy').onclick=()=>state?.invite&&copy(state.invite);
 $('room-share').onclick=()=>{if(!state?.invite)return;const url=new URL('room.html',location.href);url.searchParams.set('invite',state.invite);copy(url.href)};
 const invite=new URLSearchParams(location.search).get('invite');if(invite)$('invite-input').value=invite;
-request();setInterval(()=>{if(!document.hidden)request()},1800);setInterval(tick,250);
+request();setInterval(()=>request(),1800);setInterval(tick,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()});
