@@ -25,7 +25,28 @@ async function token(){
   return store(key,result,account?.email).access_token;
  }catch(e){if(key===guestKey&&saved&&[400,401].includes(e.status))localStorage.removeItem(guestKey);throw e}
 }
-function gameToken(){if(!renewing)renewing=token().finally(()=>{renewing=null});return renewing}
+// Serialize anonymous account creation and session refresh across tabs on this origin.
+function withLock(name,task){
+ return navigator.locks?.request?navigator.locks.request(name,task):task();
+}
+function gameToken(){
+ if(!renewing)renewing=withLock('nard-auth-session',token).finally(()=>{renewing=null});
+ return renewing;
+}
+function identity(access){
+ try{
+  const part=access.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+  return JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'='))).sub||null;
+ }catch{return null}
+}
+const activePhase=phase=>['waiting','roll','move'].includes(phase);
+function activeKey(access){const id=identity(access);return id?'nard-active-match:'+id:null}
+function recordMatch(key,state){
+ if(!key||!state?.id)return;
+ if(activePhase(state.phase))localStorage.setItem(key,JSON.stringify({id:state.id}));
+ else if(read(key)?.id===state.id)localStorage.removeItem(key);
+}
+
 export async function enterAccount(email,password){
  email=email.trim().toLowerCase();
  let result;
@@ -55,11 +76,30 @@ export async function signOutAccount(){
  try{const access=await gameToken();await auth('logout?scope=local',{},access)}catch{}
  if(read(accountKey)?.email===saved.email)localStorage.removeItem(accountKey);
 }
+async function rpcGame(access,action,params){
+ const cancel=action==='cancel';
+ const result=await fetch(origin+'/rest/v1/rpc/'+(cancel?'nard_cancel_search':'nard_play'),{method:'POST',
+  headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(cancel?{game_id:params.game_id}:{action,...params})});
+ if(!result.ok)throw Error('درخواست ثبت نشد. وضعیت بازی دوباره بررسی می‌شود.');
+ return result.json();
+}
 export async function requestGame(action,params={}){
-  const access=await gameToken();
-  const cancel=action==='cancel';
-  const result=await fetch(origin+'/rest/v1/rpc/'+(cancel?'nard_cancel_search':'nard_play'),{method:'POST',
-    headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(cancel?{game_id:params.game_id}:{action,...params})});
-  if(!result.ok)throw Error('درخواست ثبت نشد. وضعیت بازی دوباره بررسی می‌شود.');
-  return result.json();
+ // Do not create a guest just because a stale board link was opened.
+ if(action!=='join'&&!read(accountKey)&&!read(guestKey))throw Error('ابتدا از صفحه خانه وارد بازی شو.');
+ const access=await gameToken(),key=activeKey(access);
+ return withLock('nard-match:'+ (identity(access)||'local'),async()=>{
+  if(action==='join'&&key){
+   const active=read(key);
+   if(active?.id){
+    // Always verify against the server; never trust a local flag as game authority.
+    const current=await rpcGame(access,'status',{game_id:active.id});
+    recordMatch(key,current);
+    if(activePhase(current.phase))return {...current,resumed:true};
+    if(current.id!==active.id||!['done','left','cancelled','canceled'].includes(current.phase))throw Error('وضعیت بازی قبلی هنوز مشخص نشده است.');
+   }
+  }
+  const state=await rpcGame(access,action,params);
+  recordMatch(key,state);
+  return state;
+ });
 }
