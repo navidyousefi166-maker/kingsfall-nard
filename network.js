@@ -158,3 +158,12 @@ export async function tournamentSchedule(){
  if(!res.ok)throw Error('Schedule unavailable');
  return res.json();
 }
+
+export async function profileUsername(newName=null){
+ if(!accountEmail())throw Error('ابتدا وارد حساب شو.');
+ const access=await gameToken();
+ const response=await fetch(origin+'/rest/v1/rpc/nard_profile_username',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({new_name:newName}),signal:AbortSignal.timeout(8000)});
+ const data=await response.json();
+ if(!response.ok)throw Error(data.code==='23505'?'این نام کاربری قبلاً انتخاب شده است.':data.code==='22023'?'نام کاربری نامعتبر یا رزروشده است.':'دریافت یا ذخیره نام کاربری انجام نشد.');
+ return data.username;
+}
