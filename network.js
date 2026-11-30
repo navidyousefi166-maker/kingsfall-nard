@@ -167,3 +167,13 @@ export async function profileUsername(newName=null){
  if(!response.ok)throw Error(data.code==='23505'?'این نام کاربری قبلاً انتخاب شده است.':data.code==='22023'?'نام کاربری نامعتبر یا رزروشده است.':'دریافت یا ذخیره نام کاربری انجام نشد.');
  return data.username;
 }
+
+export async function lobbyRequest(action='status',params={}){
+ if(!read(accountKey)&&!read(guestKey)&&!['create','join'].includes(action))return {phase:'idle'};
+ const access=await gameToken();
+ const response=await fetch(origin+'/rest/v1/rpc/nard_lobby',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({action,...params}),signal:AbortSignal.timeout(8000)});
+ const data=await response.json();
+ if(!response.ok)throw Error(data.code==='54000'?'ظرفیت اتاق تکمیل است.':data.code==='22023'?'کد اتاق یا اطلاعات واردشده معتبر نیست.':data.code==='55000'?'ابتدا بازی یا درخواست فعلی را پایان بده.':'ارتباط با اتاق برقرار نشد.');
+ if(data.game_id)recordMatch(activeKey(access),{id:data.game_id,phase:'move'});
+ return data;
+}
