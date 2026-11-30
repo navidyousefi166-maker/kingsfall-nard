@@ -27,7 +27,7 @@ async function poll(){
     if(state.phase==='move' || state.phase==='roll'){
       searching=false;
       button.disabled=true;
-      status.textContent='حریف پیدا شد. در حال ورود به مسابقه…';
+      status.textContent=state.resumed?'یک مسابقه فعال داری. در حال بازگشت به همان مسابقه…':'حریف پیدا شد. در حال ورود به مسابقه…';
       location.assign('board.html?online&match='+encodeURIComponent(state.id));
     }else if(state.phase==='waiting'){
       status.textContent='در حال جست‌وجوی حریف…';
