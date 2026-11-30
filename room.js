@@ -32,7 +32,7 @@ function goGame(id){if(leaving)return;leaving=true;void leaveVoice(false);locati
 function render(s){
  if(leaving)return;
  state=s;
- if(s.phase!=='lobby'){if(everJoined){leaving=true;void leaveVoice(false);location.replace('./?roomclosed=1');return}$('room-entry').hidden=false;$('room-directory').hidden=false;$('room-live').hidden=true;void refreshDirectory();return}
+ if(s.phase!=='lobby'){if(everJoined){leaving=true;void leaveVoice(false);location.replace(s.kicked?'./?roomclosed=1&kicked=1':'./?roomclosed=1');return}$('room-entry').hidden=false;$('room-directory').hidden=false;$('room-live').hidden=true;void refreshDirectory();return}
  everJoined=true;
  if(s.game_id){goGame(s.game_id);return}
  $('room-entry').hidden=true;$('room-directory').hidden=true;$('room-live').hidden=false;
@@ -42,7 +42,7 @@ function render(s){
  const me=s.members.find(m=>m.id===s.me);
  $('room-start').disabled=!!me?.playing;
  server=Date.parse(s.server_now);expires=Date.parse(s.expires_at);anchor=performance.now();
- const mk=JSON.stringify(s.members);if(mk!==membersKey){membersKey=mk;const root=$('room-members');root.replaceChildren();for(let i=0;i<8;i++){const m=s.members[i];const card=document.createElement('div');card.className='room-member'+(!m?' empty':m.id===s.me?' self':'');const name=document.createElement('b');name.dir='auto';name.textContent=m?m.name+(m.id===s.me?' (شما)':''):'جای خالی';const detail=document.createElement('small');detail.textContent=m?(m.playing?'در حال بازی':m.queued?'آماده بازی':'در لابی')+(m.voice?' · 🎧':''):'منتظر دوست';card.append(name,detail);root.append(card)}}
+ const mk=JSON.stringify([s.members,s.owner_id,s.me]);if(mk!==membersKey){membersKey=mk;const root=$('room-members');root.replaceChildren();for(let i=0;i<8;i++){const m=s.members[i];const card=document.createElement('div');card.className='room-member'+(!m?' empty':m.id===s.me?' self':'');const name=document.createElement('b');name.dir='auto';name.textContent=m?m.name+(m.id===s.me?' (شما)':'')+(m.id===s.owner_id?' · میزبان':''):'جای خالی';const detail=document.createElement('small');detail.textContent=m?(m.playing?'در حال بازی':m.queued?'آماده بازی':'در لابی')+(m.voice?' · 🎧':''):'منتظر دوست';card.append(name,detail);if(m&&s.owner_id===s.me&&m.id!==s.me){const kick=document.createElement('button');kick.type='button';kick.textContent='اخراج';kick.style.cssText='font-size:11px;width:auto;margin:8px 0 0;padding:5px 10px;color:#ffb4a9;border:1px solid #a85850;background:#88352b22';kick.onclick=()=>{if(confirm('این بازیکن از اتاق اخراج شود؟'))void request('kick',{peer_id:m.id})};card.append(kick)}root.append(card)}}
  const ck=JSON.stringify(s.messages);if(ck!==chatKey){chatKey=ck;const root=$('room-chat'),near=root.scrollHeight-root.scrollTop-root.clientHeight<60;root.replaceChildren();for(const m of s.messages){const el=document.createElement('div');el.className='room-message'+(m.self?' self':'');const name=document.createElement('b');name.textContent=m.name;const body=document.createElement('span');body.dir='auto';body.textContent=m.body;el.append(name,body);root.append(el)}if(near)root.scrollTop=root.scrollHeight}
  updateVoice(s);tick();
 }
