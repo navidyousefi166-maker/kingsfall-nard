@@ -368,20 +368,20 @@ async function rematchAction(action){
 function startResultTimer(){
  stopResultTimer();resultUntil=performance.now()+10000;
  $('result-countdown').textContent='بستن خودکار: ۱۰ ثانیه';
- $('result-rematch').disabled=false;$('result-rematch').textContent='ریمچ';$('rematch-status').textContent='';
+ $('result-rematch').hidden=!!remote?.tournament_id;$('result-rematch').disabled=false;$('result-rematch').textContent='ریمچ';$('result-next').textContent=remote?.tournament_id?'بازگشت به تورنمنت':'بازی بعدی';$('rematch-status').textContent='';
  let lastPoll=0;
  resultTimer=setInterval(()=>{
   if(!resultDialog.open){stopResultTimer();return}
   const left=Math.max(0,Math.ceil((resultUntil-performance.now())/1000));
   $('result-countdown').textContent='بستن خودکار: '+fa(left)+' ثانیه';
-  if(left===0){stopResultTimer();if(online)void closeResult();else resultDialog.close();return}
-  if(online&&performance.now()-lastPoll>=900){lastPoll=performance.now();void rematchAction('status')}
+  if(left===0){stopResultTimer();if(online)void closeResult(remote?.tournament_id?'tournament.html':null);else resultDialog.close();return}
+  if(online&&!remote?.tournament_id&&performance.now()-lastPoll>=900){lastPoll=performance.now();void rematchAction('status')}
  },200);
- if(online)void rematchAction('status');
+ if(online&&!remote?.tournament_id)void rematchAction('status');
 }
 async function closeResult(destination=null){
  stopResultTimer();
- if(online&&remote?.id&&!rematchLeaving){
+ if(online&&remote?.id&&!remote.tournament_id&&!rematchLeaving){
   // Wait for any in-flight offer to finish before declining; both are serialized by the server.
   while(rematchBusy&&!rematchLeaving)await new Promise(r=>setTimeout(r,50));
   if(rematchLeaving)return;
@@ -431,7 +431,7 @@ function showMatchResult(){
 $('result-review').onclick=()=>void closeResult();
 $('result-home').onclick=()=>void closeResult('./');
 $('result-next').onclick=()=>{
-  if(online){void closeResult('./?search');return}
+  if(online){void closeResult(remote?.tournament_id?'tournament.html':'./?search');return}
   resultDialog.close();s=fresh(s.cpu);selected=null;presentedResult=null;render();
 };
 // Chat traffic uses a separate RPC; it never acquires the gameplay request lock.
@@ -607,7 +607,7 @@ function render(){
   tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
   const options=s.playing?legal(s.b,s.t,s.ds):[];
   if(s.playing&&s.b.bar[side(s.t)])selected=24;
-  const playable=!animating&&(online?remote?.phase==='move'&&remote.seat===s.t&&!sending:!robot()&&!s.winner);
+  const playable=!animating&&(online?remote?.phase==='move'&&!remote.tournament_waiting&&remote.seat===s.t&&!sending:!robot()&&!s.winner);
   renderBoard(s.b,options,playable&&s.playing);
   $('black').textContent=name(-1)+' · '+(s.cpu?'کامپیوتر':'بازیکن دوم');
   $('white').textContent=name(1)+' · '+(s.cpu?'شما':'بازیکن اول');
@@ -618,13 +618,13 @@ function render(){
   const ix=side(s.t);$('bar').textContent='زده‌شده · '+fa(s.b.bar[ix]);$('bar').disabled=true;
   const out=playable&&options.some(m=>m.from===selected&&m.to===25);$('off').disabled=!out;$('off').className=out?'available':'';$('off').textContent='خروج مهره · '+fa(s.b.off[ix])+' / ۱۵';$('off').onclick=()=>choose(25,options);
   if(online){
-    const waiting=!remote||remote.phase==='waiting';
+    const waiting=!remote||remote.phase==='waiting'||remote.tournament_waiting;
     const ended=remote&&['left','done'].includes(remote.phase);
     $('settings').textContent=ended?'بازی بعدی':waiting?'لغو جست‌وجو':'ترک بازی';
     $('black').textContent=name(-1)+' · '+(remote?.seat===-1?'شما':'حریف');
     $('white').textContent=name(1)+' · '+(remote?.seat===1?'شما':'حریف');
     $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):'نوبت '+name(s.t);
-    $('msg').textContent=notice || (waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
+    $('msg').textContent=notice || (remote?.tournament_waiting?'منتظر ورود حریف به مسابقه تورنمنت…':waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
     $('roll').disabled=sending;
     showMatchResult();
@@ -649,7 +649,7 @@ async function accept(state,previousSource=null,exactMove=null,skipAnimation=fal
   }
   remote=state;
   refreshMatchAvatars(state);
-  s={...state,cpu:false,opening:false,playing:state.phase==='move',note:''};
+  s={...state,cpu:false,opening:false,playing:state.phase==='move'&&!state.tournament_waiting,note:''};
   if(previousSource!==null && s.playing && state.seat===s.t && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource))selected=previousSource;
   render();
 }
@@ -658,7 +658,7 @@ async function sync(){
   if(!sending&&!pollInFlight&&!animating){
     pollInFlight=true;
     try{
-      const state=await requestGame('status',{game_id:matchId});
+      const state=await requestGame('arrive',{game_id:matchId});
       if(state.phase==='waiting'){location.replace('./?search');return}
       if(!sending&&!animating){if(notice || !remote || remote.id!==state.id || remote.version!==state.version){notice='';await accept(state)}else{anchorClock(state);tickClock();refreshMatchAvatars(state);updateVoice()}}
     }catch{if(!sending&&!animating){notice='اتصال برقرار نشد. در حال تلاش دوباره…';render()}}
@@ -712,7 +712,7 @@ async function sendMoveOptimistically(extra){
 }
 async function sendAction(action,extra={}){
   if(action==='move')return sendMoveOptimistically(extra);
-  if(!remote||sending||animating||pollInFlight&&action==='move'&&remote.phase!=='move')return;
+  if(!remote||remote.tournament_waiting&&action!=='leave'||sending||animating||pollInFlight&&action==='move'&&remote.phase!=='move')return;
   sending=true;render();
   try{
     const state=await requestGame(action,{game_id:remote.id,revision:remote.version,...extra});
@@ -724,7 +724,7 @@ if(online){
   s=fresh(false);
   $('settings').onclick=async()=>{
     if(animating||sending)return;
-    if(remote&&['done','left'].includes(remote.phase)){location.assign('./?search');return}
+    if(remote&&['done','left'].includes(remote.phase)){location.assign(remote.tournament_id?'tournament.html':'./?search');return}
     if(remote && remote.phase!=='waiting' && !confirm('از مسابقه خارج شوی؟ برد به حریف می‌رسد.'))return;
     if(remote){await sendAction('leave');if(remote.winner||remote.phase!=='left')return}
     location.assign('./');
