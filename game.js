@@ -1,7 +1,7 @@
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
-import {requestGame,getAvatars,requestRematch} from './network.js';
+import {requestGame,getAvatars,requestRematch,matchChat} from './network.js';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
@@ -438,7 +438,60 @@ $('result-next').onclick=()=>{
   if(online){void closeResult('./?search');return}
   resultDialog.close();s=fresh(s.cpu);selected=null;presentedResult=null;render();
 };
+// Chat traffic uses a separate RPC; it never acquires the gameplay request lock.
+const chatToggle=$('match-chat-toggle'),chatPanel=$('match-chat'),chatList=$('match-chat-messages'),chatInput=$('match-chat-input'),chatSend=$('match-chat-send'),chatStatus=$('match-chat-status');
+let chatGame=null,chatCursor=0,chatUnread=0,chatTimer=null,chatBusy=false,chatClosed=false;
+function chatBadge(){
+ const badge=chatToggle.querySelector('.chat-unread');badge.hidden=chatUnread===0;badge.textContent=fa(Math.min(chatUnread,99))+(chatUnread>99?'+':'');
+}
+function chatOpen(open){
+ chatPanel.hidden=!open;chatToggle.setAttribute('aria-expanded',String(open));
+ if(open){chatUnread=0;chatBadge();chatList.scrollTop=chatList.scrollHeight;void chatPoll()}
+}
+function appendChat(messages){
+ for(const m of messages||[]){
+  const id=Number(m.id);if(!Number.isSafeInteger(id)||id<=chatCursor)continue;
+  chatCursor=id;
+  chatList.querySelector('.chat-empty')?.remove();
+  const bubble=document.createElement('div');bubble.className='chat-bubble'+(m.mine?' mine':'');
+  const body=document.createElement('div');body.textContent=m.text;body.dir='auto';bubble.append(body);
+  const time=document.createElement('time');time.textContent=new Date(m.time).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});bubble.append(time);chatList.append(bubble);
+  if(!m.mine&&chatPanel.hidden)chatUnread++;
+  while(chatList.children.length>200)chatList.firstElementChild.remove();
+ }
+ chatBadge();
+ if(!chatPanel.hidden)chatList.scrollTop=chatList.scrollHeight;
+}
+async function chatPoll(message=null){
+ if(!chatGame||chatClosed||chatBusy)return;
+ chatBusy=true;const id=chatGame;
+ if(message!==null)chatSend.disabled=true;
+ try{
+  const result=await matchChat(id,chatCursor,message);
+  if(id!==chatGame)return;
+  if(result.closed){chatClosed=true;chatInput.disabled=true;chatSend.disabled=true;chatStatus.textContent='مسابقه پایان یافت.';clearInterval(chatTimer);return}
+  appendChat(result.messages);
+  if(message!==null&&chatInput.value.trim()===message)chatInput.value='';
+  chatStatus.textContent='';
+ }catch{if(id===chatGame)chatStatus.textContent=message!==null?'ارسال انجام نشد؛ دوباره تلاش کن.':'اتصال چت برقرار نیست.'}
+ finally{chatBusy=false;if(id===chatGame&&!chatClosed)chatSend.disabled=false}
+}
+function updateChat(){
+ if(!online||!remote||!['roll','move'].includes(remote.phase)){
+  clearInterval(chatTimer);chatTimer=null;chatGame=null;chatClosed=true;chatToggle.hidden=true;chatOpen(false);return
+ }
+ if(chatGame===remote.id)return;
+ clearInterval(chatTimer);chatGame=remote.id;chatClosed=false;chatCursor=0;chatUnread=0;
+ chatList.replaceChildren();const empty=document.createElement('p');empty.className='chat-empty';empty.textContent='هنوز پیامی ارسال نشده است.';chatList.append(empty);
+ chatInput.disabled=false;chatSend.disabled=false;chatStatus.textContent='';chatToggle.hidden=false;chatBadge();
+ chatTimer=setInterval(()=>{if(!document.hidden)void chatPoll()},1800);void chatPoll();
+}
+chatToggle.onclick=()=>chatOpen(chatPanel.hidden);
+$('match-chat-close').onclick=()=>chatOpen(false);
+$('match-chat-form').addEventListener('submit',e=>{e.preventDefault();const msg=chatInput.value.trim();if(msg&&msg.length<=300&&!chatBusy)void chatPoll(msg)});
+
 function render(){
+  updateChat();
   tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
   const options=s.playing?legal(s.b,s.t,s.ds):[];
   if(s.playing&&s.b.bar[side(s.t)])selected=24;
