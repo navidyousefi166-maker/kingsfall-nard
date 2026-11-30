@@ -4,6 +4,19 @@ const $=id=>document.getElementById(id);
 let state=null,busy=false,leaving=false,everJoined=new URLSearchParams(location.search).has('return'),anchor=0,server=0,expires=0,chatKey='',membersKey='';
 const status=t=>{$('room-status').textContent=t};
 initVoice(status);
+const kickDialog=$('kick-dialog');let kickTarget=null;
+function openKickDialog(member){
+ if(state?.phase!=='lobby'||state.owner_id!==state.me||member.id===state.me||kickDialog.open)return;
+ kickTarget={id:member.id,room:state.id};$('kick-name').textContent=member.name||'این بازیکن';kickDialog.showModal();
+}
+$('kick-cancel').onclick=()=>kickDialog.close();
+kickDialog.addEventListener('close',()=>{kickTarget=null});
+$('kick-confirm').onclick=()=>{
+ const target=kickTarget;
+ kickDialog.close();
+ if(target&&state?.phase==='lobby'&&state.id===target.room&&state.owner_id===state.me&&state.members.some(m=>m.id===target.id))void request('kick',{peer_id:target.id});
+};
+
 let avatars={},avatarKey='',avatarBusy=false,avatarAt=0;
 function paintAvatars(){for(const node of document.querySelectorAll('#room-members [data-avatar-id]')){const value=avatars[node.dataset.avatarId];let img=node.querySelector('img');if(value){if(!img){img=document.createElement('img');img.alt='';node.append(img)}if(img.dataset.value!==value){img.src='data:image/jpeg;base64,'+value;img.dataset.value=value}}else img?.remove()}}
 async function refreshAvatars(s){const key=s.id+':'+s.members.map(m=>m.id).join(',');if(avatarBusy||(key===avatarKey&&performance.now()-avatarAt<60000))return;avatarBusy=true;try{const next=await lobbyAvatars(s.id);if(state?.id!==s.id)return;avatars=next;avatarKey=key;avatarAt=performance.now();paintAvatars()}catch{}finally{avatarBusy=false}}
@@ -58,7 +71,7 @@ function render(s){
    const detail=document.createElement('small');detail.textContent=m?(m.id===s.owner_id?'👑 میزبان':m.playing?'در بازی':m.queued?'آماده':'در لابی'):'';
    card.append(face,name,detail);
    if(m&&m.voice){const mark=document.createElement('span');mark.className='member-indicator';mark.textContent='♪';mark.title='متصل به صدا';card.append(mark)}
-   if(m&&s.owner_id===s.me&&m.id!==s.me){const kick=document.createElement('button');kick.type='button';kick.className='member-kick';kick.textContent='×';kick.title='اخراج '+m.name;kick.setAttribute('aria-label',kick.title);kick.onclick=()=>{if(confirm('این بازیکن از اتاق اخراج شود؟'))void request('kick',{peer_id:m.id})};card.append(kick)}
+   if(m&&s.owner_id===s.me&&m.id!==s.me){const kick=document.createElement('button');kick.type='button';kick.className='member-kick';kick.textContent='×';kick.title='اخراج '+m.name;kick.setAttribute('aria-label',kick.title);kick.onclick=()=>openKickDialog(m);card.append(kick)}
    root.append(card)
   }paintAvatars()
  }void refreshAvatars(s);
