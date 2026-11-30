@@ -1,18 +1,43 @@
-import {lobbyRequest} from './network.js';
+import {lobbyRequest,publicLobbies} from './network.js';
 import {initVoice,updateVoice,leaveVoice} from './room-voice.js';
 const $=id=>document.getElementById(id);
 let state=null,busy=false,leaving=false,everJoined=new URLSearchParams(location.search).has('return'),anchor=0,server=0,expires=0,chatKey='',membersKey='';
 const status=t=>{$('room-status').textContent=t};
 initVoice(status);
+let directoryBusy=false,directoryKey=null;
+async function refreshDirectory(){
+ if(directoryBusy||leaving||state?.phase==='lobby'||document.hidden)return;
+ directoryBusy=true;
+ try{
+  const rooms=await publicLobbies();
+  if(leaving||state?.phase==='lobby')return;
+  const key=JSON.stringify(rooms);if(key===directoryKey)return;directoryKey=key;
+  const root=$('public-rooms');root.replaceChildren();
+  if(!rooms.length){const empty=document.createElement('p');empty.className='room-caption';empty.textContent='فعلاً اتاق عمومی فعالی وجود ندارد.';root.append(empty);return}
+  for(const room of rooms){
+   const row=document.createElement('div');row.className='public-room-row';
+   const info=document.createElement('div');info.className='public-room-info';
+   const title=document.createElement('b');title.dir='auto';title.textContent=room.name;
+   const details=document.createElement('small');details.textContent=room.count+' از ۸ نفر'+(room.playing?' · بازی در جریان':' · در لابی');
+   const capacity=document.createElement('div');capacity.className='public-room-capacity';const fill=document.createElement('i');fill.style.width=Math.min(100,room.count/8*100)+'%';capacity.append(fill);info.append(title,details,capacity);
+   const button=document.createElement('button');button.type='button';button.className='gold';button.disabled=room.count>=8;button.textContent=button.disabled?'تکمیل':'ورود';
+   button.onclick=()=>request('join_public',{invite_code:room.id});row.append(info,button);root.append(row);
+  }
+ }catch(e){if(directoryKey===null){$('public-rooms').textContent=e.message;}}finally{directoryBusy=false}
+}
+$('room-public-toggle').onclick=()=>{$('room-public-form').hidden=!$('room-public-form').hidden;if(!$('room-public-form').hidden)$('room-name').focus()};
+$('room-public-form').onsubmit=e=>{e.preventDefault();request('create_public',{message:$('room-name').value.trim()})};
+$('directory-refresh').onclick=refreshDirectory;
 function goGame(id){if(leaving)return;leaving=true;void leaveVoice(false);location.replace('board.html?online&match='+encodeURIComponent(id))}
 function render(s){
  if(leaving)return;
  state=s;
- if(s.phase!=='lobby'){if(everJoined){leaving=true;void leaveVoice(false);location.replace('./?roomclosed=1');return}$('room-entry').hidden=false;$('room-live').hidden=true;return}
+ if(s.phase!=='lobby'){if(everJoined){leaving=true;void leaveVoice(false);location.replace('./?roomclosed=1');return}$('room-entry').hidden=false;$('room-directory').hidden=false;$('room-live').hidden=true;void refreshDirectory();return}
  everJoined=true;
  if(s.game_id){goGame(s.game_id);return}
- $('room-entry').hidden=true;$('room-live').hidden=false;
- $('room-count').textContent=s.members.length+' / 8';$('room-code').textContent=s.invite;
+ $('room-entry').hidden=true;$('room-directory').hidden=true;$('room-live').hidden=false;
+ $('room-title').textContent=s.is_public?s.name:'لابی خصوصی';$('private-invite').hidden=!!s.is_public;
+ $('room-count').textContent=s.members.length+' / 8';$('room-code').textContent=s.invite||'';
  $('room-start').textContent=s.queued?'لغو انتظار حریف':'شروع بازی';
  const me=s.members.find(m=>m.id===s.me);
  $('room-start').disabled=!!me?.playing;
@@ -35,5 +60,5 @@ async function copy(value){try{await navigator.clipboard.writeText(value);status
 $('room-copy').onclick=()=>state?.invite&&copy(state.invite);
 $('room-share').onclick=()=>{if(!state?.invite)return;const url=new URL('room.html',location.href);url.searchParams.set('invite',state.invite);copy(url.href)};
 const invite=new URLSearchParams(location.search).get('invite');if(invite)$('invite-input').value=invite;
-request();setInterval(()=>request(),1800);setInterval(tick,250);
+request();refreshDirectory();setInterval(refreshDirectory,4000);setInterval(()=>request(),1800);setInterval(tick,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()});
