@@ -151,7 +151,7 @@ async function flyChecker(b,t,m){
       {transform:'translate(0px,0px) scale(1)',offset:0},
       {transform:'translate('+dx*.5+'px,'+(dy*.5-12)+'px) scale(1.13)',offset:.5},
       {transform:'translate('+dx+'px,'+dy+'px) scale(1)',offset:1}
-    ],{duration:520,easing:'cubic-bezier(.25,.65,.25,1)',fill:'forwards'});
+    ],{duration:250,easing:'cubic-bezier(.25,.65,.25,1)',fill:'forwards'});
     await animation.finished;
   }finally{ghost.remove();if(hide)sourceChip.style.visibility=''}
 }
@@ -171,7 +171,7 @@ async function flyCaptured(b,t,m){
   chip.style.visibility='hidden';
   document.body.append(ghost);
   try{
-    await ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+x+'px,'+y+'px)'}],{duration:520,easing:'cubic-bezier(.25,.65,.25,1)',fill:'forwards'}).finished;
+    await ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+x+'px,'+y+'px)'}],{duration:250,easing:'cubic-bezier(.25,.65,.25,1)',fill:'forwards'}).finished;
   }finally{ghost.remove();chip.style.visibility=''}
 }
 async function animateSequence(board,t,sequence){
@@ -257,10 +257,10 @@ function render(){
 $('roll').onclick=roll;$('settings').onclick=()=>{if(animating)return;clearTimeout(timer);$('dialog').showModal()};
 $('cancel').onclick=()=>$('dialog').close();$('dialog').onclose=render;
 for(const [id,cpu] of [['cpu',true],['local',false]])$(id).onclick=()=>{s=fresh(cpu);selected=null;$('dialog').close();render()};
-async function accept(state,previousSource=null,exactMove=null){
+async function accept(state,previousSource=null,exactMove=null,skipAnimation=false){
   if(remote && state.id===remote.id && state.version<remote.version)return;
   if(remote?.version!==state.version || remote?.id!==state.id)selected=null;
-  if(remote&&remote.id===state.id){
+  if(!skipAnimation&&remote&&remote.id===state.id){
     if(remote.phase==='roll'&&state.version!==remote.version&&['move','roll'].includes(state.phase)&&Array.isArray(state.rolled)){
       await animateDice(state.rolled);
     }
@@ -279,18 +279,63 @@ async function sync(){
     try{
       const state=await requestGame('status',{game_id:matchId});
       if(state.phase==='waiting'){location.replace('./?search');return}
-      if(!sending && (notice || !remote || remote.id!==state.id || remote.version!==state.version)){notice='';await accept(state)}
-    }catch{notice='اتصال برقرار نشد. در حال تلاش دوباره…';render()}
+      if(!sending && !animating && (notice || !remote || remote.id!==state.id || remote.version!==state.version)){notice='';await accept(state)}
+    }catch{if(!sending&&!animating){notice='اتصال برقرار نشد. در حال تلاش دوباره…';render()}}
     finally{pollInFlight=false}
   }
   if(!remote||!['left','done'].includes(remote.phase))pollTimer=setTimeout(sync,2200);
 }
+async function sendMoveOptimistically(extra){
+  if(!remote||sending||animating||remote.phase!=='move'||remote.seat!==remote.t)return;
+  const base=remote;
+  const m={from:extra.source_point,to:extra.target_point,d:extra.die};
+  if(!legal(base.b,base.t,base.ds).some(x=>x.from===m.from&&x.to===m.to&&x.d===m.d))return;
+  sending=true;
+  notice='';
+  // Keep the last server-confirmed state in remote; the preview is visual only.
+  const predicted=apply(base.b,base.t,m);
+  const remainingDice=remaining(base.ds,m.d);
+  try{
+    // Attach rejection handler immediately, so early network errors cannot escape.
+    const request=requestGame('move',{game_id:base.id,revision:base.version,...extra})
+      .then(state=>({state}),error=>({error}));
+    // Start animation now, without awaiting the network.
+    await animateSequence(base.b,base.t,[m]);
+    selected=null;
+    s={...s,b:predicted,ds:remainingDice};
+    notice='در حال تأیید حرکت…';
+    render();
+    const result=await request;
+    if(result.error)throw result.error;
+    if(!result.state||result.state.id!==base.id||result.state.version<=base.version)throw Error('Move not confirmed');
+    notice='';
+    // Authoritative response replaces preview; never replay the same animation.
+    await accept(result.state,m.from,null,true);
+  }catch{
+    // A lost response may mean the server actually committed the move.
+    // Read the current authoritative state before deciding what to display.
+    let latest=base;
+    try{
+      const current=await requestGame('status',{game_id:base.id});
+      if(current?.id===base.id&&current.version>=base.version)latest=current;
+    }catch{}
+    const committed=latest.version>base.version&&boardKey(latest.b)===boardKey(predicted);
+    notice=committed?'':'حرکت تأیید نشد؛ وضعیت بازی از سرور بازیابی می‌شود.';
+    await accept(latest,committed?m.from:null,null,true);
+  }finally{
+    sending=false;
+    render();
+    clearTimeout(pollTimer);
+    if(remote&&!['left','done'].includes(remote.phase))pollTimer=setTimeout(sync,0);
+  }
+}
 async function sendAction(action,extra={}){
+  if(action==='move')return sendMoveOptimistically(extra);
   if(!remote||sending||animating||pollInFlight&&action==='move'&&remote.phase!=='move')return;
   sending=true;render();
   try{
     const state=await requestGame(action,{game_id:remote.id,revision:remote.version,...extra});
-    notice='';await accept(state,action==='move'?extra.source_point:null,action==='move'?{from:extra.source_point,to:extra.target_point,d:extra.die}:null);
+    notice='';await accept(state);
   }catch{notice='درخواست ثبت نشد. اتصال و نوبت را بررسی کن.'}
   finally{sending=false;render()}
 }
