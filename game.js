@@ -20,10 +20,11 @@ if(location.search==='?resume=local'){
 }}catch{}
 const name=t=>t===1?'سفید':'مشکی', robot=()=>s.cpu&&s.t===-1&&!s.opening;
 const die=()=>{let a=new Uint8Array(1);do{crypto.getRandomValues(a)}while(a[0]>=252);return 1+a[0]%6};
-function roll(){
-  if(animating)return;
+async function roll(){
+  if(animating||sending||s.playing||s.winner)return;
   if(online){sendAction('roll');return}
   const a=die(),b=die();
+  await animateDice([a,b]);
   if(s.opening&&a===b){s.rolled=[a,b];s.note='تاس شروع مساوی شد. دوباره بریز.';render();return}
   if(s.opening){s.t=a>b?1:-1;s.opening=false}
   s.ds=a===b?[a,a,a,a]:[a,b];s.rolled=[...s.ds];s.playing=true;s.note='';advance();
@@ -149,6 +150,43 @@ async function animateSequence(board,t,sequence){
   }catch{/* Animation is cosmetic; the authoritative state still advances. */}
   finally{animating=false;$('roll').disabled=false;$('settings').disabled=false}
 }
+// Four legal dice remain in the state; show two physical dice.
+function dicePresentation(rolled,ds,playing){
+  const values=rolled.slice(0,2);
+  const isDouble=playing&&values.length===2&&values[0]===values[1];
+  let unused=[...ds];
+  const count=isDouble?ds.filter(d=>d===values[0]).length:0;
+  const faces=values.map((d,i)=>{
+    const active=isDouble?count>(i===0?2:0):unused.includes(d);
+    if(!isDouble&&active)unused=remaining(unused,d);
+    return {d,spent:playing&&!active};
+  });
+  return {faces,count,isDouble};
+}
+function drawDice(rolled,ds=[],playing=false){
+  const dice=$('dice'),countEl=$('dice-count');
+  const view=dicePresentation(rolled,ds,playing);
+  dice.replaceChildren();
+  for(const {d,spent} of view.faces){
+    const el=document.createElement('span');
+    el.className='die'+(spent?' spent':'');
+    el.textContent='⚀⚁⚂⚃⚄⚅'[d-1];
+    el.ariaLabel='تاس '+fa(d);
+    dice.append(el);
+  }
+  if(countEl){countEl.hidden=!view.isDouble;countEl.textContent=view.isDouble?fa(view.count)+' حرکت':''}
+}
+async function animateDice(rolled){
+  if(rolled.length<2||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  animating=true;clearTimeout(timer);
+  $('roll').hidden=true;$('roll').disabled=true;$('off').disabled=true;$('settings').disabled=true;
+  const dice=$('dice');
+  renderBoard(s.b,[],false);
+  drawDice(rolled);
+  dice.classList.add('rolling');
+  try{await new Promise(resolve=>setTimeout(resolve,660))}
+  finally{dice.classList.remove('rolling');animating=false;$('roll').disabled=false;$('settings').disabled=false}
+}
 function render(){
   clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
   const options=s.playing?legal(s.b,s.t,s.ds):[];
@@ -160,7 +198,7 @@ function render(){
   $('turn').textContent=s.winner?'برد '+name(s.winner):s.opening?'تاس شروع':('نوبت '+name(s.t));
   $('msg').textContent=s.winner?'هر ۱۵ مهره خارج شد.':s.opening?(s.note||'برای هر بازیکن یک تاس می‌ریزی. تاس بزرگ‌تر شروع می‌کند.'):robot()?'کامپیوتر در حال بازی است.':s.playing?(selected===24?'مهرهٔ زده‌شده را وارد کن.':selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):(s.note||'برای شروع نوبت تاس بریز.');
   $('roll').hidden=s.playing||!!s.winner||robot();$('roll').textContent=s.opening?'تاس شروع':'تاس بریز';
-  const dice=$('dice');dice.replaceChildren();let unused=[...s.ds];for(const d of s.rolled){const el=document.createElement('span'),active=unused.includes(d);el.className='die '+(s.playing&&!active?'spent':'');el.textContent='⚀⚁⚂⚃⚄⚅'[d-1];el.ariaLabel='تاس '+fa(d);dice.append(el);if(active)unused=remaining(unused,d)}
+  drawDice(s.rolled,s.ds,s.playing);
   const ix=side(s.t);$('bar').textContent='زده‌شده · '+fa(s.b.bar[ix]);$('bar').disabled=true;
   const out=playable&&options.some(m=>m.from===selected&&m.to===25);$('off').disabled=!out;$('off').className=out?'available':'';$('off').textContent='خروج مهره · '+fa(s.b.off[ix])+' / ۱۵';$('off').onclick=()=>choose(25,options);
   if(online){
@@ -184,6 +222,9 @@ async function accept(state,previousSource=null,exactMove=null){
   if(remote && state.id===remote.id && state.version<remote.version)return;
   if(remote?.version!==state.version || remote?.id!==state.id)selected=null;
   if(remote&&remote.id===state.id){
+    if(remote.phase==='roll'&&state.version!==remote.version&&['move','roll'].includes(state.phase)&&Array.isArray(state.rolled)){
+      await animateDice(state.rolled);
+    }
     let sequence=exactMove&&boardKey(apply(remote.b,remote.t,exactMove))===boardKey(state.b)?[exactMove]:inferMoves(remote,state);
     if(sequence.length)await animateSequence(remote.b,remote.t,sequence);
   }
