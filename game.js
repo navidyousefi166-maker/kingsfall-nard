@@ -283,7 +283,7 @@ if(online){
     const row=document.createElement('div');row.className='match-clock-row';
     const player=document.createElement('span');player.className='match-clock-player';
     const dot=document.createElement('i');dot.className='match-clock-dot';dot.setAttribute('aria-hidden','true');
-    const nameLabel=document.createElement('span');nameLabel.textContent=label;
+    const nameLabel=document.createElement('span');nameLabel.textContent=label;nameLabel.dir='auto';nameLabel.style.cssText='min-width:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
     const avatar=document.createElement('img');avatar.alt='';avatar.hidden=true;avatar.style.cssText='width:44px;height:44px;object-fit:cover;border-radius:50%;border:1px solid var(--nard-line,#456050);flex:none';
     player.append(avatar,dot,nameLabel);
     let voiceRequest=null;
@@ -296,7 +296,7 @@ if(online){
       player.style.flexWrap='wrap';player.style.minWidth='0';
     }
     const value=document.createElement('span');value.className='match-clock-value';value.setAttribute('role','timer');value.setAttribute('aria-label',label+'، زمان باقی‌مانده');value.textContent='00:30';
-    row.append(player,value);clocks[key]={row,dot,value,avatar,voiceRequest};return row;
+    row.append(player,value);clocks[key]={row,dot,value,avatar,voiceRequest,nameLabel};return row;
   }
   wrapper.append(createClock('opponent','حریف'),board,createClock('self','شما'));
   document.querySelector('.match-layout').classList.add('has-player-clocks');
@@ -309,6 +309,10 @@ function refreshMatchAvatars(state){
     if(avatarMatch!==state.id)return;
     for(const [key,c] of Object.entries(clocks)){
       const data=images[key];
+      const fallback=key==='self'?'شما':'حریف';
+      const username=images[key+'_username'];
+      c.nameLabel.textContent=username||fallback;c.nameLabel.title=username||fallback;
+      c.value.setAttribute('aria-label',(username||fallback)+'، زمان باقی‌مانده');
       c.avatar.hidden=!data;
       if(data)c.avatar.src='data:image/jpeg;base64,'+data;
     }
