@@ -188,3 +188,5 @@ export async function lobbyAvatars(roomId){return avatarRPC('nard_lobby_avatars'
 
 export async function roomPrice(){const r=await fetch(origin+'/rest/v1/rpc/nard_room_price',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت قیمت ناموفق بود.');return r.json()}
 export async function tokenWallet(){const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_token_wallet',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت موجودی ناموفق بود.');return r.json()}
+
+export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nard_leaderboard',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دریافت جدول ناموفق بود.');return r.json()}
