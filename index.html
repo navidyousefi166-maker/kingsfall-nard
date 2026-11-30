@@ -5,7 +5,7 @@
 <main class="home">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="lobby">
-<div class="intro"><h1>تخته‌نرد <br>کینگزفال</h1><p>بازی آنلاین با یک حریف</p><a class="quick" href="board.html?online"><span aria-hidden="true">⚄</span> کوئیک‌پلی</a><a class="offline-link" href="board.html?quick">بازی مقابل کامپیوتر</a><a id="resume-local" href="board.html?resume=local" hidden>ادامهٔ بازی دونفره</a></div>
+<div class="intro"><h1>تخته‌نرد <br>کینگزفال</h1><p>بازی آنلاین با یک حریف</p><button type="button" class="quick" id="quick-play"><span aria-hidden="true">⚄</span><b id="quick-label">کوئیک‌پلی</b></button><div role="status" id="queue-status"></div><a class="offline-link" href="board.html?quick">بازی مقابل کامپیوتر</a><a id="resume-local" href="board.html?resume=local" hidden>ادامهٔ بازی دونفره</a></div>
 <div class="mini-board" aria-hidden="true"><div id="preview" class="field"></div></div>
 </section></main>
 <script type="module">
@@ -24,4 +24,4 @@ try{
  const local=current?.cpu===false?current:JSON.parse(localStorage.getItem('nard-local'));
  if(local?.cpu===false&&!local.winner)document.getElementById('resume-local').hidden=false;
 }catch{}
-</script></html>
+</script><script type="module" src="lobby.js"></script></html>

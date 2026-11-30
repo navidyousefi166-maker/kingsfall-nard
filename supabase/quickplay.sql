@@ -106,4 +106,13 @@ begin
 end $$;
 revoke all on function public.nard_play(text,uuid,int,int,int,int) from public,anon;
 grant execute on function public.nard_play(text,uuid,int,int,int,int) to authenticated;
+create or replace function public.nard_cancel_search(game_id uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+begin
+ update nard.games g set phase='left',version=g.version+1,touched=clock_timestamp()
+ where g.id=game_id and g.white_id=auth.uid() and g.phase='waiting';
+ return public.nard_play('status',game_id);
+end $$;
+revoke all on function public.nard_cancel_search(uuid) from public,anon;
+grant execute on function public.nard_cancel_search(uuid) to authenticated;
 commit;

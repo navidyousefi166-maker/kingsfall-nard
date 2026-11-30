@@ -4,6 +4,7 @@ const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:fals
 import {requestGame} from './network.js';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
+const matchId=new URLSearchParams(location.search).get('match');
 const quick=new URLSearchParams(location.search).has('quick');
 let s=fresh(true),selected=null,timer;
 if(!online)try{const saved=JSON.parse(localStorage.getItem('nard-v1'));if(saved?.b?.p?.length===24){
@@ -102,7 +103,8 @@ async function sync(){
   if(!sending&&!pollInFlight){
     pollInFlight=true;
     try{
-      const state=remote?await requestGame('status',{game_id:remote.id}):await requestGame('join');
+      const state=await requestGame('status',{game_id:matchId});
+      if(state.phase==='waiting'){location.replace('./?search');return}
       if(!sending && (notice || !remote || remote.id!==state.id || remote.version!==state.version)){notice='';accept(state)}
     }catch{notice='اتصال برقرار نشد. در حال تلاش دوباره…';render()}
     finally{pollInFlight=false}
@@ -121,11 +123,11 @@ async function sendAction(action,extra={}){
 if(online){
   s=fresh(false);
   $('settings').onclick=async()=>{
-    if(remote&&['done','left'].includes(remote.phase)){location.reload();return}
+    if(remote&&['done','left'].includes(remote.phase)){location.assign('./?search');return}
     if(remote && remote.phase!=='waiting' && !confirm('از مسابقه خارج شوی؟ برد به حریف می‌رسد.'))return;
     if(remote){await sendAction('leave');if(remote.phase!=='left')return}
     location.assign('./');
   };
-  sync();
+  if(matchId)sync();else location.replace('./?search');
 }
 render();

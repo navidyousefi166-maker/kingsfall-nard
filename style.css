@@ -23,3 +23,5 @@ header strong{display:inline-flex;align-items:center;gap:11px}
 .field{box-shadow:inset 0 2px 7px #0d2c23a6}
 .stone{box-shadow:inset 0 1px 2px #fff8,inset 0 0 0 3px #ffffff22,0 1px 0 var(--rim),0 3px 0 var(--rim),0 4px 3px #07181299}
 .ivory{--rim:#ac8c5d}.onyx{--rim:#0c1516}
+
+#queue-status:not(:empty){margin-top:12px;color:#ead9b6;font-size:15px}

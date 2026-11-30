@@ -19,8 +19,9 @@ async function token(){
 export async function requestGame(action,params={}){
   if(!renewing)renewing=token().finally(()=>{renewing=null});
   const access=await renewing;
-  const result=await fetch(origin+'/rest/v1/rpc/nard_play',{method:'POST',
-    headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({action,...params})});
+  const cancel=action==='cancel';
+  const result=await fetch(origin+'/rest/v1/rpc/'+(cancel?'nard_cancel_search':'nard_play'),{method:'POST',
+    headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(cancel?{game_id:params.game_id}:{action,...params})});
   if(!result.ok)throw Error('درخواست ثبت نشد. وضعیت بازی دوباره بررسی می‌شود.');
   return result.json();
 }
