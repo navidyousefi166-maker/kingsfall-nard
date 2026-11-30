@@ -28,11 +28,11 @@ header strong{display:inline-flex;align-items:center;gap:11px}
 
 /* Shared, locally selected Nard themes. */
 html[data-nard-theme="emerald"]{--nard-bg:#101f1a;--nard-glow:#244a3c;--nard-fg:#fbf1db;--nard-muted:#e0cfae;--nard-line:#456050;--nard-accent:#edcd90;--nard-ink:#202f25;--nard-edge:#9e7741;--nard-wood:#855c3a;--nard-wood-dark:#513421;--nard-rim:#b58f5e;--nard-felt-light:#32806a;--nard-felt-dark:#235a49;--nard-point-light:#d7b781;--nard-point-dark:#914d38}
-html[data-nard-theme="sapphire"]{--nard-bg:#0b1428;--nard-glow:#233e69;--nard-fg:#edf5ff;--nard-muted:#b9c9e8;--nard-line:#3d567d;--nard-accent:#bedbfc;--nard-ink:#122a48;--nard-edge:#688fc1;--nard-wood:#435d88;--nard-wood-dark:#1e2d4d;--nard-rim:#a9c5e8;--nard-felt-light:#315e99;--nard-felt-dark:#183557;--nard-point-light:#d0e0f2;--nard-point-dark:#5478b4}
-html[data-nard-theme="ruby"]{--nard-bg:#220f1c;--nard-glow:#65263f;--nard-fg:#fff0e8;--nard-muted:#eac1c8;--nard-line:#704254;--nard-accent:#f0b7a0;--nard-ink:#391522;--nard-edge:#a75c60;--nard-wood:#95606b;--nard-wood-dark:#472535;--nard-rim:#e1a58f;--nard-felt-light:#79344d;--nard-felt-dark:#462037;--nard-point-light:#f1c5ae;--nard-point-dark:#9c526f}
-html[data-nard-theme="obsidian"]{--nard-bg:#101014;--nard-glow:#333137;--nard-fg:#fff4d9;--nard-muted:#d9c9a5;--nard-line:#575044;--nard-accent:#e9c16e;--nard-ink:#282015;--nard-edge:#99702c;--nard-wood:#6b5b40;--nard-wood-dark:#29251f;--nard-rim:#c7a364;--nard-felt-light:#4f4b46;--nard-felt-dark:#252529;--nard-point-light:#dec08b;--nard-point-dark:#826644}
-html[data-nard-theme="ocean"]{--nard-bg:#07252b;--nard-glow:#14575b;--nard-fg:#eafff8;--nard-muted:#b8e3dc;--nard-line:#397577;--nard-accent:#a5efde;--nard-ink:#123c40;--nard-edge:#4a9f91;--nard-wood:#487b80;--nard-wood-dark:#204950;--nard-rim:#a2dcd3;--nard-felt-light:#379d9a;--nard-felt-dark:#185c66;--nard-point-light:#e3eee1;--nard-point-dark:#437b9a}
-html[data-nard-theme="violet"]{--nard-bg:#180f2b;--nard-glow:#4d316e;--nard-fg:#f9f1ff;--nard-muted:#d9c7ef;--nard-line:#654b89;--nard-accent:#d8baff;--nard-ink:#302047;--nard-edge:#8c68b8;--nard-wood:#746197;--nard-wood-dark:#35264e;--nard-rim:#c5b0ea;--nard-felt-light:#694d97;--nard-felt-dark:#3c2b64;--nard-point-light:#e4d4fa;--nard-point-dark:#986ab4}
+html[data-nard-theme="sapphire"]{--nard-bg:#0b1428;--nard-glow:#233e69;--nard-fg:#edf5ff;--nard-muted:#b9c9e8;--nard-line:#3d567d;--nard-accent:#f2cd96;--nard-ink:#122a48;--nard-edge:#a77542;--nard-wood:#a17a50;--nard-wood-dark:#3f2a25;--nard-rim:#e4bc83;--nard-felt-light:#315e99;--nard-felt-dark:#183557;--nard-point-light:#f1dfbb;--nard-point-dark:#bd7659}
+html[data-nard-theme="ruby"]{--nard-bg:#220f1c;--nard-glow:#65263f;--nard-fg:#fff0e8;--nard-muted:#eac1c8;--nard-line:#704254;--nard-accent:#edc0a1;--nard-ink:#391522;--nard-edge:#a75c60;--nard-wood:#a27c55;--nard-wood-dark:#482b32;--nard-rim:#e4bc8e;--nard-felt-light:#88485b;--nard-felt-dark:#522b43;--nard-point-light:#efcfaa;--nard-point-dark:#739f90}
+html[data-nard-theme="obsidian"]{--nard-bg:#101014;--nard-glow:#333137;--nard-fg:#fff4d9;--nard-muted:#d9c9a5;--nard-line:#575044;--nard-accent:#e9c16e;--nard-ink:#282015;--nard-edge:#99702c;--nard-wood:#8d7552;--nard-wood-dark:#29251f;--nard-rim:#c7a364;--nard-felt-light:#345b59;--nard-felt-dark:#172f35;--nard-point-light:#e6c482;--nard-point-dark:#a86249}
+html[data-nard-theme="ocean"]{--nard-bg:#07252b;--nard-glow:#14575b;--nard-fg:#eafff8;--nard-muted:#b8e3dc;--nard-line:#397577;--nard-accent:#f1c79b;--nard-ink:#173c40;--nard-edge:#b77f5e;--nard-wood:#a78d6c;--nard-wood-dark:#38484b;--nard-rim:#e0c3a2;--nard-felt-light:#379d9a;--nard-felt-dark:#185c66;--nard-point-light:#f5e5c7;--nard-point-dark:#c8796a}
+html[data-nard-theme="violet"]{--nard-bg:#180f2b;--nard-glow:#4d316e;--nard-fg:#f9f1ff;--nard-muted:#d9c7ef;--nard-line:#654b89;--nard-accent:#efd3a1;--nard-ink:#302047;--nard-edge:#a78754;--nard-wood:#96754e;--nard-wood-dark:#412d46;--nard-rim:#dec18f;--nard-felt-light:#694d97;--nard-felt-dark:#3c2b64;--nard-point-light:#f0d7b2;--nard-point-dark:#83baad}
 html[data-nard-theme] body{color:var(--nard-fg);background:radial-gradient(ellipse at 20% 0,var(--nard-glow),transparent 65%),var(--nard-bg)}
 html[data-nard-theme] header,html[data-nard-theme] .tray{border-color:var(--nard-line)}
 html[data-nard-theme] .word,html[data-nard-theme] .intro p,html[data-nard-theme] small,html[data-nard-theme] .seats,html[data-nard-theme] .controls p,html[data-nard-theme] #queue-status,html[data-nard-theme] .offline-link,html[data-nard-theme] .board-nav a,html[data-nard-theme] #resume-local{color:var(--nard-muted)}
@@ -69,3 +69,17 @@ html[data-nard-theme] .die-face i{background:var(--nard-ink);box-shadow:inset 0 
 .home .mini-board .field{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,.42fr) repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));container-type:inline-size}
 .home .mini-board .point{min-width:0;min-height:0;overflow:hidden;padding:1px 0}
 .home .mini-board .stone{flex:none;width:min(85%,5.8cqw);max-height:none;height:auto}
+
+/* Sky blue / red & white: distinct checker colors on a light blue board. */
+html[data-nard-theme="sky-red"]{--nard-bg:#91c5e8;--nard-glow:#d6edfc;--nard-fg:#173853;--nard-muted:#294d69;--nard-line:#6495b9;--nard-accent:#285b84;--nard-ink:#ffffff;--nard-edge:#173a5d;--nard-wood:#527e9f;--nard-wood-dark:#264965;--nard-rim:#d8e9f3;--nard-felt-light:#a4d5ef;--nard-felt-dark:#75b5df;--nard-point-light:#f8e9d4;--nard-point-dark:#365f85}
+html[data-nard-theme="sky-red"] .ivory{background:radial-gradient(at 32% 23%,#ffffff,#e9eef3 67%,#d7e1eb);--rim:#9cabbc;color:#24374b}
+html[data-nard-theme="sky-red"] .onyx{background:radial-gradient(at 34% 22%,#ff8b82,#d93b43 48%,#a71930 85%);--rim:#79192b;color:#fff}
+html[data-nard-theme="sky-red"] .point.target{box-shadow:inset 0 0 0 3px #8e2136}
+html[data-nard-theme="sky-red"] .point.sel{background:#ffffff55}
+html[data-nard-theme="sky-red"] .die-face i{background:#ffffff}
+html[data-nard-theme="sky-red"] .quick-mode i{background:#136946;box-shadow:0 0 0 3px #13694622}
+html[data-nard-theme="sky-red"] .quick-kicker{color:#173853}
+html[data-nard-theme="sky-red"] .quick-panel #quick-play{color:#fff;background:linear-gradient(115deg,#214b70,#326d9c)}
+html[data-nard-theme="sky-red"] .quick-panel .quick-emblem svg{color:#173853}
+html[data-nard-theme="sky-red"] .quick-panel #quick-play .quick-arrow{background:#ffffff24}
+html[data-nard-theme="sky-red"] .quick-panel .quick-radar i{background:#214b70}
