@@ -287,10 +287,23 @@ async function animateDice(rolled){
 }
 // The countdown uses a monotonic local clock anchored to server timestamps.
 let clockEnd=0,clockKey='',clockChecked=false;
-const clockBox=document.createElement('span');
-clockBox.id='turn-clock';clockBox.hidden=true;clockBox.setAttribute('role','timer');
-Object.assign(clockBox.style,{display:'inline-block',marginInlineStart:'10px',padding:'2px 10px',border:'1px solid var(--nard-line,#456050)',borderRadius:'8px',fontWeight:'bold',fontVariantNumeric:'tabular-nums',direction:'ltr'});
-$('turn').after(clockBox);
+const clocks={};
+if(online){
+  const board=document.querySelector('.match-layout .board');
+  const wrapper=document.createElement('div');wrapper.className='timed-board';
+  board.before(wrapper);
+  function createClock(key,label){
+    const row=document.createElement('div');row.className='match-clock-row';
+    const player=document.createElement('span');player.className='match-clock-player';
+    const dot=document.createElement('i');dot.className='match-clock-dot';dot.setAttribute('aria-hidden','true');
+    const nameLabel=document.createElement('span');nameLabel.textContent=label;
+    player.append(dot,nameLabel);
+    const value=document.createElement('span');value.className='match-clock-value';value.setAttribute('role','timer');value.setAttribute('aria-label',label+'، زمان باقی‌مانده');value.textContent='00:30';
+    row.append(player,value);clocks[key]={row,dot,value};return row;
+  }
+  wrapper.append(createClock('opponent','حریف'),board,createClock('self','شما'));
+  document.querySelector('.match-layout').classList.add('has-player-clocks');
+}
 function anchorClock(state){
   const key=state.id+':'+state.turn_deadline;
   const left=Date.parse(state.turn_deadline)-Date.parse(state.server_now);
@@ -300,13 +313,21 @@ function anchorClock(state){
   else clockEnd=Math.min(clockEnd,candidate);
 }
 function tickClock(){
-  const active=online&&remote&&['roll','move'].includes(remote.phase)&&clockEnd>0;
-  clockBox.hidden=!active;
-  if(!active)return;
-  const sec=Math.max(0,Math.ceil((clockEnd-performance.now())/1000));
-  clockBox.textContent='00:'+String(sec).padStart(2,'0');
-  clockBox.style.color=sec<=5?'#ff6464':'var(--nard-fg,#fbf1db)';
-  if(sec===0&&!clockChecked&&!sending&&!animating&&!pollInFlight){clockChecked=true;void sync()}
+  if(!online)return;
+  const active=remote&&['roll','move'].includes(remote.phase)&&clockEnd>0;
+  const sec=active?Math.max(0,Math.min(30,Math.ceil((clockEnd-performance.now())/1000))):30;
+  const selfSeat=remote?.seat===-1?-1:1;
+  for(const [key,c] of Object.entries(clocks)){
+    const seat=key==='self'?selfSeat:-selfSeat;
+    c.dot.dataset.seat=String(seat);
+    const running=!!active&&remote.t===seat;
+    const expired=remote?.end_reason==='timeout'&&remote.winner===-seat;
+    const time=expired?0:running?sec:30;
+    c.value.textContent='00:'+String(time).padStart(2,'0');
+    c.value.classList.toggle('running',running);
+    c.value.classList.toggle('urgent',expired||running&&sec<=5);
+  }
+  if(active&&sec===0&&!clockChecked&&!sending&&!animating&&!pollInFlight){clockChecked=true;void sync()}
 }
 if(online)setInterval(tickClock,100);
 function render(){
