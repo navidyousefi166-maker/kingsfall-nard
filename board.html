@@ -1,4 +1,39 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تخته‌نرد کینگزفال</title><link rel="stylesheet" href="style.css"><main>
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تخته‌نرد کینگزفال</title><link rel="stylesheet" href="style.css"><style>
+/* Only the game page uses the landscape layout. */
+#rotate-phone[hidden],#landscape-fullscreen[hidden]{display:none!important}
+#rotate-phone{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 20%,#284b3c,#101f1a 72%)}
+#rotate-phone .rotate-card{max-width:330px}
+#rotate-phone svg{width:100px;height:100px;color:#edcd90}
+#rotate-phone h2{margin:12px 0;font-size:23px}
+#rotate-phone p{color:#dfcfb3;margin:10px 0 20px}
+#rotate-phone a{display:block;color:#efdbb4;margin-top:20px}
+html.nard-portrait,html.nard-portrait body{overflow:hidden}
+@media (orientation:landscape) and (max-height:600px){
+ body{min-height:100vh;min-height:100dvh}
+ .match-layout{max-width:1200px;min-height:100vh;min-height:100dvh;padding:8px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) clamp(126px,23vw,210px);grid-template-rows:auto auto 1fr auto;grid-template-areas:"header heading" "seats heading" "board controls" "board tray";gap:6px 12px;align-items:start}
+ .match-layout header{grid-area:header;padding:0 0 4px;gap:6px}
+ .match-layout header strong{font-size:15px;gap:6px}
+ .match-layout .seal{width:32px;height:30px}
+ .match-layout .die-cube{scale:.68}
+ .match-layout .word{font-size:10px;letter-spacing:1px}
+ .match-layout .heading{grid-area:heading;margin:0;justify-content:center}
+ .match-layout .heading>div{display:none}
+ .match-layout .board-nav{gap:7px;flex-wrap:wrap;justify-content:center;font-size:12px}
+ .match-layout .board-nav button{padding:4px 8px}
+ .match-layout .seats{grid-area:seats;font-size:12px;margin:0;gap:4px}
+ .match-layout .board{grid-area:board;align-self:start;justify-self:center;width:100%;max-width:calc((100vh - 84px)*1.98);max-width:calc((100dvh - 84px)*1.98);padding:6px;border-radius:8px}
+ .match-layout .field{min-height:0;aspect-ratio:1.98}
+ .match-layout .stone{width:auto;height:18%;max-height:18%;max-width:90%;flex:none;font-size:11px}
+ .match-layout .controls{grid-area:controls;padding:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;font-size:13px;min-width:0}
+ .match-layout .controls p{font-size:12px;overflow-wrap:anywhere}
+ .match-layout .actions{max-width:none;gap:4px;justify-content:flex-start}
+ .match-layout .actions button{padding:5px 10px}
+ .match-layout .die{width:25px;height:25px;font-size:25px;margin:1px}
+ .match-layout .tray{grid-area:tray;align-self:start;flex-wrap:wrap;gap:5px;padding-top:6px}
+ .match-layout .tray button{font-size:12px;padding:4px 8px}
+ .match-layout dialog{max-height:90vh;overflow:auto}
+}
+</style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button></nav></section>
 <div class="seats"><b id="black"></b><span>◆</span><b id="white"></b></div>
@@ -6,4 +41,39 @@
 <section class="controls"><div><b id="turn"></b><p id="msg" aria-live="polite"></p></div><div class="actions"><div id="dice" dir="ltr"></div><button class="gold" id="roll"></button></div></section>
 <div class="tray"><button id="bar"></button><button id="off"></button></div>
 <dialog id="dialog"><h2>بازی جدید</h2><p>حریف را انتخاب کن.</p><button id="cpu">مقابل کامپیوتر</button><button id="local">دونفره روی همین دستگاه</button><button id="cancel">ادامهٔ بازی فعلی</button></dialog>
-</main><script type="module" src="game.js"></script></html>
+</main><section id="rotate-phone" hidden aria-labelledby="rotate-title" dir="rtl">
+<div class="rotate-card">
+<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="12" width="32" height="57" rx="6" transform="rotate(-12 30 40)"/><rect x="42" y="57" width="48" height="28" rx="5"/><path d="M56 19c17 2 28 13 28 29m-9-9 9 10 8-11"/></svg>
+<h2 id="rotate-title">گوشی را افقی کن</h2><p id="rotate-hint">برای بازی تخته‌نرد، گوشی را به حالت افقی بچرخان. اگر صفحه نمی‌چرخد، چرخش خودکار گوشی را روشن کن.</p>
+<button id="landscape-fullscreen" class="gold" type="button" hidden>ورود به حالت افقی تمام‌صفحه</button><a href="./">بازگشت به خانه</a>
+</div></section>
+<script>
+(()=>{
+ const main=document.querySelector('.match-layout'),gate=document.getElementById('rotate-phone'),button=document.getElementById('landscape-fullscreen');
+ const portrait=matchMedia('(orientation: portrait)');
+ const touch=matchMedia('(any-pointer: coarse)');
+ const isMobile=()=>navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(touch.matches&&navigator.maxTouchPoints>0);
+ const canFullscreen=()=>!!(document.documentElement.requestFullscreen&&document.fullscreenEnabled!==false);
+ function update(){
+   const block=isMobile()&&portrait.matches;
+   gate.hidden=!block; main.inert=block;
+   document.documentElement.classList.toggle('nard-portrait',block);
+   button.hidden=!canFullscreen();
+ }
+ async function lockLandscape(){try{if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch{}update()}
+ button.addEventListener('click',async()=>{
+   try{
+     if(!document.fullscreenElement)await document.documentElement.requestFullscreen();
+     await lockLandscape();
+   }catch{update()}
+ });
+ function unlock(){try{screen.orientation?.unlock?.()}catch{}}
+ addEventListener('pagehide',unlock);
+ addEventListener('pageshow',update);
+ addEventListener('resize',update);
+ portrait.addEventListener?.('change',update);
+ touch.addEventListener?.('change',update);
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)unlock();update()});
+ update();
+})();
+</script><script type="module" src="game.js"></script></html>
