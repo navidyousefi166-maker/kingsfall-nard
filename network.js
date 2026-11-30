@@ -103,3 +103,16 @@ export async function requestGame(action,params={}){
   return state;
  });
 }
+
+async function avatarRPC(name,params){
+ if(!read(accountKey)&&!read(guestKey))throw Error('ابتدا وارد حساب شو.');
+ const access=await gameToken();
+ const response=await fetch(origin+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(params)});
+ if(!response.ok)throw Error('دریافت یا ذخیره عکس انجام نشد.');
+ return response.json();
+}
+export async function getAvatars(gameId=null){return avatarRPC('nard_get_avatars',{game_id:gameId})}
+export async function setAvatar(image){
+ if(!accountEmail())throw Error('برای عکس پروفایل با ایمیل وارد شو.');
+ return avatarRPC('nard_set_avatar',{image_base64:image});
+}
