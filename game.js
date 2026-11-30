@@ -1,7 +1,7 @@
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
-import {requestGame,getAvatars,requestRematch,matchChat} from './network.js';
+import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal} from './network.js';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
@@ -490,8 +490,129 @@ chatToggle.onclick=()=>chatOpen(chatPanel.hidden);
 $('match-chat-close').onclick=()=>chatOpen(false);
 $('match-chat-form').addEventListener('submit',e=>{e.preventDefault();const msg=chatInput.value.trim();if(msg&&msg.length<=300&&!chatBusy)void chatPoll(msg)});
 
+
+const voiceJoin=$('voice-join'),voicePanel=$('voice-panel'),voiceStatus=$('voice-status'),voiceMic=$('voice-mic'),voiceSpeaker=$('voice-speaker'),voiceAudio=$('voice-audio');
+let voiceGame=null,voiceSession=null,voiceEpoch=null,voicePC=null,voiceStream=null,voiceTimer=null,voiceBusy=false,voiceLastOK=0,voiceJoining=false,voiceMuted=true,voiceSpeakerMuted=false,voiceTrackSender=null,voiceRun=0,voicePassiveAt=0;
+const voiceSupported=!!(window.RTCPeerConnection&&navigator.mediaDevices?.getUserMedia&&window.isSecureContext);
+function voiceText(text){voiceStatus.textContent=text}
+function voiceClosePeer(){
+ if(voicePC){voicePC.ontrack=null;voicePC.onconnectionstatechange=null;voicePC.close();voicePC=null}
+ voiceTrackSender=null;voiceAudio.srcObject=null;voiceEpoch=null;
+}
+function voiceStop(notify=true){
+ const game=voiceGame,session=voiceSession;
+ ++voiceRun;voiceSession=null;voiceJoining=false;voiceBusy=false;clearInterval(voiceTimer);voiceTimer=null;
+ voiceClosePeer();
+ if(voiceStream){for(const track of voiceStream.getTracks())track.stop();voiceStream=null}
+ voiceMuted=true;voiceSpeakerMuted=false;voiceAudio.muted=false;voicePanel.hidden=true;
+ voiceMic.textContent='میکروفون خاموش';voiceMic.setAttribute('aria-pressed','false');
+ voiceSpeaker.textContent='صدای حریف روشن';voiceSpeaker.setAttribute('aria-pressed','false');
+ voiceJoin.disabled=false;voiceJoin.textContent='🎙 گفت‌وگوی صوتی';
+ if(notify&&game&&session)void voiceSignal(game,'leave',session).catch(()=>{});
+}
+function voiceActive(){return online&&remote&&['roll','move'].includes(remote.phase)}
+function voiceSetMic(muted){
+ voiceMuted=muted;
+ if(voiceStream)for(const track of voiceStream.getAudioTracks())track.enabled=!muted;
+ voiceMic.textContent=muted?'میکروفون خاموش':'میکروفون روشن';
+ voiceMic.setAttribute('aria-pressed',String(!muted));
+}
+function voiceWaitICE(pc){
+ if(pc.iceGatheringState==='complete')return Promise.resolve();
+ return new Promise(resolve=>{
+  let timer;
+  const done=()=>{clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',check);resolve()};
+  const check=()=>{if(pc.iceGatheringState==='complete'||pc.signalingState==='closed')done()};
+  pc.addEventListener('icegatheringstatechange',check);timer=setTimeout(done,3200);
+ });
+}
+function voiceCreatePeer(epoch){
+ voiceClosePeer();voiceEpoch=epoch;
+ const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]});
+ voicePC=pc;
+ // Audio only. No capture is started until the microphone control is pressed.
+ const transceiver=pc.addTransceiver('audio',{direction:'sendrecv'});
+ voiceTrackSender=transceiver.sender;
+ if(voiceStream){const track=voiceStream.getAudioTracks()[0];if(track)void voiceTrackSender.replaceTrack(track).catch(()=>{})}
+ pc.ontrack=e=>{if(voicePC!==pc)return;voiceAudio.srcObject=e.streams[0]||new MediaStream([e.track]);void voiceAudio.play().catch(()=>{voiceText('برای شنیدن صدا دکمه صدای حریف را لمس کن.')})};
+ pc.onconnectionstatechange=()=>{
+  if(voicePC!==pc)return;
+  if(pc.connectionState==='connected')voiceText('تماس برقرار است.');
+  else if(pc.connectionState==='failed')voiceText('اتصال مستقیم برقرار نشد؛ ممکن است شبکه به TURN نیاز داشته باشد.');
+  else if(pc.connectionState==='disconnected')voiceText('در حال بررسی اتصال صوتی…');
+ };
+ return pc;
+}
+async function voicePoll(action='heartbeat'){
+ if(!voiceSession||voiceBusy||!voiceActive())return;
+ const game=voiceGame,session=voiceSession,run=voiceRun;
+ voiceBusy=true;
+ try{
+  const result=await voiceSignal(game,action,session);
+  if(run!==voiceRun)return;
+  if(result.closed||result.lost||result.busy||!result.joined){voiceStop(false);voiceJoin.textContent=result.busy?'تماس در دستگاه دیگر':'🎙 گفت‌وگوی صوتی';return}
+  voiceLastOK=performance.now();
+  if(!result.peer){voiceClosePeer();voiceSetMic(true);voiceText('منتظر پذیرش تماس توسط حریف…');return}
+  if(!voicePC||voiceEpoch!==result.epoch){voiceCreatePeer(result.epoch);voiceText('در حال برقراری تماس…')}
+  const pc=voicePC,epoch=voiceEpoch;
+  if(result.initiator&&!result.offer&&pc.signalingState==='stable'){
+   await pc.setLocalDescription(await pc.createOffer());await voiceWaitICE(pc);
+   if(run!==voiceRun||pc!==voicePC)return;
+   await voiceSignal(game,'offer',session,epoch,pc.localDescription.toJSON());
+  }else if(!result.initiator&&result.offer&&!result.answer&&pc.signalingState==='stable'){
+   await pc.setRemoteDescription(result.offer);await pc.setLocalDescription(await pc.createAnswer());await voiceWaitICE(pc);
+   if(run!==voiceRun||pc!==voicePC)return;
+   await voiceSignal(game,'answer',session,epoch,pc.localDescription.toJSON());
+  }else if(result.initiator&&result.answer&&pc.signalingState==='have-local-offer'){
+   await pc.setRemoteDescription(result.answer);
+  }
+ }catch{
+  if(run===voiceRun){voiceText('ارتباط صوتی برقرار نیست.');if(performance.now()-voiceLastOK>10000){voiceStop();voiceJoin.textContent='🎙 تلاش دوباره'}}
+ }finally{if(run===voiceRun)voiceBusy=false}
+}
+function updateVoice(){
+ if(!voiceActive()){
+  if(voiceSession||voiceJoining)voiceStop();voiceGame=null;voiceJoin.hidden=true;return;
+ }
+ if(voiceGame!==remote.id){voiceStop();voiceGame=remote.id;voicePassiveAt=0}
+ voiceJoin.hidden=false;
+ if(!voiceSupported){voiceJoin.disabled=true;voiceJoin.textContent='تماس صوتی در این مرورگر در دسترس نیست';return}
+ if(!voiceSession&&!voiceJoining&&performance.now()-voicePassiveAt>3000){
+  voicePassiveAt=performance.now();const game=voiceGame;
+  void voiceSignal(game,'status').then(r=>{if(game===voiceGame&&!voiceSession&&!voiceJoining)voiceJoin.textContent=r.peer?'🎙 پذیرش تماس حریف':'🎙 گفت‌وگوی صوتی'}).catch(()=>{});
+ }
+}
+voiceJoin.onclick=()=>{
+ if(!voiceActive()||!voiceSupported||voiceSession||voiceJoining)return;
+ if(!confirm('گفت‌وگوی صوتی فقط با رضایت هر دو بازیکن برقرار می‌شود. در اتصال مستقیم ممکن است نشانی IP شما برای حریف قابل مشاهده باشد. ادامه می‌دهید؟'))return;
+ voiceJoining=true;voiceSession=crypto.randomUUID();voiceLastOK=performance.now();voiceJoin.disabled=true;voicePanel.hidden=false;voiceText('در حال درخواست تماس…');
+ void voicePoll('join').finally(()=>{voiceJoining=false;if(voiceSession){voiceTimer=setInterval(()=>{if(performance.now()-voiceLastOK>12000){voiceStop();return}void voicePoll()},1500)}});
+};
+voiceMic.onclick=async()=>{
+ if(!voiceSession||!voicePC||voicePC.connectionState!=='connected'){voiceText('ابتدا تماس باید برقرار شود.');return}
+ if(!voiceMuted){voiceSetMic(true);return}
+ const run=voiceRun;
+ try{
+  if(!voiceStream){
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+   if(run!==voiceRun||!voicePC){stream.getTracks().forEach(t=>t.stop());return}
+   stream.getAudioTracks().forEach(t=>t.enabled=false);voiceStream=stream;
+   await voiceTrackSender.replaceTrack(stream.getAudioTracks()[0]);
+  }
+  if(run===voiceRun)voiceSetMic(false);
+ }catch{voiceText('دسترسی به میکروفون داده نشد یا دستگاه در دسترس نیست.')}
+};
+voiceSpeaker.onclick=()=>{
+ voiceSpeakerMuted=!voiceSpeakerMuted;voiceAudio.muted=voiceSpeakerMuted;
+ voiceSpeaker.textContent=voiceSpeakerMuted?'صدای حریف خاموش':'صدای حریف روشن';
+ voiceSpeaker.setAttribute('aria-pressed',String(voiceSpeakerMuted));
+ if(!voiceSpeakerMuted)void voiceAudio.play().catch(()=>{});
+};
+$('voice-leave').onclick=()=>voiceStop();
+addEventListener('pagehide',()=>voiceStop());
+
 function render(){
-  updateChat();
+  updateChat();updateVoice();
   tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
   const options=s.playing?legal(s.b,s.t,s.ds):[];
   if(s.playing&&s.b.bar[side(s.t)])selected=24;
