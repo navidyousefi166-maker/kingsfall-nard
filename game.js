@@ -217,19 +217,6 @@ function drawDice(rolled,ds=[],playing=false){
 }
 // Locally bundled dice sound sample, decoded once and reused.
 let diceAudio=null,diceBuffer=null,diceLoading=null;
-// Remove only a near-silent 80 ms gap; retain the individual dice impacts.
-function tightenDiceSample(ctx,buffer){
- if(buffer.duration<1.4)return buffer;
- const from=Math.round(.10*buffer.sampleRate),to=Math.round(.18*buffer.sampleRate);
- const trimmed=ctx.createBuffer(buffer.numberOfChannels,buffer.length-(to-from),buffer.sampleRate);
- for(let c=0;c<buffer.numberOfChannels;c++){
-  const src=buffer.getChannelData(c),dst=trimmed.getChannelData(c);
-  dst.set(src.subarray(0,from));dst.set(src.subarray(to),from);
-  const fade=Math.round(.003*buffer.sampleRate);
-  for(let i=0;i<fade;i++){dst[from-fade+i]*=1-i/fade;dst[from+i]*=i/fade}
- }
- return trimmed;
-}
 function unlockDiceAudio(){
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
@@ -237,7 +224,7 @@ function unlockDiceAudio(){
   const ctx=diceAudio;
   if(ctx.state!=='running')void ctx.resume().catch(()=>{});
   if(!diceBuffer&&!diceLoading){
-   diceLoading=import('./dice-audio.js').then(({diceWav})=>fetch(diceWav)).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{const sample=tightenDiceSample(ctx,b);if(ctx===diceAudio)diceBuffer=sample;return sample}).catch(()=>null).finally(()=>{if(ctx===diceAudio)diceLoading=null});
+   diceLoading=import('./dice-audio.js').then(({diceWav})=>fetch(diceWav)).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{if(ctx===diceAudio)diceBuffer=b;return b}).catch(()=>null).finally(()=>{if(ctx===diceAudio)diceLoading=null});
   }
  }catch{}
 }
@@ -251,10 +238,8 @@ function playDiceSound(){
   try{
    const source=ctx.createBufferSource(),gain=ctx.createGain();
    source.buffer=buffer;
-   const now=ctx.currentTime, duration=Math.min(buffer.duration,1.35);
+   const now=ctx.currentTime, duration=buffer.duration;
    gain.gain.setValueAtTime(.8,now);
-   gain.gain.setValueAtTime(.8,now+Math.max(0,duration-.025));
-   gain.gain.linearRampToValueAtTime(0,now+duration);
    source.connect(gain);gain.connect(ctx.destination);
    source.onended=()=>{source.disconnect();gain.disconnect()};
    source.start(now,0,duration);
