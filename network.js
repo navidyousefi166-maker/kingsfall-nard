@@ -128,3 +128,11 @@ export async function requestRematch(gameId,action='status'){
   return result;
  });
 }
+
+export async function matchChat(gameId,afterId=0,message=null){
+ if(!read(accountKey)&&!read(guestKey))throw Error('Sign in required');
+ const access=await gameToken();
+ const response=await fetch(origin+'/rest/v1/rpc/nard_match_chat',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({game_id:gameId,after_id:afterId,message}),signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw Error('Chat unavailable');
+ return response.json();
+}
