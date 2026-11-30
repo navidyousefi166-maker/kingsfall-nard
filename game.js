@@ -372,20 +372,20 @@ async function rematchAction(action){
 function startResultTimer(){
  stopResultTimer();resultUntil=performance.now()+10000;
  $('result-countdown').textContent='بستن خودکار: ۱۰ ثانیه';
- $('result-rematch').hidden=!!remote?.tournament_id;$('result-rematch').disabled=false;$('result-rematch').textContent='ریمچ';$('result-next').textContent=remote?.tournament_id?'بازگشت به تورنمنت':'بازی بعدی';$('rematch-status').textContent='';
+ $('result-rematch').hidden=!!(remote?.tournament_id||remote?.lobby_id);$('result-rematch').disabled=false;$('result-rematch').textContent='ریمچ';$('result-next').textContent=remote?.lobby_id?'بازگشت به لابی':remote?.tournament_id?'بازگشت به تورنمنت':'بازی بعدی';$('rematch-status').textContent='';
  let lastPoll=0;
  resultTimer=setInterval(()=>{
   if(!resultDialog.open){stopResultTimer();return}
   const left=Math.max(0,Math.ceil((resultUntil-performance.now())/1000));
   $('result-countdown').textContent='بستن خودکار: '+fa(left)+' ثانیه';
-  if(left===0){stopResultTimer();if(online)void closeResult(remote?.tournament_id?'tournament.html':null);else resultDialog.close();return}
-  if(online&&!remote?.tournament_id&&performance.now()-lastPoll>=900){lastPoll=performance.now();void rematchAction('status')}
+  if(left===0){stopResultTimer();if(online)void closeResult(remote?.lobby_id?'room.html?return=1':remote?.tournament_id?'tournament.html':null);else resultDialog.close();return}
+  if(online&&!remote?.tournament_id&&!remote?.lobby_id&&performance.now()-lastPoll>=900){lastPoll=performance.now();void rematchAction('status')}
  },200);
- if(online&&!remote?.tournament_id)void rematchAction('status');
+ if(online&&!remote?.tournament_id&&!remote?.lobby_id)void rematchAction('status');
 }
 async function closeResult(destination=null){
  stopResultTimer();
- if(online&&remote?.id&&!remote.tournament_id&&!rematchLeaving){
+ if(online&&remote?.id&&!remote.tournament_id&&!remote.lobby_id&&!rematchLeaving){
   // Wait for any in-flight offer to finish before declining; both are serialized by the server.
   while(rematchBusy&&!rematchLeaving)await new Promise(r=>setTimeout(r,50));
   if(rematchLeaving)return;
@@ -433,9 +433,9 @@ function showMatchResult(){
   if(!resultDialog.open){resultDialog.showModal();startResultTimer()}
 }
 $('result-review').onclick=()=>void closeResult();
-$('result-home').onclick=()=>void closeResult('./');
+$('result-home').onclick=()=>void closeResult(remote?.lobby_id?'room.html?return=1':'./');
 $('result-next').onclick=()=>{
-  if(online){void closeResult(remote?.tournament_id?'tournament.html':'./?search');return}
+  if(online){void closeResult(remote?.lobby_id?'room.html?return=1':remote?.tournament_id?'tournament.html':'./?search');return}
   resultDialog.close();s=fresh(s.cpu);selected=null;presentedResult=null;render();
 };
 // Chat traffic uses a separate RPC; it never acquires the gameplay request lock.
@@ -728,7 +728,7 @@ if(online){
   s=fresh(false);
   $('settings').onclick=async()=>{
     if(animating||sending)return;
-    if(remote&&['done','left'].includes(remote.phase)){location.assign(remote.tournament_id?'tournament.html':'./?search');return}
+    if(remote&&['done','left'].includes(remote.phase)){location.assign(remote.lobby_id?'room.html?return=1':remote.tournament_id?'tournament.html':'./?search');return}
     if(remote && remote.phase!=='waiting' && !confirm('از مسابقه خارج شوی؟ برد به حریف می‌رسد.'))return;
     if(remote){await sendAction('leave');if(remote.winner||remote.phase!=='left')return}
     location.assign('./');
