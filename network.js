@@ -169,11 +169,17 @@ export async function profileUsername(newName=null){
 }
 
 export async function lobbyRequest(action='status',params={}){
- if(!read(accountKey)&&!read(guestKey)&&!['create','join'].includes(action))return {phase:'idle'};
+ if(!read(accountKey)&&!read(guestKey)&&!['create','join','create_public','join_public'].includes(action))return {phase:'idle'};
  const access=await gameToken();
  const response=await fetch(origin+'/rest/v1/rpc/nard_lobby',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({action,...params}),signal:AbortSignal.timeout(8000)});
  const data=await response.json();
  if(!response.ok)throw Error(data.code==='54000'?'ظرفیت اتاق تکمیل است.':data.code==='22023'?'کد اتاق یا اطلاعات واردشده معتبر نیست.':data.code==='55000'?'ابتدا بازی یا درخواست فعلی را پایان بده.':'ارتباط با اتاق برقرار نشد.');
  if(data.game_id)recordMatch(activeKey(access),{id:data.game_id,phase:'move'});
  return data;
+}
+
+export async function publicLobbies(){
+ const response=await fetch(origin+'/rest/v1/rpc/nard_public_lobbies',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw Error('دریافت اتاق‌های عمومی انجام نشد.');
+ return response.json();
 }
