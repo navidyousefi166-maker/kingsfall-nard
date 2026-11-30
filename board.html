@@ -88,6 +88,23 @@ html,body{width:100%;margin:0}
 .match-layout .field .captured-stack.bar-selected .stone:last-child{outline:2px solid var(--nard-accent,#edcd90);outline-offset:-2px}
 @media (orientation:portrait) and (max-width:700px){.match-layout .field .captured-stack .stone{width:6.3cqw}}
 @media (orientation:landscape) and (max-height:600px){.match-layout .field .captured-stack .stone{width:4.6cqw}}
+
+/* Online clocks stay immediately above and below the same board in every orientation. */
+.match-layout .timed-board{grid-area:board;display:flex;flex-direction:column;gap:7px;min-width:0;width:100%;margin:0 auto}
+.match-layout .timed-board .board{max-width:none}
+.match-layout .match-clock-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:2px 8px;color:var(--nard-muted,#e0cfae);font-size:13px;font-weight:bold}
+.match-layout .match-clock-player{display:flex;align-items:center;gap:7px}
+.match-layout .match-clock-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--nard-piece-first,#d2b990);box-shadow:0 0 0 1px #8888}
+.match-layout .match-clock-dot[data-seat="-1"]{background:var(--nard-piece-second,#151d20)}
+.match-layout .match-clock-value{display:inline-block;min-width:70px;text-align:center;padding:2px 10px;border:1px solid var(--nard-line,#456050);border-radius:8px;font-size:18px;font-weight:bold;line-height:1.35;font-variant-numeric:tabular-nums;direction:ltr;opacity:.72}
+.match-layout .match-clock-value.running{opacity:1;color:var(--nard-ink,#202f25);background:var(--nard-accent,#edcd90);border-color:var(--nard-accent,#edcd90)}
+.match-layout .match-clock-value.urgent{opacity:1;background:#a82737;color:#fff;border-color:#ef6472}
+.match-layout.has-player-clocks .seats{display:none}
+@media (orientation:landscape) and (max-height:600px){
+ .match-layout .timed-board{align-self:start;justify-self:center;gap:3px;max-width:calc((100vh - 144px)*1.98);max-width:calc((100dvh - 144px)*1.98)}
+ .match-layout .match-clock-row{min-height:25px;padding:0 4px;font-size:11px}
+ .match-layout .match-clock-value{min-width:58px;font-size:15px;padding:1px 7px}
+}
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
