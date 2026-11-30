@@ -152,3 +152,9 @@ export async function tournamentRequest(action='status'){
  if(!response.ok)throw Error('درخواست انجام نشد. اگر بازی فعالی داری ابتدا آن را تمام کن.');
  return response.json();
 }
+
+export async function tournamentSchedule(){
+ const res=await fetch(origin+'/rest/v1/rpc/nard_tournament_schedule',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!res.ok)throw Error('Schedule unavailable');
+ return res.json();
+}
