@@ -94,6 +94,32 @@ form.addEventListener('submit',async e=>{
 });
 $('auth-logout').onclick=async()=>{if(busy)return;setBusy(true);try{await signOutAccount();refresh();message.textContent='از حساب خارج شدی.'}finally{setBusy(false)}};
 const shop=$('token-shop'),shopOpen=$('token-shop-open'),shopBalance=$('shop-balance'),shopStatus=$('shop-status'),shopSign=$('shop-sign-in');let shopEpoch=0;
-shopOpen.onclick=async()=>{if(shop.open||dialog.open||sign.disabled)return;const e=++shopEpoch,current=accountEmail();shopBalance.textContent='—';shopSign.hidden=!!current;shopStatus.textContent=current?'در حال دریافت موجودی…':'برای خرید توکن ابتدا وارد حساب کاربری شوید.';shop.showModal();if(!current)return;try{const w=await tokenWallet();if(e!==shopEpoch||!shop.open||accountEmail()!==current)return;shopBalance.textContent=String(w.balance).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[Number(x)])+' توکن';shopStatus.textContent='بسته‌های خرید توکن هنوز فعال نشده‌اند.'}catch{if(e===shopEpoch&&shop.open)shopStatus.textContent='دریافت موجودی ناموفق بود.'}};
+const shopPackages=document.createElement('div');
+shopPackages.className='shop-packages';
+shopPackages.setAttribute('aria-label','بسته‌های خرید توکن');
+shopStatus.before(shopPackages);
+const shopPackageStyles=document.createElement('style');
+shopPackageStyles.textContent=`
+#token-shop .shop-packages{display:grid;gap:10px;margin:14px 0}
+#token-shop .shop-package{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--nard-line);border-radius:13px;background:#0002;text-align:right}
+#token-shop .shop-package-info{display:grid;gap:5px;min-width:0}
+#token-shop .shop-package-info strong{font-size:15px;color:var(--nard-accent)}
+#token-shop .shop-package-info span{font-size:13px;color:var(--nard-fg)}
+#token-shop .shop-package button.shop-buy{flex:none;width:auto;min-width:70px;margin:0;padding:9px 14px;border:1px solid #e3c181;border-radius:9px;background:linear-gradient(145deg,#fff1ce,#dfb760)!important;color:#30220d!important;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 2px 0 #9c7435}
+#token-shop .shop-package button.shop-buy:focus-visible{outline:2px solid var(--nard-accent);outline-offset:3px}
+#token-shop #shop-status:empty{display:none}
+`;
+document.head.append(shopPackageStyles);
+for(const pack of [{amount:'۵۰',price:'۵۰٬۰۰۰'},{amount:'۱۰۰',price:'۱۰۰٬۰۰۰'}]){
+ const card=document.createElement('div');card.className='shop-package';
+ const info=document.createElement('div');info.className='shop-package-info';
+ const title=document.createElement('strong');title.textContent=pack.amount+' توکن';
+ const price=document.createElement('span');price.textContent=pack.price+' تومان';
+ const buy=document.createElement('button');buy.type='button';buy.className='shop-buy';buy.textContent='خرید';buy.setAttribute('aria-label','خرید '+pack.amount+' توکن با قیمت '+pack.price+' تومان');
+ buy.onclick=()=>{if(!accountEmail()){shop.close();sign.click();return}shopStatus.textContent='درگاه پرداخت هنوز متصل نشده است؛ مبلغی کسر نمی‌شود.';};
+ info.append(title,price);card.append(info,buy);shopPackages.append(card);
+}
+
+shopOpen.onclick=async()=>{if(shop.open||dialog.open||sign.disabled)return;const e=++shopEpoch,current=accountEmail();shopBalance.textContent='—';shopSign.hidden=!!current;shopStatus.textContent=current?'در حال دریافت موجودی…':'برای خرید توکن ابتدا وارد حساب کاربری شوید.';shop.showModal();if(!current)return;try{const w=await tokenWallet();if(e!==shopEpoch||!shop.open||accountEmail()!==current)return;shopBalance.textContent=String(w.balance).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[Number(x)])+' توکن';if(shopStatus.textContent==='در حال دریافت موجودی…')shopStatus.textContent=''}catch{if(e===shopEpoch&&shop.open)shopStatus.textContent='دریافت موجودی ناموفق بود.'}};
 $('shop-close').onclick=()=>shop.close();shop.addEventListener('close',()=>{++shopEpoch});shopSign.onclick=()=>{shop.close();sign.click()};
 refresh();addEventListener('pageshow',refresh);
