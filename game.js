@@ -18,7 +18,8 @@ if(location.search==='?resume=local'){
   const local=JSON.parse(localStorage.getItem('nard-local'));
   if(local?.cpu===false)s=local;
 }}catch{}
-const name=t=>t===1?'سفید':'مشکی', robot=()=>s.cpu&&s.t===-1&&!s.opening;
+const checkerNames={emerald:['عاجی','مشکی'],sapphire:['مسی','نقره‌ای'],ruby:['رزگلد','سبز یشمی'],obsidian:['طلایی','مشکی'],ocean:['مرجانی','فیروزه‌ای'],violet:['نعناعی','بنفش'],'sky-red':['سفید','قرمز']};
+const name=t=>(checkerNames[document.documentElement.dataset.nardTheme]||checkerNames.emerald)[side(t)], robot=()=>s.cpu&&s.t===-1&&!s.opening;
 const die=()=>{let a=new Uint8Array(1);do{crypto.getRandomValues(a)}while(a[0]>=252);return 1+a[0]%6};
 async function roll(){
   if(animating||sending||s.playing||s.winner)return;
@@ -231,8 +232,8 @@ function render(){
   if(s.playing&&s.b.bar[side(s.t)])selected=24;
   const playable=!animating&&(online?remote?.phase==='move'&&remote.seat===s.t&&!sending:!robot()&&!s.winner);
   renderBoard(s.b,options,playable&&s.playing);
-  $('black').textContent='● مشکی · '+(s.cpu?'کامپیوتر':'بازیکن دوم');
-  $('white').textContent='○ سفید · '+(s.cpu?'شما':'بازیکن اول');
+  $('black').textContent=name(-1)+' · '+(s.cpu?'کامپیوتر':'بازیکن دوم');
+  $('white').textContent=name(1)+' · '+(s.cpu?'شما':'بازیکن اول');
   $('turn').textContent=s.winner?'برد '+name(s.winner):s.opening?'تاس شروع':('نوبت '+name(s.t));
   $('msg').textContent=s.winner?'هر ۱۵ مهره خارج شد.':s.opening?(s.note||'برای هر بازیکن یک تاس می‌ریزی. تاس بزرگ‌تر شروع می‌کند.'):robot()?'کامپیوتر در حال بازی است.':s.playing?(selected===24?'مهرهٔ زده‌شده را وارد کن.':selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):(s.note||'برای شروع نوبت تاس بریز.');
   $('roll').hidden=s.playing||!!s.winner||robot();$('roll').textContent=s.opening?'تاس شروع':'تاس بریز';
@@ -243,8 +244,8 @@ function render(){
     const waiting=!remote||remote.phase==='waiting';
     const ended=remote&&['left','done'].includes(remote.phase);
     $('settings').textContent=ended?'بازی بعدی':waiting?'لغو جست‌وجو':'ترک بازی';
-    $('black').textContent='● مشکی · '+(remote?.seat===-1?'شما':'حریف');
-    $('white').textContent='○ سفید · '+(remote?.seat===1?'شما':'حریف');
+    $('black').textContent=name(-1)+' · '+(remote?.seat===-1?'شما':'حریف');
+    $('white').textContent=name(1)+' · '+(remote?.seat===1?'شما':'حریف');
     $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):'نوبت '+name(s.t);
     $('msg').textContent=notice || (waiting?'منتظر بازیکن دوم هستی…':ended?(remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
