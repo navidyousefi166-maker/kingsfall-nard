@@ -297,7 +297,7 @@ if(online){
     const player=document.createElement('span');player.className='match-clock-player';
     const dot=document.createElement('i');dot.className='match-clock-dot';dot.setAttribute('aria-hidden','true');
     const nameLabel=document.createElement('span');nameLabel.textContent=label;
-    const avatar=document.createElement('img');avatar.alt='';avatar.hidden=true;avatar.style.cssText='width:36px;height:36px;object-fit:cover;border-radius:50%;border:1px solid var(--nard-line,#456050);flex:none';
+    const avatar=document.createElement('img');avatar.alt='';avatar.hidden=true;avatar.style.cssText='width:44px;height:44px;object-fit:cover;border-radius:50%;border:1px solid var(--nard-line,#456050);flex:none';
     player.append(avatar,dot,nameLabel);
     const value=document.createElement('span');value.className='match-clock-value';value.setAttribute('role','timer');value.setAttribute('aria-label',label+'، زمان باقی‌مانده');value.textContent='00:30';
     row.append(player,value);clocks[key]={row,dot,value,avatar};return row;
