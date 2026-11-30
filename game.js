@@ -75,6 +75,25 @@ function renderBoard(board,options,playable){
     for(let j=0;j<Math.min(5,Math.abs(n));j++){const chip=document.createElement('span');chip.className='stone '+(n>0?'ivory':'onyx');if(j===4&&Math.abs(n)>5)chip.textContent=fa(Math.abs(n));p.append(chip)}
     field.append(p);
   }
+  // Both colors have a separate stack on the real center bar.
+  for(const t of [1,-1]){
+    const count=board.bar[side(t)],bar=document.createElement('button');
+    const bottom=t===(online&&remote?.seat===-1?-1:1);
+    bar.type='button';
+    bar.className='captured-stack'+(selected===24&&s.t===t&&count?' bar-selected':'');
+    bar.style.gridRow=bottom?'2':'1';
+    bar.dataset.barColor=String(t);
+    bar.ariaLabel=fa(count)+' مهرهٔ زده‌شدهٔ '+name(t);
+    bar.disabled=!playable||s.t!==t||!count||!options.some(m=>m.from===24);
+    bar.onclick=()=>choose(24,options);
+    for(let j=0;j<Math.min(5,count);j++){
+      const chip=document.createElement('span');
+      chip.className='stone '+(t===1?'ivory':'onyx');
+      if(j===4&&count>5)chip.textContent=fa(count);
+      bar.append(chip);
+    }
+    field.append(bar);
+  }
 }
 const boardKey=b=>[b.p.join(','),b.bar.join(','),b.off.join(',')].join('/');
 function inferMoves(previous,next){
@@ -103,10 +122,10 @@ async function flyChecker(b,t,m){
   if(typeof Element.prototype.animate!=='function')return;
   const field=$('field');
   const point=i=>field.querySelector('[data-point="'+i+'"]');
-  const from=m.from===24?$('bar'):point(m.from);
+  const from=m.from===24?field.querySelector('[data-bar-color="'+t+'"]'):point(m.from);
   const to=m.to===25?$('off'):point(m.to);
   if(!from||!to)return;
-  const sourceChip=m.from===24?null:from.querySelector('.stone:last-child');
+  const sourceChip=from.querySelector('.stone:last-child');
   const sample=sourceChip||field.querySelector('.stone');
   const a=(sourceChip||from).getBoundingClientRect(),z=to.getBoundingClientRect();
   const sampleRect=sample?.getBoundingClientRect();
@@ -123,7 +142,7 @@ async function flyChecker(b,t,m){
   ghost.className='stone '+(t===1?'ivory':'onyx');
   ghost.setAttribute('aria-hidden','true');
   Object.assign(ghost.style,{position:'fixed',left:x+'px',top:y+'px',width:size+'px',height:size+'px',maxWidth:'none',maxHeight:'none',margin:'0',pointerEvents:'none',zIndex:'9999',willChange:'transform'});
-  const hide=sourceChip&&Math.abs(b.p[m.from])<=5;
+  const hide=sourceChip&&(m.from===24?b.bar[side(t)]<=5:Math.abs(b.p[m.from])<=5);
   if(hide)sourceChip.style.visibility='hidden';
   document.body.append(ghost);
   try{
@@ -135,6 +154,25 @@ async function flyChecker(b,t,m){
     await animation.finished;
   }finally{ghost.remove();if(hide)sourceChip.style.visibility=''}
 }
+async function flyCaptured(b,t,m){
+  if(m.to===25||b.p[m.to]!==-t||typeof Element.prototype.animate!=='function')return;
+  const field=$('field'),chip=field.querySelector('[data-point="'+m.to+'"] .stone');
+  const bar=field.querySelector('[data-bar-color="'+(-t)+'"]');
+  if(!chip||!bar)return;
+  const a=chip.getBoundingClientRect(),z=bar.getBoundingClientRect(),size=a.width;
+  if(!size||!z.height)return;
+  const count=Math.min(5,b.bar[side(-t)]+1);
+  const x=z.left+z.width/2-size/2-a.left;
+  const y=z.top+z.height/2+(count/2-1)*size-a.top;
+  const ghost=chip.cloneNode(true);
+  ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:size+'px',height:size+'px',maxWidth:'none',maxHeight:'none',margin:'0',pointerEvents:'none',zIndex:'9999'});
+  chip.style.visibility='hidden';
+  document.body.append(ghost);
+  try{
+    await ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+x+'px,'+y+'px)'}],{duration:520,easing:'cubic-bezier(.25,.65,.25,1)',fill:'forwards'}).finished;
+  }finally{ghost.remove();chip.style.visibility=''}
+}
 async function animateSequence(board,t,sequence){
   if(!sequence.length||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return;
   animating=true;clearTimeout(timer);
@@ -143,7 +181,7 @@ async function animateSequence(board,t,sequence){
   try{
     renderBoard(b,[],false);
     for(const m of sequence){
-      if(!document.hidden)await flyChecker(b,t,m);
+      if(!document.hidden)await Promise.all([flyChecker(b,t,m),flyCaptured(b,t,m)]);
       b=apply(b,t,m);
       renderBoard(b,[],false);
     }
