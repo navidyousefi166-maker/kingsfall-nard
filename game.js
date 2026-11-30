@@ -60,10 +60,12 @@ function choose(i,options){
   // Clicking a still-playable source again keeps it selected instead of deselecting it.
   selected=options.some(m=>m.from===i)?i:null;render();
 }
+// Rotate the visual board for the black seat; game point IDs stay unchanged.
+const viewIndex=i=>online&&remote?.seat===-1?(i+12)%24:i;
 function renderBoard(board,options,playable){
   const field=$('field');field.replaceChildren();
   for(let i=0;i<24;i++){
-    const top=i>=12,col=top?i-12:11-i;
+    const v=viewIndex(i),top=v>=12,col=top?v-12:11-v;
     const p=document.createElement('button'),n=board.p[i];
     p.className='point '+(top?'':'bottom ')+(i%2?'alt ':'')+(selected===i?'sel ':'')+(selected!==null&&options.some(m=>m.from===selected&&m.to===i)?'target':'');
     p.style.gridColumn=String(col+1+(col>=6?1:0));p.style.gridRow=top?'1':'2';
@@ -114,7 +116,7 @@ async function flyChecker(b,t,m){
   const existing=m.to===25?null:to.querySelector('.stone');
   const height=existing?.getBoundingClientRect().height||size;
   const destX=z.left+(z.width-size)/2;
-  const destY=m.to===25?z.top+(z.height-size)/2:m.to>=12?z.top+1+n*height:z.bottom-1-size-n*height;
+  const destY=m.to===25?z.top+(z.height-size)/2:!to.classList.contains('bottom')?z.top+1+n*height:z.bottom-1-size-n*height;
   const dx=destX-x,dy=destY-y;
   const ghost=document.createElement('span');
   ghost.className='stone '+(t===1?'ivory':'onyx');
