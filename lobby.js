@@ -11,6 +11,7 @@ function reset(message=''){
   cancelling=false;
   gameId=null;
   button.disabled=false;
+  document.getElementById('sign-in').disabled=false;
   label.textContent='کوئیک‌پلی';
   status.textContent=message;
 }
@@ -48,6 +49,7 @@ button.onclick=()=>{
     status.textContent='در حال لغو جست‌وجو…';
   }else{
     searching=true;
+    document.getElementById('sign-in').disabled=true;
     label.textContent='لغو جست‌وجو';
     status.textContent='در حال جست‌وجوی حریف…';
   }
