@@ -237,10 +237,14 @@ function playDiceSound(){
   if(!buffer||ctx.state!=='running'||document.hidden||performance.now()-start>180)return;
   try{
    const source=ctx.createBufferSource(),gain=ctx.createGain();
-   source.buffer=buffer;gain.gain.value=.8;
+   source.buffer=buffer;
+   const now=ctx.currentTime, duration=Math.min(buffer.duration,.64);
+   gain.gain.setValueAtTime(.8,now);
+   gain.gain.setValueAtTime(.8,now+Math.max(0,duration-.065));
+   gain.gain.linearRampToValueAtTime(0,now+duration);
    source.connect(gain);gain.connect(ctx.destination);
    source.onended=()=>{source.disconnect();gain.disconnect()};
-   source.start();
+   source.start(now,0,duration);
   }catch{}
  }
  if(diceBuffer)play(diceBuffer);else if(diceLoading)void diceLoading.then(play);
