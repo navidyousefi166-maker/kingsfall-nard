@@ -24,6 +24,7 @@ const name=t=>(checkerNames[document.documentElement.dataset.nardTheme]||checker
 const die=()=>{let a=new Uint8Array(1);do{crypto.getRandomValues(a)}while(a[0]>=252);return 1+a[0]%6};
 async function roll(){
   if(animating||sending||s.playing||s.winner)return;
+  unlockDiceAudio();
   if(online){sendAction('roll');return}
   const a=die(),b=die();
   await animateDice([a,b]);
@@ -229,17 +230,19 @@ function unlockDiceAudio(){
   const ctx=diceAudio;
   if(ctx.state!=='running')void ctx.resume().catch(()=>{});
   if(!diceBuffer&&!diceLoading){
-   diceLoading=import('./dice-audio.js').then(({diceWav})=>fetch(diceWav)).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>{if(ctx===diceAudio)diceBuffer=b;return b}).catch(()=>null).finally(()=>{if(ctx===diceAudio)diceLoading=null});
+   diceLoading=import('./dice-audio.js').then(({diceWav})=>Uint8Array.from(atob(diceWav.slice(diceWav.indexOf(',')+1)),c=>c.charCodeAt(0)).buffer).then(b=>ctx.decodeAudioData(b)).then(b=>{if(ctx===diceAudio)diceBuffer=b;return b}).catch(()=>null).finally(()=>{if(ctx===diceAudio)diceLoading=null});
   }
  }catch{}
 }
 document.addEventListener('pointerdown',unlockDiceAudio,{passive:true});
+document.addEventListener('pointerup',unlockDiceAudio,{passive:true});
+document.addEventListener('click',unlockDiceAudio,{passive:true});
 document.addEventListener('keydown',unlockDiceAudio);
 function playDiceSound(){
  const ctx=diceAudio;if(!ctx||document.hidden)return;
  const start=performance.now();
  function play(buffer){
-  if(!buffer||ctx.state!=='running'||document.hidden||performance.now()-start>180)return;
+  if(!buffer||ctx.state!=='running'||document.hidden||performance.now()-start>900)return;
   try{
    const source=ctx.createBufferSource(),gain=ctx.createGain();
    source.buffer=buffer;
