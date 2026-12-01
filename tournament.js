@@ -31,7 +31,7 @@ function bracket(s){
   else{if(p===s.me)row.classList.add('me');if(m.phase==='done'){const win=p===m.winner;row.classList.add(win?'winner':'loser');mark.textContent=win?'✓':'×'}}
   row.append(token,label,mark);card.append(row);
  }
- const meta=document.createElement('div');meta.className='match-meta';meta.textContent=({pending:'در انتظار تعیین حریف',ready:'اعلام آمادگی',playing:'در حال بازی',done:m.winner==null?'بدون برنده':m.p1==null||m.p2==null?'صعود بدون مسابقه':'پایان یافت'})[m.phase]||'';card.append(meta);
+ const meta=document.createElement('div');meta.className='match-meta';meta.textContent=({pending:'در انتظار تعیین حریف',ready:'در انتظار تشکیل مسابقه',playing:'در حال بازی',done:m.winner==null?'بدون برنده':m.p1==null||m.p2==null?'صعود بدون مسابقه':'پایان یافت'})[m.phase]||'';card.append(meta);
  if(r>1){const line=document.createElement('i');line.className='incoming'+(m.p1!=null&&m.p2!=null?' advanced':'');card.append(line)}
  if(r<s.total_rounds){const line=document.createElement('i');line.className='line '+(i%2?'upper':'lower')+(m.phase==='done'&&m.winner!=null?' advanced':'');line.style.height=(step/2)+'px';card.append(line)}
  area.append(card);
@@ -45,21 +45,20 @@ function render(s){
  state=s;server=Date.parse(s.server_now);anchor=performance.now();
  if(s.game_id&&s.match_phase==='playing'){enter(s.game_id);return}
  $('t-count').textContent=fa(s.count);
- $('t-time-label').textContent=s.phase==='open'?'شروع تورنمنت':s.match_phase==='ready'?'مهلت آمادگی':'شروع دوره بعد';
+ $('t-time-label').textContent=s.phase==='open'?'شروع تورنمنت':s.match_phase==='ready'?'در انتظار تشکیل مسابقه':'شروع دوره بعد';
  $('t-date').textContent=s.starts_at?new Date(s.starts_at).toLocaleString('fa-IR'):'';
  $('t-join').hidden=s.registered&&!s.eliminated&&s.phase!=='done';
  $('t-join').textContent=s.phase==='open'?'ثبت‌نام در تورنمنت':'ثبت‌نام دوره بعد';
  $('t-withdraw').hidden=!(s.phase==='open'&&s.registered);
- $('t-ready').hidden=s.match_phase!=='ready'||s.ready||s.eliminated;
  $('t-play').hidden=true;
- if(Date.now()>=noticeUntil)$('t-status').textContent=s.phase==='open'?(s.registered?'ثبت‌نام انجام شد.':'ثبت‌نام باز است.'):s.champion_self?'قهرمان شدی!':s.phase==='done'?'تورنمنت پایان یافت.':s.eliminated?'از این دوره حذف شدی.':s.match_phase==='pending'?'در انتظار مشخص شدن حریف بعدی.':s.ready?'در انتظار آمادگی حریف.':'برای مسابقه آماده شو.';
+ if(Date.now()>=noticeUntil)$('t-status').textContent=s.phase==='open'?(s.registered?'ثبت‌نام انجام شد.':'ثبت‌نام باز است.'):s.champion_self?'قهرمان شدی!':s.phase==='done'?'تورنمنت پایان یافت.':s.eliminated?'از این دوره حذف شدی.':s.match_phase==='pending'?'در انتظار مشخص شدن حریف بعدی.':'در انتظار تشکیل مسابقه؛ به‌صورت خودکار وارد بازی می‌شوید.';
  $('t-bracket-section').hidden=s.phase==='open'||!s.matches.length;
  $('t-champion').hidden=s.phase!=='done'||s.champion==null;
  $('t-champion').textContent=s.champion==null?'':'🏆 قهرمان: '+playerName(s,s.champion);if(s.champion!=null){const subtitle=document.createElement('small');subtitle.textContent='TOURNAMENT CHAMPION';$('t-champion').append(subtitle)}
  if(!$('t-bracket-section').hidden)bracket(s);clock();
 }
-const controls=[['t-join','join'],['t-withdraw','withdraw'],['t-ready','ready'],['t-refresh','status']];
-const waiting={join:'در حال ثبت‌نام…',withdraw:'در حال لغو ثبت‌نام…',ready:'در حال اعلام آمادگی…'};
+const controls=[['t-join','join'],['t-withdraw','withdraw'],['t-refresh','status']];
+const waiting={join:'در حال ثبت‌نام…',withdraw:'در حال لغو ثبت‌نام…'};
 function actionError(e){
  return e?.name==='TimeoutError'||e?.name==='AbortError'?'پاسخ سرور دیر رسید؛ وضعیت دوباره بررسی می‌شود.':e?.message||'ارتباط با سرور برقرار نشد.';
 }
