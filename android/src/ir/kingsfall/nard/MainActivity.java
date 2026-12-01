@@ -25,7 +25,8 @@ public final class MainActivity extends Activity {
     private boolean board;
 
     private static boolean trusted(Uri uri) {
-        return "https".equals(uri.getScheme()) && HOST.equals(uri.getEncodedAuthority());
+        return "https".equals(uri.getScheme()) && (HOST.equalsIgnoreCase(uri.getEncodedAuthority())
+                || (HOST + ":443").equalsIgnoreCase(uri.getEncodedAuthority()));
     }
 
     @Override public void onCreate(Bundle saved) {
@@ -81,8 +82,9 @@ public final class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest request) {
                 String url = web.getUrl();
-                String path = url == null ? "" : Uri.parse(url).getPath();
-                if (!trusted(request.getOrigin()) || (!"/board.html".equals(path) && !"/room.html".equals(path))
+                Uri page = url == null ? Uri.EMPTY : Uri.parse(url);
+                String path = page.getPath();
+                if (!trusted(page) || !trusted(request.getOrigin()) || (!"/board.html".equals(path) && !"/room.html".equals(path))
                         || !Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
                         || pendingMic != null) {
                     request.deny();
@@ -134,7 +136,23 @@ public final class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code == MICROPHONE) {
             if (results.length == 1 && results[0] == PackageManager.PERMISSION_GRANTED) grantMic();
-            else cancelMic();
+            else {
+                boolean stillRequested = pendingMic != null;
+                cancelMic();
+                if (stillRequested && results.length > 0 && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+                    new android.app.AlertDialog.Builder(this)
+                        .setMessage("برای گفت‌وگوی صوتی، در تنظیمات برنامه بخش مجوزها، میکروفون را فعال کن.")
+                        .setNegativeButton("بستن", null)
+                        .setPositiveButton("تنظیمات برنامه", new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                                startActivity(new Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", getPackageName(), null)));
+                            }
+                        })
+                        .show();
+                }
+            }
         }
     }
     @Override protected void onActivityResult(int code, int result, Intent data) {
