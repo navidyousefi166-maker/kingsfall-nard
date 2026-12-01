@@ -18,6 +18,7 @@ if(location.search==='?resume=local'){
   const local=JSON.parse(localStorage.getItem('nard-local'));
   if(local?.cpu===false)s=local;
 }}catch{}
+if(location.search==='?local')s=fresh(false);
 const checkerNames={emerald:['عاجی','مشکی'],sapphire:['مسی','نقره‌ای'],ruby:['رزگلد','سبز یشمی'],obsidian:['طلایی','مشکی'],ocean:['مرجانی','فیروزه‌ای'],violet:['نعناعی','بنفش'],'sky-red':['سفید','قرمز']};
 const name=t=>(checkerNames[document.documentElement.dataset.nardTheme]||checkerNames.emerald)[side(t)], robot=()=>s.cpu&&s.t===-1&&!s.opening;
 const die=()=>{let a=new Uint8Array(1);do{crypto.getRandomValues(a)}while(a[0]>=252);return 1+a[0]%6};
