@@ -1,6 +1,6 @@
 import {accountEmail,tournamentRequest} from './network.js';
 const $=id=>document.getElementById(id);
-let state=null,busy=false,anchor=0,server=0,signature='';
+let state=null,polling=false,pending=false,revision=0,noticeUntil=0,anchor=0,server=0,signature='';
 const fa=n=>Number(n).toLocaleString('fa-IR');
 const playerName=(s,p)=>s.usernames?.[String(p)]||'بازیکن '+fa(p);
 function enter(id){location.replace('board.html?online&match='+encodeURIComponent(id))}
@@ -52,13 +52,48 @@ function render(s){
  $('t-withdraw').hidden=!(s.phase==='open'&&s.registered);
  $('t-ready').hidden=s.match_phase!=='ready'||s.ready||s.eliminated;
  $('t-play').hidden=true;
- $('t-status').textContent=s.phase==='open'?(s.registered?'ثبت‌نام انجام شد.':'ثبت‌نام باز است.'):s.champion_self?'قهرمان شدی!':s.phase==='done'?'تورنمنت پایان یافت.':s.eliminated?'از این دوره حذف شدی.':s.match_phase==='pending'?'در انتظار مشخص شدن حریف بعدی.':s.ready?'در انتظار آمادگی حریف.':'برای مسابقه آماده شو.';
+ if(Date.now()>=noticeUntil)$('t-status').textContent=s.phase==='open'?(s.registered?'ثبت‌نام انجام شد.':'ثبت‌نام باز است.'):s.champion_self?'قهرمان شدی!':s.phase==='done'?'تورنمنت پایان یافت.':s.eliminated?'از این دوره حذف شدی.':s.match_phase==='pending'?'در انتظار مشخص شدن حریف بعدی.':s.ready?'در انتظار آمادگی حریف.':'برای مسابقه آماده شو.';
  $('t-bracket-section').hidden=s.phase==='open'||!s.matches.length;
  $('t-champion').hidden=s.phase!=='done'||s.champion==null;
  $('t-champion').textContent=s.champion==null?'':'🏆 قهرمان: '+playerName(s,s.champion);if(s.champion!=null){const subtitle=document.createElement('small');subtitle.textContent='TOURNAMENT CHAMPION';$('t-champion').append(subtitle)}
  if(!$('t-bracket-section').hidden)bracket(s);clock();
 }
-async function refresh(action='status'){if(busy)return;if(!accountEmail()){$('t-status').textContent='برای ثبت‌نام ابتدا از صفحه خانه وارد حساب شو.';return}busy=true;try{render(await tournamentRequest(action))}catch(e){$('t-status').textContent=e.message}finally{busy=false}}
-for(const [id,action] of [['t-join','join'],['t-withdraw','withdraw'],['t-ready','ready'],['t-refresh','status']])$(id).onclick=()=>refresh(action);
+const controls=[['t-join','join'],['t-withdraw','withdraw'],['t-ready','ready'],['t-refresh','status']];
+const waiting={join:'در حال ثبت‌نام…',withdraw:'در حال لغو ثبت‌نام…',ready:'در حال اعلام آمادگی…'};
+function actionError(e){
+ return e?.name==='TimeoutError'||e?.name==='AbortError'?'پاسخ سرور دیر رسید؛ وضعیت دوباره بررسی می‌شود.':e?.message||'ارتباط با سرور برقرار نشد.';
+}
+async function refresh(action='status'){
+ if(!accountEmail()){$('t-status').textContent='برای ثبت‌نام ابتدا از صفحه خانه وارد حساب شو.';return}
+ if(action==='status'){
+  if(polling||pending)return;
+  polling=true;const version=revision,email=accountEmail();
+  try{
+   const next=await tournamentRequest('status');
+   if(version===revision&&!pending&&email===accountEmail())render(next);
+  }catch(e){if(version===revision&&!pending&&email===accountEmail()&&Date.now()>=noticeUntil)$('t-status').textContent=actionError(e)}
+  finally{polling=false}
+  return;
+ }
+ if(pending)return;
+ pending=true;revision++;noticeUntil=0;
+ const email=accountEmail(),id=controls.find(([,a])=>a===action)?.[0],button=$(id),label=button.textContent;
+ for(const [key] of controls)$(key).disabled=true;
+ button.textContent=waiting[action];$('t-status').textContent=waiting[action];
+ try{
+  const next=await tournamentRequest(action);
+  if(email===accountEmail()){
+   button.textContent=label;
+   render(next);
+  }
+ }catch(e){
+  if(email===accountEmail()){noticeUntil=Date.now()+5000;$('t-status').textContent=actionError(e)}
+ }finally{
+  if(button.textContent===waiting[action])button.textContent=label;
+  for(const [key] of controls)$(key).disabled=false;
+  pending=false;
+ }
+}
+for(const [id,action] of controls)$(id).onclick=()=>refresh(action);
 $('t-play').onclick=()=>{if(state?.game_id)enter(state.game_id)};
 refresh();setInterval(()=>{if(!document.hidden)refresh()},2000);setInterval(clock,250);addEventListener('pageshow',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
