@@ -77,9 +77,9 @@ export async function signOutAccount(){
  if(read(accountKey)?.email===saved.email)localStorage.removeItem(accountKey);
 }
 async function rpcGame(access,action,params){
- const cancel=action==='cancel';
- const result=await fetch(origin+'/rest/v1/rpc/'+(cancel?'nard_cancel_search':'nard_play'),{method:'POST',
-  signal:AbortSignal.timeout(9000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(cancel?{game_id:params.game_id}:{action,...params})});
+ const cancel=action==='cancel',turn=action==='turn';
+ const result=await fetch(origin+'/rest/v1/rpc/'+(cancel?'nard_cancel_search':turn?'nard_play_turn':'nard_play'),{method:'POST',
+  signal:AbortSignal.timeout(9000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(cancel?{game_id:params.game_id}:turn?params:{action,...params})});
  if(!result.ok){const error=Error('درخواست ثبت نشد. وضعیت بازی دوباره بررسی می‌شود.');error.status=result.status;throw error}
  return result.json();
 }
