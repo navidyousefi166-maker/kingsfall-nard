@@ -1,3 +1,4 @@
+import {checkerPlacement,checkerCapture} from './checker-audio.js';
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
@@ -176,7 +177,12 @@ async function flyCaptured(b,t,m){
   }finally{ghost.remove();chip.style.visibility=''}
 }
 async function animateSequence(board,t,sequence){
-  if(!sequence.length||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return;
+  if(!sequence.length||document.hidden)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    let b=board;
+    for(const m of sequence){playCheckerSound(m.to!==25&&b.p[m.to]===-t);b=apply(b,t,m)}
+    return;
+  }
   animating=true;clearTimeout(timer);
   $('roll').disabled=true;$('off').disabled=true;$('settings').disabled=true;
   let b=board;
@@ -184,6 +190,7 @@ async function animateSequence(board,t,sequence){
     renderBoard(b,[],false);
     for(const m of sequence){
       if(!document.hidden)await Promise.all([flyChecker(b,t,m),flyCaptured(b,t,m)]);
+      playCheckerSound(m.to!==25&&b.p[m.to]===-t);
       b=apply(b,t,m);
       renderBoard(b,[],false);
     }
@@ -224,6 +231,7 @@ function unlockDiceAudio(){
   if(!diceAudio||diceAudio.state==='closed'){diceAudio=new Audio();diceBuffer=null;diceLoading=null}
   const ctx=diceAudio;
   if(ctx.state!=='running')void ctx.resume().catch(()=>{});
+  prepareCheckerAudio(ctx);
   if(!diceBuffer&&!diceLoading){
    diceLoading=import('./dice-audio.js').then(({diceWav})=>Uint8Array.from(atob(diceWav.slice(diceWav.indexOf(',')+1)),c=>c.charCodeAt(0)).buffer).then(b=>ctx.decodeAudioData(b)).then(b=>{if(ctx===diceAudio)diceBuffer=b;return b}).catch(()=>null).finally(()=>{if(ctx===diceAudio)diceLoading=null});
   }
@@ -250,6 +258,33 @@ function playDiceSound(){
  }
  if(diceBuffer)play(diceBuffer);else if(diceLoading)void diceLoading.then(play);
 }
+// Recorded checker effects, decoded locally through the same unlocked audio context.
+let checkerContext=null,checkerClips=null;
+function prepareCheckerAudio(ctx){
+  if(checkerContext!==ctx){checkerContext=ctx;checkerClips=null}
+  if(!checkerClips){
+    const decode=encoded=>ctx.decodeAudioData(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer).catch(()=>null);
+    checkerClips=[decode(checkerPlacement),decode(checkerCapture)];
+  }
+  return checkerClips;
+}
+function playCheckerSound(captured){
+  const ctx=diceAudio;
+  if(!ctx||document.hidden)return;
+  const start=performance.now();
+  try{
+    void prepareCheckerAudio(ctx)[captured?1:0].then(buffer=>{
+      if(!buffer||ctx!==diceAudio||ctx.state!=='running'||document.hidden||performance.now()-start>500)return;
+      const source=ctx.createBufferSource(),gain=ctx.createGain();
+      source.buffer=buffer;
+      gain.gain.value=captured ? .65 : 1.45;
+      source.connect(gain);gain.connect(ctx.destination);
+      source.onended=()=>{source.disconnect();gain.disconnect()};
+      source.start();
+    }).catch(()=>{});
+  }catch{}
+}
+
 async function animateDice(rolled){
   if(rolled.length<2||document.hidden)return;
   playDiceSound();
