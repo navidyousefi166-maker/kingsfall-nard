@@ -60,8 +60,8 @@ function choose(i,options){
   if(animating||sending)return;
   const move=options.find(m=>m.from===selected&&m.to===i);
   if(move){play(move);return}
-  // Clicking a still-playable source again keeps it selected instead of deselecting it.
-  selected=options.some(m=>m.from===i)?i:null;render();
+  // Tapping the selected source again cancels selection, including the center bar.
+  selected=selected===i?null:options.some(m=>m.from===i)?i:null;render();
 }
 // Rotate the visual board for the black seat; game point IDs stay unchanged.
 const viewIndex=i=>online&&remote?.seat===-1?(i+12)%24:i;
