@@ -1,7 +1,7 @@
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
-import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal,listenMatchRevisions} from './network.js?v=20261202-turn';
+import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal,listenMatchRevisions} from './network.js?v=20261202-pipeline';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
@@ -668,7 +668,7 @@ function render(){
     $('black').textContent=name(-1)+' · '+(remote?.seat===-1?'شما':'حریف');
     $('white').textContent=name(1)+' · '+(remote?.seat===1?'شما':'حریف');
     $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):'نوبت '+name(s.t);
-    $('msg').textContent=notice || (remote?.tournament_waiting?'منتظر ورود حریف به مسابقه تورنمنت…':waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
+    $('msg').textContent=notice || (remote?.tournament_waiting?'منتظر ورود حریف به مسابقه تورنمنت…':waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t||pendingMove&&!s.playing?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
     $('roll').disabled=sending;
     showMatchResult();
@@ -700,6 +700,11 @@ async function accept(state,previousSource=null,exactMove=null,skipAnimation=fal
 let matchBroadcast=null,broadcastReady=false,suspended=false;
 let wantedVersion=-1,forceSync=false,syncFailed=false,syncAt=Infinity;
 let broadcastSnapshot=null;
+const broadcastBuffer=new Map();
+function refreshBroadcastSnapshot(){
+  for(const version of broadcastBuffer.keys())if(version<=(remote?.version??-1))broadcastBuffer.delete(version);
+  broadcastSnapshot=[...broadcastBuffer.values()].sort((a,b)=>a.version-b.version)[0]||null;
+}
 function validSnapshot(state,version){
   return state&&state.id===matchId&&state.version===version&&Number.isSafeInteger(version)&&
     ['waiting','roll','move','done','left'].includes(state.phase)&&[1,-1].includes(state.t)&&
@@ -708,8 +713,8 @@ function validSnapshot(state,version){
     Number.isFinite(Date.parse(state.server_now));
 }
 async function drainBroadcast(){
-  if(suspended||finished()||sending||animating||pollInFlight||!remote||!broadcastSnapshot)return;
-  const snapshot=broadcastSnapshot;broadcastSnapshot=null;
+  if(suspended||finished()||sending||animating||pollInFlight||pendingMove||!remote||!broadcastSnapshot)return;
+  const snapshot=broadcastSnapshot;broadcastBuffer.delete(snapshot.version);refreshBroadcastSnapshot();
   if(snapshot.version<=remote.version){continueSync();return}
   // The server sends a complete, committed snapshot. Seat is local to this recipient.
   // Never apply it while a local action or another animation is in progress.
@@ -717,7 +722,6 @@ async function drainBroadcast(){
   const gap=snapshot.version>remote.version+1;
   try{
     notice='';syncFailed=false;
-    if(pendingMove)rememberMove(null);
     await accept({...snapshot,seat:remote.seat},null,null,gap);
     if(finished()){stopMatchBroadcast();return}
   }catch{forceSync=true}
@@ -737,9 +741,9 @@ function requestSync(){
   if(!sending&&!animating&&!pollInFlight)scheduleSync(0);
 }
 function continueSync(){
-  if(suspended||finished()||sending||animating||pollInFlight)return;
+  if(suspended||finished()||sending||animating||pollInFlight||pendingMove)return;
+  refreshBroadcastSnapshot();
   if(broadcastSnapshot&&remote&&broadcastSnapshot.version>remote.version){void drainBroadcast();return}
-  if(broadcastSnapshot&&remote&&broadcastSnapshot.version<=remote.version)broadcastSnapshot=null;
   if(forceSync){scheduleSync(0);return}
   if(syncFailed){scheduleSync(2200);return}
   if(wantedVersion>(remote?.version??-1)){scheduleSync(180);return}
@@ -754,7 +758,7 @@ function startMatchBroadcast(){
     wantedVersion=Math.max(wantedVersion,version);
     if(version<=(remote?.version??-1))return;
     if(validSnapshot(snapshot,version)){
-      if(!broadcastSnapshot||version>broadcastSnapshot.version)broadcastSnapshot=snapshot;
+      broadcastBuffer.set(version,snapshot);refreshBroadcastSnapshot();
       continueSync();
     }else if(!sending&&!animating&&!pollInFlight)scheduleSync(0);
   },ready=>{
@@ -767,12 +771,12 @@ function startMatchBroadcast(){
 }
 function stopMatchBroadcast(){
   clearTimeout(pollTimer);pollTimer=null;syncAt=Infinity;
-  matchBroadcast?.close();matchBroadcast=null;broadcastReady=false;broadcastSnapshot=null;
+  matchBroadcast?.close();matchBroadcast=null;broadcastReady=false;broadcastSnapshot=null;broadcastBuffer.clear();
 }
 async function sync(){
   clearTimeout(pollTimer);pollTimer=null;syncAt=Infinity;
   if(suspended||finished())return;
-  if(sending||pollInFlight||animating){forceSync=true;return}
+  if(sending||pollInFlight||animating||pendingMove){forceSync=true;return}
   if(broadcastSnapshot&&remote&&broadcastSnapshot.version>remote.version&&!forceSync){void drainBroadcast();return}
   forceSync=false;pollInFlight=true;
   try{
@@ -784,23 +788,23 @@ async function sync(){
     if(!remote&&!sending){
       let saved;
       try{saved=JSON.parse(sessionStorage.getItem(pendingKey))}catch{}
-      if(saved?.moves){
-        const next=replayTurn(state,saved);
+      if(saved?.entries?.length&&saved.game===state.id&&saved.seat===state.seat){
+        const matched=saved.entries.findIndex(entry=>samePosition(state,entry.expected));
+        const entries=matched>=0?saved.entries.slice(matched+1):saved.entries;
+        const rest={...saved,entries};
+        const next=projectedQueue(state,rest);
         if(next){
-          rememberMove(saved);await accept(state,null,null,true);
-          sending=next.complete;previewTurn(saved);startMatchBroadcast();
-          if(next.complete)void transmitPending(true);
+          rememberMove(rest);await accept(state,null,null,true);
+          renderProjection(next,null);startMatchBroadcast();
+          if(pendingMove)void transmitPending(true);
           return;
         }
         rememberMove(null);
       }
     }
     if(state.phase==='waiting'){stopMatchBroadcast();location.replace('./?search');return}
-    if(!sending&&!animating){
-      if(pendingMove&&remote&&state.id===remote.id&&state.version===remote.version){
-        anchorClock(state);tickClock();notice='';render();
-      }else if(notice||!remote||remote.id!==state.id||remote.version!==state.version){
-        if(pendingMove)rememberMove(null);
+    if(!sending&&!animating&&!pendingMove){
+      if(notice||!remote||remote.id!==state.id||remote.version!==state.version){
         notice='';await accept(state);
       }else{anchorClock(state);tickClock();refreshMatchAvatars(state);updateVoice()}
       if(finished()){stopMatchBroadcast();return}
@@ -811,88 +815,142 @@ async function sync(){
     if(!sending&&!animating){notice='اتصال برقرار نشد. در حال تلاش دوباره…';$('msg').textContent=notice}
   }finally{pollInFlight=false;continueSync()}
 }
-const pendingKey='nard-pending-turn:'+matchId;
+const pendingKey='nard-pending-moves-v2:'+matchId;
 let pendingMove=null,retrying=false,retryTimer=null,retryDelay=800;
 
 function rememberMove(value){
-  pendingMove=value;
+  pendingMove=value&&value.entries.length?value:null;
   try{
-    if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));
+    if(pendingMove)sessionStorage.setItem(pendingKey,JSON.stringify(pendingMove));
     else sessionStorage.removeItem(pendingKey);
   }catch{}
 }
-function replayTurn(state,p){
-  if(!state||!p||state.id!==p.game||state.version!==p.version||state.phase!=='move'||
-     state.tournament_waiting||state.seat!==p.seat||state.t!==p.seat||!Array.isArray(p.moves)||p.moves.length>4)return null;
-  let b=state.b,ds=state.ds;
-  for(const m of p.moves){
-    if(!legal(b,state.t,ds).some(x=>x.from===m.from&&x.to===m.to&&x.d===m.d))return null;
-    b=apply(b,state.t,m);ds=remaining(ds,m.d);
+function projectMove(state,move){
+  if(!state||state.phase!=='move'||state.tournament_waiting||state.t!==state.seat||
+    !legal(state.b,state.t,state.ds).some(x=>x.from===move.from&&x.to===move.to&&x.d===move.d))return null;
+  const b=apply(state.b,state.t,move),ds=remaining(state.ds,move.d);
+  const won=b.off[side(state.t)]===15,complete=won||!legal(b,state.t,ds).length;
+  return {...state,b,ds:complete&&!won?[]:ds,version:state.version+1,
+    phase:won?'done':complete?'roll':'move',t:complete&&!won?-state.t:state.t,winner:won?state.t:state.winner};
+}
+function samePosition(a,b){
+  return !!a&&!!b&&a.id===b.id&&a.version===b.version&&a.phase===b.phase&&a.t===b.t&&
+    (a.winner??null)===(b.winner??null)&&boardKey(a.b)===boardKey(b.b)&&a.ds.join(',')===b.ds.join(',');
+}
+function projectedQueue(state,p){
+  if(!p||p.game!==state.id||p.seat!==state.seat||!Array.isArray(p.entries)||p.entries.length>4)return null;
+  let next=state;
+  for(const entry of p.entries){
+    if(entry.revision!==next.version)return null;
+    const projected=projectMove(next,entry.move);
+    if(!samePosition(projected,entry.expected))return null;
+    next=projected;
   }
-  const complete=b.off[side(state.t)]===15||!legal(b,state.t,ds).length;
-  return {b,ds,complete};
+  return next;
 }
-function previewTurn(p){
-  const next=replayTurn(remote,p);
-  if(!next)return false;
-  s={...remote,cpu:false,opening:false,b:next.b,ds:next.ds,playing:!next.complete,note:''};
-  selected=null;notice='';
-  const last=p.moves[p.moves.length-1];
-  if(!next.complete&&last&&legal(s.b,s.t,s.ds).some(m=>m.from===last.from))selected=last.from;
-  render();return next;
+function renderProjection(state,previousSource=selected){
+  // The committed remote state remains separate from the predicted local board.
+  s={...state,cpu:false,opening:false,playing:state.phase==='move'&&!state.tournament_waiting,note:''};
+  selected=s.playing&&s.seat===s.t&&previousSource!==null&&legal(s.b,s.t,s.ds).some(m=>m.from===previousSource)?previousSource:null;
+  render();
 }
-async function finishPending(state){
-  const p=pendingMove,expected=replayTurn(remote,p);
-  const confirmed=!!expected&&state.version===p.version+1&&boardKey(state.b)===boardKey(expected.b);
-  rememberMove(null);clearTimeout(retryTimer);sending=false;
-  notice=confirmed?'':'وضعیت بازی تغییر کرد؛ تخته با سرور هماهنگ شد.';
-  await accept(state,null,null,true);
-  if(finished())stopMatchBroadcast();else continueSync();
+function reconcileQueue(state,rejected=false){
+  if(!state||state.id!==matchId||remote&&state.version<remote.version)return false;
+  const p=pendingMove,oldRemote=remote,oldSelected=selected;
+  let accepted=false,remainingEntries=p?.entries||[];
+  if(p){
+    const matched=p.entries.findIndex(entry=>samePosition(state,entry.expected));
+    if(matched>=0){accepted=true;remainingEntries=p.entries.slice(matched+1)}
+    else if(!rejected&&oldRemote&&samePosition(state,oldRemote)){
+      anchorClock(state);return false;
+    }else remainingEntries=[];
+  }
+  let rest=remainingEntries.length?{...p,entries:remainingEntries}:null;
+  let prediction=rest?projectedQueue(state,rest):state;
+  if(!prediction){rest=null;prediction=state}
+  rememberMove(rest);
+  remote=state;anchorClock(state);refreshMatchAvatars(state);
+  notice=p&&!accepted?'وضعیت بازی تغییر کرد؛ تخته با سرور هماهنگ شد.':'';
+  // A routine acknowledgement must not rebuild the board and cancel a player's second tap.
+  const playing=prediction.phase==='move'&&!prediction.tournament_waiting;
+  const unchanged=boardKey(s.b)===boardKey(prediction.b)&&s.ds.join(',')===prediction.ds.join(',')&&
+    s.t===prediction.t&&s.playing===playing&&oldRemote?.phase===state.phase&&oldRemote?.t===state.t;
+  if(accepted&&unchanged){
+    s={...prediction,cpu:false,opening:false,playing,note:''};tickClock();
+  }else renderProjection(prediction,oldSelected);
+  if(finished())stopMatchBroadcast();
+  return accepted;
 }
-async function transmitPending(checkFirst){
-  if(!pendingMove||retrying||!sending)return;
-  retrying=true;
-  const p=pendingMove;
+async function waitForAnimation(){
+  while(animating)await new Promise(resolve=>setTimeout(resolve,16));
+}
+async function transmitPending(checkFirst=false){
+  if(!pendingMove||retrying||suspended)return;
+  retrying=true;clearTimeout(retryTimer);retryTimer=null;
   try{
     if(checkFirst){
-      const current=await requestGame('status',{game_id:p.game});
-      if(!replayTurn(current,p)){await finishPending(current);return}
+      const state=await requestGame('status',{game_id:matchId});
+      await waitForAnimation();
+      reconcileQueue(state);
     }
-    const state=await requestGame('turn',{game_id:p.game,revision:p.version,moves:p.moves});
-    if(state.id!==p.game||state.version<=p.version)throw Error('Unconfirmed turn');
-    await finishPending(state);
+    while(pendingMove&&!suspended){
+      const head=pendingMove.entries[0];
+      // Requests are serialized in revision order, but local input is never locked by this loop.
+      const state=await requestGame('move',{game_id:matchId,revision:head.revision,
+        source_point:head.move.from,target_point:head.move.to,die:head.move.d});
+      await waitForAnimation();
+      if(state.id!==matchId||state.version<=head.revision)throw Error('Unconfirmed move');
+      reconcileQueue(state);
+      retryDelay=800;
+    }
   }catch(error){
-    if(!pendingMove)return;
-    if(error.status>=400&&error.status<500&&![401,408,409,425,429].includes(error.status)){
-      try{const state=await requestGame('status',{game_id:p.game});await finishPending(state);return}catch{}
+    if(pendingMove){
+      if(error.status>=400&&error.status<500&&![401,408,409,425,429].includes(error.status)){
+        try{
+          const state=await requestGame('status',{game_id:matchId});await waitForAnimation();
+          reconcileQueue(state,true);
+        }catch{}
+      }
+      if(pendingMove){
+        notice='حرکت در انتظار اتصال به سرور…';$('msg').textContent=notice;
+        retryTimer=setTimeout(()=>{retryTimer=null;void transmitPending(true)},retryDelay);
+        retryDelay=Math.min(retryDelay*2,6000);
+      }
     }
-    notice='حرکت در انتظار اتصال به سرور…';render();
-    clearTimeout(retryTimer);retryTimer=setTimeout(()=>void transmitPending(true),retryDelay);
-    retryDelay=Math.min(retryDelay*2,6000);
-  }finally{retrying=false}
+  }finally{
+    retrying=false;
+    if(pendingMove&&!retryTimer&&!suspended)void transmitPending();
+    else if(!pendingMove)continueSync();
+  }
 }
-addEventListener('online',()=>{if(pendingMove&&sending&&!retrying){clearTimeout(retryTimer);void transmitPending(true)}});
+function resumePending(){
+  if(pendingMove&&!retrying&&!suspended){clearTimeout(retryTimer);retryTimer=null;void transmitPending(true)}
+}
+addEventListener('online',resumePending);
 async function sendMoveOptimistically(extra){
-  if(!remote||sending||animating||remote.phase!=='move'||remote.seat!==remote.t)return;
+  if(!remote||sending||animating||!s.playing||s.seat!==s.t)return;
   const move={from:extra.source_point,to:extra.target_point,d:extra.die};
-  const base=pendingMove||{game:remote.id,version:remote.version,seat:remote.seat,moves:[]};
-  const p={...base,moves:[...base.moves,move]};
-  const next=replayTurn(remote,p);
+  const base=pendingMove?projectedQueue(remote,pendingMove):remote;
+  const next=projectMove(base,move);
   if(!next)return;
-  rememberMove(p);
-  await animateSequence(s.b,s.t,[move]);
-  if(next.complete){sending=true;retryDelay=800}
-  previewTurn(p);
-  if(next.complete)void transmitPending(false);
-  else continueSync();
+  const p=pendingMove||{game:remote.id,seat:remote.seat,entries:[]};
+  const first=!pendingMove;
+  rememberMove({...p,entries:[...p.entries,{revision:base.version,move,expected:next}]});
+  if(first)retryDelay=800;
+  // Start network processing now, not at the end of the turn or of the animation.
+  const animation=animateSequence(s.b,s.t,[move]);
+  if(!retryTimer)void transmitPending();
+  await animation;
+  // Network acknowledgements wait for this animation to finish, never the reverse.
+  const prediction=pendingMove?projectedQueue(remote,pendingMove):remote;
+  if(prediction){notice='';renderProjection(prediction,move.from)}
 }
 async function sendAction(action,extra={}){
   if(action==='move')return sendMoveOptimistically(extra);
-  if(!remote||remote.tournament_waiting&&action!=='leave'||sending||animating||pollInFlight&&action==='move'&&remote.phase!=='move')return;
+  if(!remote||pendingMove||remote.tournament_waiting&&action!=='leave'||sending||animating)return;
   sending=true;render();
   try{
     const state=await requestGame(action,{game_id:remote.id,revision:remote.version,...extra});
-    if(pendingMove)rememberMove(null);
     notice='';await accept(state);
   }catch{notice='درخواست ثبت نشد. اتصال و نوبت را بررسی کن.';forceSync=true}
   finally{sending=false;render();if(finished())stopMatchBroadcast();else continueSync()}
@@ -900,7 +958,7 @@ async function sendAction(action,extra={}){
 if(online){
   s=fresh(false);
   $('settings').onclick=async()=>{
-    if(animating||sending)return;
+    if(animating||sending||pendingMove)return;
     if(remote&&['done','left'].includes(remote.phase)){location.assign(remote.lobby_id?'room.html?return=1':remote.tournament_id?'tournament.html':'./?search');return}
     if(remote && remote.phase!=='waiting' && !confirm('از مسابقه خارج شوی؟ برد به حریف می‌رسد.'))return;
     if(remote){await sendAction('leave');if(remote.winner||remote.phase!=='left')return}
@@ -921,7 +979,7 @@ if(online){
     addEventListener('pageshow',()=>{
       if(!suspended)return;
       suspended=false;
-      if(!finished()){matchBroadcast?.resume();requestSync()}
+      if(!finished()){matchBroadcast?.resume();resumePending();requestSync()}
     });
   }else location.replace('./?search');
 }
