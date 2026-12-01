@@ -440,7 +440,32 @@ $('result-next').onclick=()=>{
 };
 // Chat traffic uses a separate RPC; it never acquires the gameplay request lock.
 const chatToggle=$('match-chat-toggle'),chatPanel=$('match-chat'),chatList=$('match-chat-messages'),chatInput=$('match-chat-input'),chatSend=$('match-chat-send'),chatStatus=$('match-chat-status');
-let chatGame=null,chatCursor=0,chatUnread=0,chatTimer=null,chatBusy=false,chatClosed=false;
+let chatGame=null,chatCursor=0,chatUnread=0,chatTimer=null,chatBusy=false,chatClosed=false,chatMuted=false;
+const chatMute=document.createElement('button');
+chatMute.type='button';chatMute.id='match-chat-mute';chatMute.setAttribute('aria-label','قطع نمایش پیام‌های حریف');
+const chatClose=$('match-chat-close'),chatActions=document.createElement('div');
+chatActions.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center';
+chatClose.before(chatActions);chatActions.append(chatMute,chatClose);
+function chatMuteUI(){
+ chatMute.textContent=chatMuted?'نمایش پیام‌های حریف':'قطع پیام‌های حریف';
+ chatMute.setAttribute('aria-pressed',String(chatMuted));
+ const heading=chatPanel.querySelector('.chat-heading small');
+ heading.textContent=chatMuted?'پیام‌های حریف نمایش داده نمی‌شوند.':'فقط دو بازیکن همین مسابقه';
+}
+function chatEmpty(){
+ if(chatList.querySelector('.chat-bubble'))return;
+ let empty=chatList.querySelector('.chat-empty');
+ if(!empty){empty=document.createElement('p');empty.className='chat-empty';chatList.append(empty)}
+ empty.textContent=chatMuted?'نمایش پیام‌های حریف قطع است.':'هنوز پیامی نمایش داده نشده است.';
+}
+function setChatMuted(muted){
+ chatMuted=muted;
+ if(chatGame){try{sessionStorage.setItem('nard-match-muted:'+chatGame,muted?'1':'0')}catch{}}
+ if(muted){chatList.querySelectorAll('.chat-bubble:not(.mine)').forEach(b=>b.remove());chatUnread=0;chatBadge()}
+ chatMuteUI();chatEmpty();
+}
+chatMute.onclick=()=>setChatMuted(!chatMuted);
+chatMuteUI();
 function chatBadge(){
  const badge=chatToggle.querySelector('.chat-unread');badge.hidden=chatUnread===0;badge.textContent=fa(Math.min(chatUnread,99))+(chatUnread>99?'+':'');
 }
@@ -452,6 +477,7 @@ function appendChat(messages){
  for(const m of messages||[]){
   const id=Number(m.id);if(!Number.isSafeInteger(id)||id<=chatCursor)continue;
   chatCursor=id;
+  if(chatMuted&&!m.mine)continue;
   chatList.querySelector('.chat-empty')?.remove();
   const bubble=document.createElement('div');bubble.className='chat-bubble'+(m.mine?' mine':'');
   const body=document.createElement('div');body.textContent=m.text;body.dir='auto';bubble.append(body);
@@ -482,7 +508,9 @@ function updateChat(){
  }
  if(chatGame===remote.id)return;
  clearInterval(chatTimer);chatGame=remote.id;chatClosed=false;chatCursor=0;chatUnread=0;
- chatList.replaceChildren();const empty=document.createElement('p');empty.className='chat-empty';empty.textContent='هنوز پیامی ارسال نشده است.';chatList.append(empty);
+ chatList.replaceChildren();
+ chatMuted=false;try{chatMuted=sessionStorage.getItem('nard-match-muted:'+chatGame)==='1'}catch{}
+ chatMuteUI();chatEmpty();
  chatInput.disabled=false;chatSend.disabled=false;chatStatus.textContent='';chatToggle.hidden=false;chatBadge();
  chatTimer=setInterval(()=>{if(!document.hidden)void chatPoll()},1800);void chatPoll();
 }
