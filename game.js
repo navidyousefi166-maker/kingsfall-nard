@@ -199,11 +199,11 @@ function dicePresentation(rolled,ds,playing){
   const faces=values.map((d,i)=>{
     const active=isDouble?count>(i===0?2:0):unused.includes(d);
     if(!isDouble&&active)unused=remaining(unused,d);
-    return {d,spent:playing&&!active};
+    return {d,spent:!active};
   });
   return {faces,count,isDouble};
 }
-function drawDice(rolled,ds=[],playing=false){
+function drawDice(rolled,ds,playing=false){
   const dice=$('dice'),countEl=$('dice-count');
   const view=dicePresentation(rolled,ds,playing);
   dice.replaceChildren();
@@ -269,7 +269,7 @@ async function animateDice(rolled){
   try{await new Promise(resolve=>setTimeout(resolve,660))}
   finally{
     dice.classList.remove('rolling');dice.removeAttribute('aria-busy');
-    drawDice(rolled);
+    drawDice(rolled,rolled);
     animating=false;$('roll').disabled=false;$('settings').disabled=false;
   }
 }
@@ -654,7 +654,7 @@ function render(){
   $('turn').textContent=s.winner?'برد '+name(s.winner):s.opening?'تاس شروع':('نوبت '+name(s.t));
   $('msg').textContent=s.winner?'هر ۱۵ مهره خارج شد.':s.opening?(s.note||'برای هر بازیکن یک تاس می‌ریزی. تاس بزرگ‌تر شروع می‌کند.'):robot()?'کامپیوتر در حال بازی است.':s.playing?(selected===24?'مهرهٔ زده‌شده را وارد کن.':selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):(s.note||'برای شروع نوبت تاس بریز.');
   $('roll').hidden=s.playing||!!s.winner||robot();$('roll').textContent=s.opening?'تاس شروع':'تاس بریز';
-  drawDice(s.rolled,s.ds,s.playing);
+  drawDice(s.rolled,s.opening?s.rolled:s.ds,s.playing);
   const ix=side(s.t);$('bar').textContent='زده‌شده · '+fa(s.b.bar[ix]);$('bar').disabled=true;
   const out=playable&&options.some(m=>m.from===selected&&m.to===25);$('off').disabled=!out;$('off').className=out?'available':'';$('off').textContent='خروج مهره · '+fa(s.b.off[ix])+' / ۱۵';$('off').onclick=()=>choose(25,options);
   if(online){
