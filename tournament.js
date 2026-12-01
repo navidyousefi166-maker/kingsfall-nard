@@ -2,6 +2,19 @@ import {accountEmail,tournamentRequest} from './network.js';
 const $=id=>document.getElementById(id);
 let state=null,polling=false,pending=false,revision=0,noticeUntil=0,anchor=0,server=0,signature='';
 const fa=n=>Number(n).toLocaleString('fa-IR');
+const POLL_BASE=2000,POLL_MAX=30000;
+let pollDelay=POLL_BASE,pollDue=0,pollTimer=null;
+function schedulePoll(delay=pollDelay){
+ clearTimeout(pollTimer);pollTimer=null;pollDue=performance.now()+delay;
+ if(!document.hidden)pollTimer=setTimeout(()=>void refresh(),delay);
+}
+function wakePoll(){
+ clearTimeout(pollTimer);pollTimer=null;
+ if(document.hidden||polling||pending)return;
+ const remaining=Math.max(0,pollDue-performance.now());
+ if(pollDelay>POLL_BASE&&remaining>0)schedulePoll(remaining);
+ else void refresh();
+}
 const playerName=(s,p)=>s.usernames?.[String(p)]||'بازیکن '+fa(p);
 function enter(id){location.replace('board.html?online&match='+encodeURIComponent(id))}
 function clock(){if(!state)return;const value=state.phase==='open'?state.starts_at:state.match_phase==='ready'?state.deadline:state.next_start;const left=Math.max(0,Math.ceil((Date.parse(value)-server-(performance.now()-anchor))/1000));$('t-clock').textContent=value&&Number.isFinite(left)?[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':'):'--:--:--'}
@@ -63,15 +76,20 @@ function actionError(e){
  return e?.name==='TimeoutError'||e?.name==='AbortError'?'پاسخ سرور دیر رسید؛ وضعیت دوباره بررسی می‌شود.':e?.message||'ارتباط با سرور برقرار نشد.';
 }
 async function refresh(action='status'){
- if(!accountEmail()){$('t-status').textContent='برای ثبت‌نام ابتدا از صفحه خانه وارد حساب شو.';return}
+ if(!accountEmail()){$('t-status').textContent='برای ثبت‌نام ابتدا از صفحه خانه وارد حساب شو.';if(action==='status'){pollDelay=POLL_BASE;schedulePoll()}return}
  if(action==='status'){
-  if(polling||pending)return;
+  if(polling||pending){schedulePoll();return}
+  if(document.hidden){clearTimeout(pollTimer);pollTimer=null;return}
+  clearTimeout(pollTimer);pollTimer=null;
   polling=true;const version=revision,email=accountEmail();
   try{
    const next=await tournamentRequest('status');
-   if(version===revision&&!pending&&email===accountEmail())render(next);
-  }catch(e){if(version===revision&&!pending&&email===accountEmail()&&Date.now()>=noticeUntil)$('t-status').textContent=actionError(e)}
-  finally{polling=false}
+   if(version===revision&&!pending&&email===accountEmail()){pollDelay=POLL_BASE;render(next)}
+  }catch(e){if(version===revision&&!pending&&email===accountEmail()){
+   pollDelay=Math.min(POLL_MAX,pollDelay*2);
+   if(Date.now()>=noticeUntil)$('t-status').textContent=actionError(e)
+  }}
+  finally{polling=false;schedulePoll()}
   return;
  }
  if(pending)return;
@@ -83,6 +101,7 @@ async function refresh(action='status'){
   const next=await tournamentRequest(action);
   if(email===accountEmail()){
    button.textContent=label;
+   pollDelay=POLL_BASE;
    render(next);
   }
  }catch(e){
@@ -91,8 +110,9 @@ async function refresh(action='status'){
   if(button.textContent===waiting[action])button.textContent=label;
   for(const [key] of controls)$(key).disabled=false;
   pending=false;
+  schedulePoll();
  }
 }
 for(const [id,action] of controls)$(id).onclick=()=>refresh(action);
 $('t-play').onclick=()=>{if(state?.game_id)enter(state.game_id)};
-refresh();setInterval(()=>{if(!document.hidden)refresh()},2000);setInterval(clock,250);addEventListener('pageshow',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+wakePoll();setInterval(clock,250);addEventListener('pageshow',wakePoll);document.addEventListener('visibilitychange',wakePoll);addEventListener('online',()=>{pollDue=0;wakePoll()});
