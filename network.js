@@ -193,7 +193,7 @@ export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nar
 
 export function listenMatchRevisions(gameId,onRevision,onConnection){
   // Supabase Realtime protocol v1: only subscribe to private revision notifications.
-  // Never send board state or a move over this socket.
+  // Receive server-committed snapshots; never send board state or moves from the client.
   const topic='realtime:nard:game:'+gameId;
   let ws=null,stopped=false,paused=false,opening=false,joined=false,generation=0;
   let ref=0,joinRef=null,heartbeatRef=null,access=null,account=null;
@@ -272,7 +272,7 @@ export function listenMatchRevisions(gameId,onRevision,onConnection){
         }
         if(joined&&msg.event==='broadcast'&&msg.payload?.event==='revision'){
           const version=msg.payload.payload?.version;
-          onRevision(Number.isSafeInteger(version)?version:null);
+          onRevision(Number.isSafeInteger(version)?version:null,msg.payload.payload?.state??null);
         }
       };
       socket.onerror=socket.onclose=()=>{if(ws===socket)disconnect()};
