@@ -127,7 +127,7 @@ $('room-home').onclick=e=>{if(state?.phase==='lobby'){e.preventDefault();$('room
 $('chat-form').onsubmit=async e=>{e.preventDefault();const input=$('chat-input'),value=input.value.trim();if(!value)return;if(await request('chat',{message:value})&&input.value.trim()===value)input.value=''};
 async function copy(value){try{await navigator.clipboard.writeText(value);status('کپی شد.')}catch{status('کد نمایش‌داده‌شده را دستی کپی کن.')}}
 $('room-copy').onclick=()=>state?.invite&&copy(state.invite);
-$('room-share').onclick=()=>{if(!state?.invite)return;const url=new URL('room.html',location.href);url.searchParams.set('invite',state.invite);copy(url.href)};
+$('room-share').onclick=()=>{if(!state?.invite)return;const base=location.origin==='https://appassets.androidplatform.net'?'https://navidyousefi166-maker.github.io/kingsfall-nard/':location.href;const url=new URL('room.html',base);url.searchParams.set('invite',state.invite);copy(url.href)};
 const invite=new URLSearchParams(location.search).get('invite');if(invite)$('invite-input').value=invite;
 request();refreshRoomPrice();refreshDirectory();setInterval(refreshDirectory,60000);setInterval(()=>request(),1800);setInterval(tick,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()});
