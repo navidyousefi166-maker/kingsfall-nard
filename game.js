@@ -659,8 +659,6 @@ function render(){
     $('msg').textContent=notice || (remote?.tournament_waiting?'منتظر ورود حریف به مسابقه تورنمنت…':waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
     $('roll').disabled=sending;
-    $('move-status').hidden=!pendingMove;
-    $('move-status').textContent=pendingMove?notice:'';
     showMatchResult();
     return;
   }
@@ -812,7 +810,7 @@ function sameTurn(state,p){
 function previewMove(p){
   selected=null;
   s={...s,b:apply(remote.b,remote.t,p.move),ds:remaining(remote.ds,p.move.d)};
-  notice='حرکت روی گوشی انجام شد؛ منتظر تأیید سرور…';
+  notice='';
   render();
 }
 async function finishPending(state){
