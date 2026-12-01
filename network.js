@@ -4,7 +4,7 @@ const guestKey='kingsfall-nard-guest',accountKey='kingsfall-nard-account';
 let renewing;
 function read(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 async function auth(path,body,access){
- const reply=await fetch(origin+'/auth/v1/'+path,{method:'POST',headers:{apikey,'Content-Type':'application/json',...(access?{Authorization:'Bearer '+access}:{})},body:JSON.stringify(body)});
+ const reply=await fetch(origin+'/auth/v1/'+path,{method:'POST',signal:AbortSignal.timeout(10000),headers:{apikey,'Content-Type':'application/json',...(access?{Authorization:'Bearer '+access}:{})},body:JSON.stringify(body)});
  const data=await reply.json().catch(()=>({}));
  if(!reply.ok){const e=new Error('درخواست انجام نشد.');e.code=data.error_code||data.code;e.status=reply.status;throw e}
  return data;
@@ -79,8 +79,8 @@ export async function signOutAccount(){
 async function rpcGame(access,action,params){
  const cancel=action==='cancel';
  const result=await fetch(origin+'/rest/v1/rpc/'+(cancel?'nard_cancel_search':'nard_play'),{method:'POST',
-  headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(cancel?{game_id:params.game_id}:{action,...params})});
- if(!result.ok)throw Error('درخواست ثبت نشد. وضعیت بازی دوباره بررسی می‌شود.');
+  signal:AbortSignal.timeout(9000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(cancel?{game_id:params.game_id}:{action,...params})});
+ if(!result.ok){const error=Error('درخواست ثبت نشد. وضعیت بازی دوباره بررسی می‌شود.');error.status=result.status;throw error}
  return result.json();
 }
 export async function requestGame(action,params={}){
