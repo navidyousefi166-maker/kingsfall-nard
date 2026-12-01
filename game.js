@@ -1,7 +1,7 @@
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
-import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal,listenMatchRevisions} from './network.js?v=20261202-broadcast';
+import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal,listenMatchRevisions} from './network.js?v=20261202-snapshot';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
@@ -689,6 +689,30 @@ async function accept(state,previousSource=null,exactMove=null,skipAnimation=fal
 }
 let matchBroadcast=null,broadcastReady=false,suspended=false;
 let wantedVersion=-1,forceSync=false,syncFailed=false,syncAt=Infinity;
+let broadcastSnapshot=null;
+function validSnapshot(state,version){
+  return state&&state.id===matchId&&state.version===version&&Number.isSafeInteger(version)&&
+    ['waiting','roll','move','done','left'].includes(state.phase)&&[1,-1].includes(state.t)&&
+    Array.isArray(state.ds)&&Array.isArray(state.rolled)&&Array.isArray(state.b?.p)&&state.b.p.length===24&&
+    Array.isArray(state.b.bar)&&state.b.bar.length===2&&Array.isArray(state.b.off)&&state.b.off.length===2&&
+    Number.isFinite(Date.parse(state.server_now));
+}
+async function drainBroadcast(){
+  if(suspended||finished()||sending||animating||pollInFlight||!remote||!broadcastSnapshot)return;
+  const snapshot=broadcastSnapshot;broadcastSnapshot=null;
+  if(snapshot.version<=remote.version){continueSync();return}
+  // The server sends a complete, committed snapshot. Seat is local to this recipient.
+  // Never apply it while a local action or another animation is in progress.
+  pollInFlight=true;
+  const gap=snapshot.version>remote.version+1;
+  try{
+    notice='';syncFailed=false;
+    await accept({...snapshot,seat:remote.seat},null,null,gap);
+    if(finished()){stopMatchBroadcast();return}
+  }catch{forceSync=true}
+  finally{pollInFlight=false;continueSync()}
+}
+
 const finished=()=>!!remote&&['left','done'].includes(remote.phase);
 function scheduleSync(delay=0){
   if(!online||!matchId||suspended||finished())return;
@@ -703,6 +727,8 @@ function requestSync(){
 }
 function continueSync(){
   if(suspended||finished()||sending||animating||pollInFlight)return;
+  if(broadcastSnapshot&&remote&&broadcastSnapshot.version>remote.version){void drainBroadcast();return}
+  if(broadcastSnapshot&&remote&&broadcastSnapshot.version<=remote.version)broadcastSnapshot=null;
   if(forceSync){scheduleSync(0);return}
   if(syncFailed){scheduleSync(2200);return}
   if(wantedVersion>(remote?.version??-1)){scheduleSync(180);return}
@@ -712,10 +738,14 @@ function continueSync(){
 }
 function startMatchBroadcast(){
   if(matchBroadcast||suspended||finished()||!matchId)return;
-  matchBroadcast=listenMatchRevisions(matchId,version=>{
+  matchBroadcast=listenMatchRevisions(matchId,(version,snapshot)=>{
     if(version===null){requestSync();return}
     wantedVersion=Math.max(wantedVersion,version);
-    if(version>(remote?.version??-1)&&!sending&&!animating&&!pollInFlight)scheduleSync(0);
+    if(version<=(remote?.version??-1))return;
+    if(validSnapshot(snapshot,version)){
+      if(!broadcastSnapshot||version>broadcastSnapshot.version)broadcastSnapshot=snapshot;
+      continueSync();
+    }else if(!sending&&!animating&&!pollInFlight)scheduleSync(0);
   },ready=>{
     broadcastReady=ready;
     if(suspended||finished())return;
@@ -726,12 +756,13 @@ function startMatchBroadcast(){
 }
 function stopMatchBroadcast(){
   clearTimeout(pollTimer);pollTimer=null;syncAt=Infinity;
-  matchBroadcast?.close();matchBroadcast=null;broadcastReady=false;
+  matchBroadcast?.close();matchBroadcast=null;broadcastReady=false;broadcastSnapshot=null;
 }
 async function sync(){
   clearTimeout(pollTimer);pollTimer=null;syncAt=Infinity;
   if(suspended||finished())return;
   if(sending||pollInFlight||animating){forceSync=true;return}
+  if(broadcastSnapshot&&remote&&broadcastSnapshot.version>remote.version&&!forceSync){void drainBroadcast();return}
   forceSync=false;pollInFlight=true;
   try{
     // Arrival is required once and while a tournament is waiting for its players.
