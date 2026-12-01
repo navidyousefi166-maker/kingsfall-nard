@@ -1,7 +1,7 @@
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
-import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal} from './network.js';
+import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal,listenMatchRevisions} from './network.js?v=20261202-broadcast';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
@@ -687,29 +687,81 @@ async function accept(state,previousSource=null,exactMove=null,skipAnimation=fal
   if(previousSource!==null && s.playing && state.seat===s.t && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource))selected=previousSource;
   render();
 }
+let matchBroadcast=null,broadcastReady=false,suspended=false;
+let wantedVersion=-1,forceSync=false,syncFailed=false,syncAt=Infinity;
+const finished=()=>!!remote&&['left','done'].includes(remote.phase);
+function scheduleSync(delay=0){
+  if(!online||!matchId||suspended||finished())return;
+  const at=performance.now()+delay;
+  if(pollTimer&&syncAt<=at)return;
+  clearTimeout(pollTimer);syncAt=at;
+  pollTimer=setTimeout(()=>{pollTimer=null;syncAt=Infinity;void sync()},delay);
+}
+function requestSync(){
+  forceSync=true;
+  if(!sending&&!animating&&!pollInFlight)scheduleSync(0);
+}
+function continueSync(){
+  if(suspended||finished()||sending||animating||pollInFlight)return;
+  if(forceSync){scheduleSync(0);return}
+  if(syncFailed){scheduleSync(2200);return}
+  if(wantedVersion>(remote?.version??-1)){scheduleSync(180);return}
+  // Only disconnected clients or tournament arrival use the old short polling.
+  if(!broadcastReady||remote?.tournament_waiting){scheduleSync(2200);return}
+  if(remote?.turn_deadline&&clockEnd>0&&clockEnd<=performance.now())scheduleSync(1000);
+}
+function startMatchBroadcast(){
+  if(matchBroadcast||suspended||finished()||!matchId)return;
+  matchBroadcast=listenMatchRevisions(matchId,version=>{
+    if(version===null){requestSync();return}
+    wantedVersion=Math.max(wantedVersion,version);
+    if(version>(remote?.version??-1)&&!sending&&!animating&&!pollInFlight)scheduleSync(0);
+  },ready=>{
+    broadcastReady=ready;
+    if(suspended||finished())return;
+    // Catch up after subscribing/reconnecting: a message could have been missed
+    // between the initial HTTP snapshot and the channel join.
+    requestSync();
+  });
+}
+function stopMatchBroadcast(){
+  clearTimeout(pollTimer);pollTimer=null;syncAt=Infinity;
+  matchBroadcast?.close();matchBroadcast=null;broadcastReady=false;
+}
 async function sync(){
-  clearTimeout(pollTimer);
-  if(!sending&&!pollInFlight&&!animating){
-    pollInFlight=true;
-    try{
-      const state=await requestGame('arrive',{game_id:matchId});
-      if(!remote && !sending){
-        let saved;
-        try{saved=JSON.parse(sessionStorage.getItem(pendingKey))}catch{}
-        if(saved?.move){
-          if(sameTurn(state,saved)){
-            sending=true;rememberMove(saved);await accept(state,null,null,true);previewMove(saved);
-            void transmitPending(true);return;
-          }
-          rememberMove(null);
+  clearTimeout(pollTimer);pollTimer=null;syncAt=Infinity;
+  if(suspended||finished())return;
+  if(sending||pollInFlight||animating){forceSync=true;return}
+  forceSync=false;pollInFlight=true;
+  try{
+    // Arrival is required once and while a tournament is waiting for its players.
+    const action=!remote||remote.tournament_waiting?'arrive':'status';
+    const state=await requestGame(action,{game_id:matchId});
+    if(state?.id!==matchId)throw Error('Wrong match');
+    syncFailed=false;
+    if(!remote&&!sending){
+      let saved;
+      try{saved=JSON.parse(sessionStorage.getItem(pendingKey))}catch{}
+      if(saved?.move){
+        if(sameTurn(state,saved)){
+          sending=true;rememberMove(saved);await accept(state,null,null,true);previewMove(saved);
+          startMatchBroadcast();void transmitPending(true);return;
         }
+        rememberMove(null);
       }
-      if(state.phase==='waiting'){location.replace('./?search');return}
-      if(!sending&&!animating){if(notice || !remote || remote.id!==state.id || remote.version!==state.version){notice='';await accept(state)}else{anchorClock(state);tickClock();refreshMatchAvatars(state);updateVoice()}}
-    }catch{if(!sending&&!animating){notice='اتصال برقرار نشد. در حال تلاش دوباره…';$('msg').textContent=notice}}
-    finally{pollInFlight=false}
-  }
-  if(!remote||!['left','done'].includes(remote.phase))pollTimer=setTimeout(sync,2200);
+    }
+    if(state.phase==='waiting'){stopMatchBroadcast();location.replace('./?search');return}
+    if(!sending&&!animating){
+      if(notice||!remote||remote.id!==state.id||remote.version!==state.version){
+        notice='';await accept(state);
+      }else{anchorClock(state);tickClock();refreshMatchAvatars(state);updateVoice()}
+      if(finished()){stopMatchBroadcast();return}
+      startMatchBroadcast();
+    }else forceSync=true;
+  }catch{
+    syncFailed=true;
+    if(!sending&&!animating){notice='اتصال برقرار نشد. در حال تلاش دوباره…';$('msg').textContent=notice}
+  }finally{pollInFlight=false;continueSync()}
 }
 const pendingKey='nard-pending-move:'+matchId;
 let pendingMove=null,retrying=false,retryTimer=null,retryDelay=800;
@@ -738,7 +790,7 @@ async function finishPending(state){
   rememberMove(null);clearTimeout(retryTimer);sending=false;
   notice=confirmed?'':'وضعیت بازی تغییر کرد؛ تخته با سرور هماهنگ شد.';
   await accept(state,confirmed?p.move.from:null,null,true);
-  clearTimeout(pollTimer);pollTimer=setTimeout(sync,0);
+  if(finished())stopMatchBroadcast();else continueSync();
 }
 async function transmitPending(checkFirst){
   if(!pendingMove||retrying)return;
@@ -781,8 +833,8 @@ async function sendAction(action,extra={}){
   try{
     const state=await requestGame(action,{game_id:remote.id,revision:remote.version,...extra});
     notice='';await accept(state);
-  }catch{notice='درخواست ثبت نشد. اتصال و نوبت را بررسی کن.'}
-  finally{sending=false;render()}
+  }catch{notice='درخواست ثبت نشد. اتصال و نوبت را بررسی کن.';forceSync=true}
+  finally{sending=false;render();if(finished())stopMatchBroadcast();else continueSync()}
 }
 if(online){
   s=fresh(false);
@@ -793,6 +845,23 @@ if(online){
     if(remote){await sendAction('leave');if(remote.winner||remote.phase!=='left')return}
     location.assign('./');
   };
-  if(matchId)sync();else location.replace('./?search');
+  if(matchId){
+    void sync();
+    // Voice invitations have their own status RPC and must not depend on game polling.
+    setInterval(()=>{if(!document.hidden&&!suspended)updateVoice()},4000);
+    addEventListener('offline',()=>{matchBroadcast?.pause();if(!finished())requestSync()});
+    addEventListener('online',()=>{if(!suspended&&!finished()){matchBroadcast?.resume();requestSync()}});
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden&&!suspended&&!finished()){matchBroadcast?.resume();requestSync()}
+    });
+    addEventListener('pagehide',()=>{
+      suspended=true;clearTimeout(pollTimer);pollTimer=null;syncAt=Infinity;matchBroadcast?.pause();
+    });
+    addEventListener('pageshow',()=>{
+      if(!suspended)return;
+      suspended=false;
+      if(!finished()){matchBroadcast?.resume();requestSync()}
+    });
+  }else location.replace('./?search');
 }
 render();
