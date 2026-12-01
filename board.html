@@ -180,7 +180,16 @@ html,body{width:100%;margin:0}
   }
   .match-layout .field { height: 100%; aspect-ratio: auto; container-type: size; }
   .match-layout .stone, .match-layout .field .captured-stack .stone {
-    width: min(6.6cqw, 9.4cqh); height: auto; aspect-ratio: 1;
+    --checker-size: min(6.9cqw, 11cqh);
+    --stack-margin: min(0px, calc((50cqh - 5px - 5 * var(--checker-size)) / 4));
+    width: var(--checker-size); height: auto; aspect-ratio: 1;
+  }
+  .match-layout .field .point:not(.bottom) .stone:not(:last-child),
+  .match-layout .field .captured-stack .stone:not(:last-child) {
+    margin-bottom: var(--stack-margin);
+  }
+  .match-layout .field .point.bottom .stone:not(:last-child) {
+    margin-top: var(--stack-margin);
   }
   .match-layout .match-clock-row { grid-area: opponent; min-height: 0; padding: 0 5px; gap: 4px; justify-content: flex-start; }
   .match-layout .match-clock-row:last-child { grid-area: self; flex-direction: row-reverse; }

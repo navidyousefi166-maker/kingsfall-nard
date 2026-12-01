@@ -137,8 +137,11 @@ async function flyChecker(b,t,m){
   const n=m.to===25?0:Math.min(4,Math.max(0,b.p[m.to]*t));
   const existing=m.to===25?null:to.querySelector('.stone');
   const height=existing?.getBoundingClientRect().height||size;
+  const bottom=to.classList.contains('bottom');
+  const step=Math.min(height,Math.max(0,(z.height-5-height)/4));
+  const spacing=matchMedia('(orientation: landscape)').matches?step:height;
   const destX=z.left+(z.width-size)/2;
-  const destY=m.to===25?z.top+(z.height-size)/2:!to.classList.contains('bottom')?z.top+1+n*height:z.bottom-1-size-n*height;
+  const destY=m.to===25?z.top+(z.height-size)/2:!bottom?z.top+1+n*spacing:z.bottom-1-size-n*spacing;
   const dx=destX-x,dy=destY-y;
   const ghost=document.createElement('span');
   ghost.className='stone '+(t===1?'ivory':'onyx');
@@ -165,7 +168,8 @@ async function flyCaptured(b,t,m){
   if(!size||!z.height)return;
   const count=Math.min(5,b.bar[side(-t)]+1);
   const x=z.left+z.width/2-size/2-a.left;
-  const y=z.top+z.height/2+(count/2-1)*size-a.top;
+  const step=matchMedia('(orientation: landscape)').matches?Math.min(size,Math.max(0,(z.height-5-size)/4)):size;
+  const y=z.top+z.height/2-size/2+(count-1)*step/2-a.top;
   const ghost=chip.cloneNode(true);
   ghost.setAttribute('aria-hidden','true');
   Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:size+'px',height:size+'px',maxWidth:'none',maxHeight:'none',margin:'0',pointerEvents:'none',zIndex:'9999'});
