@@ -48,14 +48,19 @@ $('kick-confirm').onclick=()=>{
  if(target&&state?.phase==='lobby'&&state.id===target.room&&state.owner_id===state.me&&state.members.some(m=>m.id===target.id))void request('kick',{peer_id:target.id});
 };
 
-let avatars={},avatarKey='',avatarBusy=false,avatarAt=0;
+let avatars={},avatarKey='',avatarBusy=false,avatarAt=0,avatarAttemptAt=-Infinity,avatarRetryMs=6000;
 function paintAvatars(){for(const node of document.querySelectorAll('#room-members [data-avatar-id]')){const value=avatars[node.dataset.avatarId];let img=node.querySelector('img');if(value){if(!img){img=document.createElement('img');img.alt='';node.append(img)}if(img.dataset.value!==value){img.src='data:image/jpeg;base64,'+value;img.dataset.value=value}}else img?.remove()}}
-async function refreshAvatars(s){const key=s.id+':'+s.members.map(m=>m.id).join(',');if(avatarBusy||(key===avatarKey&&performance.now()-avatarAt<60000))return;avatarBusy=true;try{const next=await lobbyAvatars(s.id);if(state?.id!==s.id)return;avatars=next;avatarKey=key;avatarAt=performance.now();paintAvatars()}catch{}finally{avatarBusy=false}}
+async function refreshAvatars(s){const key=s.id+':'+s.members.map(m=>m.id).join(',');if(avatarBusy||performance.now()-avatarAttemptAt<avatarRetryMs||(key===avatarKey&&performance.now()-avatarAt<60000))return;avatarBusy=true;avatarAttemptAt=performance.now();try{const next=await lobbyAvatars(s.id);if(state?.id!==s.id)return;avatars=next;avatarKey=key;avatarAt=performance.now();avatarRetryMs=6000;paintAvatars()}catch{avatarRetryMs=Math.min(60000,avatarRetryMs*2)}finally{avatarBusy=false}}
 $('voice-policy').onclick=()=>{if(state?.phase!=='lobby'||state.owner_id!==state.me)return;void request(state.voice_enabled?'voice_disable':'voice_enable')};
-let directoryBusy=false,directoryKey=null;
-async function refreshDirectory(){
+const DIRECTORY_AUTO_MS=60000,DIRECTORY_MANUAL_MS=3000;
+let directoryBusy=false,directoryKey=null,directoryAt=-Infinity;
+async function refreshDirectory(manual=false){
  if(directoryBusy||leaving||state?.phase==='lobby'||document.hidden)return;
- directoryBusy=true;
+ const now=performance.now();
+ if(now-directoryAt<(manual===true?DIRECTORY_MANUAL_MS:DIRECTORY_AUTO_MS))return;
+ directoryAt=now;directoryBusy=true;
+ const refreshButton=$('directory-refresh');
+ refreshButton.disabled=true;
  try{
   const rooms=await publicLobbies();
   if(leaving||state?.phase==='lobby')return;
@@ -71,11 +76,11 @@ async function refreshDirectory(){
    const button=document.createElement('button');button.type='button';button.className='gold';button.disabled=room.count>=8;button.textContent=button.disabled?'تکمیل':'ورود';
    button.onclick=()=>request('join_public',{invite_code:room.id});row.append(info,button);root.append(row);
   }
- }catch(e){if(directoryKey===null){$('public-rooms').textContent=e.message;}}finally{directoryBusy=false}
+ }catch(e){if(directoryKey===null){$('public-rooms').textContent=e.message;}}finally{directoryBusy=false;setTimeout(()=>{if(!directoryBusy)refreshButton.disabled=false},Math.max(0,DIRECTORY_MANUAL_MS-(performance.now()-directoryAt)))}
 }
 $('room-public-toggle').onclick=()=>{$('room-public-form').hidden=!$('room-public-form').hidden;if(!$('room-public-form').hidden)$('room-name').focus()};
 $('room-public-form').onsubmit=e=>{e.preventDefault();openPayment('create_public',$('room-name').value.trim())};
-$('directory-refresh').onclick=refreshDirectory;
+$('directory-refresh').onclick=()=>void refreshDirectory(true);
 $('room-publish-toggle').onclick=()=>{const f=$('room-publish-form');f.hidden=!f.hidden;if(!f.hidden)$('room-publish-name').focus()};
 $('room-publish-form').onsubmit=e=>{e.preventDefault();if(state?.owner_id!==state?.me||state?.is_public)return;void request('publish',{message:$('room-publish-name').value.trim()})};
 function goGame(id){if(leaving)return;leaving=true;void leaveVoice(false);location.replace('board.html?online&match='+encodeURIComponent(id))}
