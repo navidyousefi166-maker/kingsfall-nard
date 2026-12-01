@@ -15,7 +15,10 @@
 .tournament-info small{display:block;color:var(--nard-muted,#e0cfae);font-size:11px}
 .tournament-info b{display:block;font-size:23px;margin-top:4px;font-variant-numeric:tabular-nums}
 .tournament-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}
-.tournament-actions button{padding:10px 18px}
+.tournament-actions button{padding:10px 18px;min-height:44px;touch-action:manipulation;transition:transform .12s ease,opacity .16s ease,filter .16s ease}
+.tournament-actions button:not(:disabled):active{transform:translateY(2px) scale(.98);filter:brightness(.92)}
+.tournament-actions button:disabled{opacity:.65;cursor:wait}
+@media(prefers-reduced-motion:reduce){.tournament-actions button{transition:none}.tournament-actions button:not(:disabled):active{transform:none}}
 #t-status{font-size:13px;color:var(--nard-muted,#e0cfae);min-height:20px}
 
 .bracket-section{margin-top:30px}
@@ -76,4 +79,4 @@
 <p id="t-status" role="status" aria-live="polite"></p>
 </section>
 <section class="bracket-section" id="t-bracket-section" hidden><div class="bracket-heading"><div><small dir="ltr">ROAD TO THE FINAL</small><h2>مسیر قهرمانی</h2></div><button id="t-focus" type="button" hidden>مسابقه من ◎</button></div><div class="bracket-legend"><span><i class="own"></i>مسابقه شما</span><span><i class="won"></i>صعود</span><span><i class="live"></i>در حال بازی / آمادگی</span><span><i></i>در انتظار</span></div><p>برای دیدن مراحل بعدی، جدول را به چپ و راست بکشید.</p><div id="t-champion" hidden></div><div class="bracket-scroll" tabindex="0" aria-label="جدول حذفی مسابقات"><div id="t-bracket" class="bracket"></div></div></section>
-</main><script type="module" src="tournament.js"></script></html>
+</main><script type="module" src="tournament.js?v=20261201-register"></script></html>
