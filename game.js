@@ -1,7 +1,7 @@
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
 const fresh=cpu=>({b:initial(),t:1,cpu,opening:true,ds:[],rolled:[],playing:false,note:''});
-import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal,listenMatchRevisions} from './network.js?v=20261202-snapshot';
+import {requestGame,getAvatars,requestRematch,matchChat,voiceSignal,listenMatchRevisions} from './network.js?v=20261202-turn';
 const online=new URLSearchParams(location.search).has('online');
 let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
@@ -646,7 +646,7 @@ function render(){
   $('turn').textContent=s.winner?'برد '+name(s.winner):s.opening?'تاس شروع':('نوبت '+name(s.t));
   $('msg').textContent=s.winner?'هر ۱۵ مهره خارج شد.':s.opening?(s.note||'برای هر بازیکن یک تاس می‌ریزی. تاس بزرگ‌تر شروع می‌کند.'):robot()?'کامپیوتر در حال بازی است.':s.playing?(selected===24?'مهرهٔ زده‌شده را وارد کن.':selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):(s.note||'برای شروع نوبت تاس بریز.');
   $('roll').hidden=s.playing||!!s.winner||robot();$('roll').textContent=s.opening?'تاس شروع':'تاس بریز';
-  drawDice(s.rolled,s.ds,s.playing);
+  drawDice(s.rolled,s.ds,s.playing||!!(online&&pendingMove));
   const ix=side(s.t);$('bar').textContent='زده‌شده · '+fa(s.b.bar[ix]);$('bar').disabled=true;
   const out=playable&&options.some(m=>m.from===selected&&m.to===25);$('off').disabled=!out;$('off').className=out?'available':'';$('off').textContent='خروج مهره · '+fa(s.b.off[ix])+' / ۱۵';$('off').onclick=()=>choose(25,options);
   if(online){
@@ -705,6 +705,7 @@ async function drainBroadcast(){
   const gap=snapshot.version>remote.version+1;
   try{
     notice='';syncFailed=false;
+    if(pendingMove)rememberMove(null);
     await accept({...snapshot,seat:remote.seat},null,null,gap);
     if(finished()){stopMatchBroadcast();return}
   }catch{forceSync=true}
@@ -771,17 +772,23 @@ async function sync(){
     if(!remote&&!sending){
       let saved;
       try{saved=JSON.parse(sessionStorage.getItem(pendingKey))}catch{}
-      if(saved?.move){
-        if(sameTurn(state,saved)){
-          sending=true;rememberMove(saved);await accept(state,null,null,true);previewMove(saved);
-          startMatchBroadcast();void transmitPending(true);return;
+      if(saved?.moves){
+        const next=replayTurn(state,saved);
+        if(next){
+          rememberMove(saved);await accept(state,null,null,true);
+          sending=next.complete;previewTurn(saved);startMatchBroadcast();
+          if(next.complete)void transmitPending(true);
+          return;
         }
         rememberMove(null);
       }
     }
     if(state.phase==='waiting'){stopMatchBroadcast();location.replace('./?search');return}
     if(!sending&&!animating){
-      if(notice||!remote||remote.id!==state.id||remote.version!==state.version){
+      if(pendingMove&&remote&&state.id===remote.id&&state.version===remote.version){
+        anchorClock(state);tickClock();notice='';render();
+      }else if(notice||!remote||remote.id!==state.id||remote.version!==state.version){
+        if(pendingMove)rememberMove(null);
         notice='';await accept(state);
       }else{anchorClock(state);tickClock();refreshMatchAvatars(state);updateVoice()}
       if(finished()){stopMatchBroadcast();return}
@@ -792,7 +799,7 @@ async function sync(){
     if(!sending&&!animating){notice='اتصال برقرار نشد. در حال تلاش دوباره…';$('msg').textContent=notice}
   }finally{pollInFlight=false;continueSync()}
 }
-const pendingKey='nard-pending-move:'+matchId;
+const pendingKey='nard-pending-turn:'+matchId;
 let pendingMove=null,retrying=false,retryTimer=null,retryDelay=800;
 
 function rememberMove(value){
@@ -802,37 +809,45 @@ function rememberMove(value){
     else sessionStorage.removeItem(pendingKey);
   }catch{}
 }
-function sameTurn(state,p){
-  return state.id===p.game && state.version===p.version && state.phase==='move' &&
-    !state.tournament_waiting && state.seat===p.seat && state.t===p.seat &&
-    legal(state.b,state.t,state.ds).some(m=>m.from===p.move.from&&m.to===p.move.to&&m.d===p.move.d);
+function replayTurn(state,p){
+  if(!state||!p||state.id!==p.game||state.version!==p.version||state.phase!=='move'||
+     state.tournament_waiting||state.seat!==p.seat||state.t!==p.seat||!Array.isArray(p.moves)||p.moves.length>4)return null;
+  let b=state.b,ds=state.ds;
+  for(const m of p.moves){
+    if(!legal(b,state.t,ds).some(x=>x.from===m.from&&x.to===m.to&&x.d===m.d))return null;
+    b=apply(b,state.t,m);ds=remaining(ds,m.d);
+  }
+  const complete=b.off[side(state.t)]===15||!legal(b,state.t,ds).length;
+  return {b,ds,complete};
 }
-function previewMove(p){
-  selected=null;
-  s={...s,b:apply(remote.b,remote.t,p.move),ds:remaining(remote.ds,p.move.d)};
-  notice='';
-  render();
+function previewTurn(p){
+  const next=replayTurn(remote,p);
+  if(!next)return false;
+  s={...remote,cpu:false,opening:false,b:next.b,ds:next.ds,playing:!next.complete,note:''};
+  selected=null;notice='';
+  const last=p.moves[p.moves.length-1];
+  if(!next.complete&&last&&legal(s.b,s.t,s.ds).some(m=>m.from===last.from))selected=last.from;
+  render();return next;
 }
 async function finishPending(state){
-  const p=pendingMove;
-  const confirmed=state.version===p.version+1 && boardKey(state.b)===boardKey(apply(remote.b,remote.t,p.move));
+  const p=pendingMove,expected=replayTurn(remote,p);
+  const confirmed=!!expected&&state.version===p.version+1&&boardKey(state.b)===boardKey(expected.b);
   rememberMove(null);clearTimeout(retryTimer);sending=false;
   notice=confirmed?'':'وضعیت بازی تغییر کرد؛ تخته با سرور هماهنگ شد.';
-  await accept(state,confirmed?p.move.from:null,null,true);
+  await accept(state,null,null,true);
   if(finished())stopMatchBroadcast();else continueSync();
 }
 async function transmitPending(checkFirst){
-  if(!pendingMove||retrying)return;
+  if(!pendingMove||retrying||!sending)return;
   retrying=true;
   const p=pendingMove;
   try{
     if(checkFirst){
       const current=await requestGame('status',{game_id:p.game});
-      if(!sameTurn(current,p)){await finishPending(current);return}
+      if(!replayTurn(current,p)){await finishPending(current);return}
     }
-    const state=await requestGame('move',{game_id:p.game,revision:p.version,
-      source_point:p.move.from,target_point:p.move.to,die:p.move.d});
-    if(state.id!==p.game||state.version<=p.version)throw Error('Unconfirmed move');
+    const state=await requestGame('turn',{game_id:p.game,revision:p.version,moves:p.moves});
+    if(state.id!==p.game||state.version<=p.version)throw Error('Unconfirmed turn');
     await finishPending(state);
   }catch(error){
     if(!pendingMove)return;
@@ -844,16 +859,20 @@ async function transmitPending(checkFirst){
     retryDelay=Math.min(retryDelay*2,6000);
   }finally{retrying=false}
 }
-addEventListener('online',()=>{if(pendingMove&&!retrying){clearTimeout(retryTimer);void transmitPending(true)}});
+addEventListener('online',()=>{if(pendingMove&&sending&&!retrying){clearTimeout(retryTimer);void transmitPending(true)}});
 async function sendMoveOptimistically(extra){
-  if(!remote||sending||animating)return;
+  if(!remote||sending||animating||remote.phase!=='move'||remote.seat!==remote.t)return;
   const move={from:extra.source_point,to:extra.target_point,d:extra.die};
-  const p={game:remote.id,version:remote.version,seat:remote.seat,move};
-  if(!sameTurn(remote,p))return;
-  sending=true;retryDelay=800;rememberMove(p);
-  await animateSequence(remote.b,remote.t,[move]);
-  previewMove(p);
-  void transmitPending(false);
+  const base=pendingMove||{game:remote.id,version:remote.version,seat:remote.seat,moves:[]};
+  const p={...base,moves:[...base.moves,move]};
+  const next=replayTurn(remote,p);
+  if(!next)return;
+  rememberMove(p);
+  await animateSequence(s.b,s.t,[move]);
+  if(next.complete){sending=true;retryDelay=800}
+  previewTurn(p);
+  if(next.complete)void transmitPending(false);
+  else continueSync();
 }
 async function sendAction(action,extra={}){
   if(action==='move')return sendMoveOptimistically(extra);
@@ -861,6 +880,7 @@ async function sendAction(action,extra={}){
   sending=true;render();
   try{
     const state=await requestGame(action,{game_id:remote.id,revision:remote.version,...extra});
+    if(pendingMove)rememberMove(null);
     notice='';await accept(state);
   }catch{notice='درخواست ثبت نشد. اتصال و نوبت را بررسی کن.';forceSync=true}
   finally{sending=false;render();if(finished())stopMatchBroadcast();else continueSync()}
