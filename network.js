@@ -190,3 +190,99 @@ export async function roomPrice(){const r=await fetch(origin+'/rest/v1/rpc/nard_
 export async function tokenWallet(){const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_token_wallet',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت موجودی ناموفق بود.');return r.json()}
 
 export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nard_leaderboard',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دریافت جدول ناموفق بود.');return r.json()}
+
+export function listenMatchRevisions(gameId,onRevision,onConnection){
+  // Supabase Realtime protocol v1: only subscribe to private revision notifications.
+  // Never send board state or a move over this socket.
+  const topic='realtime:nard:game:'+gameId;
+  let ws=null,stopped=false,paused=false,opening=false,joined=false,generation=0;
+  let ref=0,joinRef=null,heartbeatRef=null,access=null,account=null;
+  let reconnectTimer=null,joinTimer=null,heartbeatTimer=null,backoff=800;
+  const validId=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(gameId);
+  function connected(value){
+    if(joined===value)return;
+    joined=value;onConnection(value);
+  }
+  function send(event,payload,channel=topic){
+    if(!ws||ws.readyState!==1)throw Error('Realtime disconnected');
+    const id=String(++ref);
+    if(event==='phx_join')joinRef=id;
+    ws.send(JSON.stringify({topic:channel,event,payload,ref:id,join_ref:channel==='phoenix'?null:joinRef}));
+    return id;
+  }
+  function disconnect(retry=true){
+    ++generation;opening=false;
+    clearTimeout(joinTimer);clearTimeout(reconnectTimer);clearInterval(heartbeatTimer);
+    joinTimer=reconnectTimer=heartbeatTimer=null;heartbeatRef=null;
+    const old=ws;ws=null;access=null;account=null;joinRef=null;
+    if(old){old.onopen=old.onmessage=old.onerror=old.onclose=null;try{old.close()}catch{}}
+    connected(false);
+    if(retry&&!stopped&&!paused&&validId){
+      reconnectTimer=setTimeout(connect,backoff);
+      backoff=Math.min(backoff*2,12000);
+    }
+  }
+  async function heartbeat(socket,run){
+    if(ws!==socket||generation!==run||!joined)return;
+    try{
+      if(heartbeatRef!==null)throw Error('Realtime heartbeat missed');
+      heartbeatRef=send('heartbeat',{},'phoenix');
+      if(!read(accountKey)&&!read(guestKey))throw Error('Session ended');
+      const current=await gameToken();
+      if(ws!==socket||generation!==run)return;
+      if(identity(current)!==account)throw Error('Account changed');
+      if(current!==access){send('access_token',{access_token:current});access=current}
+    }catch{if(ws===socket&&generation===run)disconnect()}
+  }
+  async function connect(){
+    if(stopped||paused||!validId||ws||opening)return;
+    clearTimeout(reconnectTimer);reconnectTimer=null;
+    if(navigator.onLine===false)return;
+    opening=true;const run=++generation;
+    try{
+      if(!read(accountKey)&&!read(guestKey))throw Error('Sign in required');
+      const current=await gameToken();
+      if(run!==generation||stopped||paused)return;
+      access=current;account=identity(current);
+      if(!account)throw Error('Invalid session');
+      const url=origin.replace(/^https:/,'wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(apikey)+'&vsn=1.0.0';
+      const socket=new WebSocket(url);ws=socket;opening=false;
+      joinTimer=setTimeout(()=>{if(ws===socket)disconnect()},10000);
+      socket.onopen=()=>{
+        if(ws!==socket)return;
+        try{send('phx_join',{config:{private:true,broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes:[]},access_token:access})}
+        catch{disconnect()}
+      };
+      socket.onmessage=message=>{
+        if(ws!==socket)return;
+        let msg;try{msg=JSON.parse(message.data)}catch{return}
+        if(msg.topic==='phoenix'&&msg.event==='phx_reply'&&msg.ref===heartbeatRef){
+          if(msg.payload?.status!=='ok'){disconnect();return}
+          heartbeatRef=null;return;
+        }
+        if(msg.topic!==topic)return;
+        if(msg.event==='phx_close'||msg.event==='phx_error'||(msg.event==='system'&&msg.payload?.status==='error')){disconnect();return}
+        if(msg.event==='phx_reply'&&msg.ref===joinRef){
+          if(msg.payload?.status!=='ok'){disconnect();return}
+          if(joined)return;
+          clearTimeout(joinTimer);joinTimer=null;backoff=800;
+          connected(true);
+          heartbeatTimer=setInterval(()=>void heartbeat(socket,run),20000);
+          return;
+        }
+        if(joined&&msg.event==='broadcast'&&msg.payload?.event==='revision'){
+          const version=msg.payload.payload?.version;
+          onRevision(Number.isSafeInteger(version)?version:null);
+        }
+      };
+      socket.onerror=socket.onclose=()=>{if(ws===socket)disconnect()};
+    }catch{if(run===generation)disconnect()}
+  }
+  const subscription={
+    pause(){paused=true;disconnect(false)},
+    resume(){if(stopped)return;paused=false;if(!ws&&!opening){clearTimeout(reconnectTimer);backoff=800;void connect()}},
+    close(){stopped=true;disconnect(false)}
+  };
+  void connect();
+  return subscription;
+}
