@@ -45,7 +45,7 @@ async function play(m){
   if(online){sendAction('move',{source_point:m.from,target_point:m.to,die:m.d});return}
   const before=s.b,t=s.t;
   await animateSequence(before,t,[m]);
-  s.b=apply(before,t,m);s.ds=remaining(s.ds,m.d);advance(m.from);
+  s.b=apply(before,t,m);s.ds=remaining(s.ds,m.d);advance();
 }
 function computer(options){
   if(!s.playing){roll();return}
@@ -650,7 +650,6 @@ function render(){
   updateChat();updateVoice();
   tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
   const options=s.playing?legal(s.b,s.t,s.ds):[];
-  if(s.playing&&s.b.bar[side(s.t)])selected=24;
   const playable=!animating&&(online?remote?.phase==='move'&&!remote.tournament_waiting&&remote.seat===s.t&&!sending:!robot()&&!s.winner);
   renderBoard(s.b,options,playable&&s.playing);
   $('black').textContent=name(-1)+' · '+(s.cpu?'کامپیوتر':'بازیکن دوم');
@@ -943,7 +942,7 @@ async function sendMoveOptimistically(extra){
   await animation;
   // Network acknowledgements wait for this animation to finish, never the reverse.
   const prediction=pendingMove?projectedQueue(remote,pendingMove):remote;
-  if(prediction){notice='';renderProjection(prediction,move.from)}
+  if(prediction){notice='';renderProjection(prediction,null)}
 }
 async function sendAction(action,extra={}){
   if(action==='move')return sendMoveOptimistically(extra);
