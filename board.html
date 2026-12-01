@@ -212,7 +212,8 @@ html,body{width:100%;margin:0}
   }
   .match-layout .match-chat .chat-messages { height: min(30vh,150px); }
 }
-</style><main class="match-layout">
+#move-status{position:fixed;bottom:2px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;background:var(--nard-bg,#10281f);color:var(--nard-fg,#fff);padding:2px 8px;border-radius:6px;font-size:12px;white-space:nowrap}
+</style><main class="match-layout"><span id="move-status" role="status" hidden></span>
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
 <div class="seats"><b id="black"></b><span>◆</span><b id="white"></b></div>
