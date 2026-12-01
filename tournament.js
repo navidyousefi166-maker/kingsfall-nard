@@ -63,7 +63,6 @@ function render(s){
  $('t-join').hidden=s.registered&&!s.eliminated&&s.phase!=='done';
  $('t-join').textContent=s.phase==='open'?'ثبت‌نام در تورنمنت':'ثبت‌نام دوره بعد';
  $('t-withdraw').hidden=!(s.phase==='open'&&s.registered);
- $('t-play').hidden=true;
  if(Date.now()>=noticeUntil)$('t-status').textContent=s.phase==='open'?(s.registered?'ثبت‌نام انجام شد.':'ثبت‌نام باز است.'):s.champion_self?'قهرمان شدی!':s.phase==='done'?'تورنمنت پایان یافت.':s.eliminated?'از این دوره حذف شدی.':s.match_phase==='pending'?'در انتظار مشخص شدن حریف بعدی.':'در انتظار تشکیل مسابقه؛ به‌صورت خودکار وارد بازی می‌شوید.';
  $('t-bracket-section').hidden=s.phase==='open'||!s.matches.length;
  $('t-champion').hidden=s.phase!=='done'||s.champion==null;
@@ -114,5 +113,4 @@ async function refresh(action='status'){
  }
 }
 for(const [id,action] of controls)$(id).onclick=()=>refresh(action);
-$('t-play').onclick=()=>{if(state?.game_id)enter(state.game_id)};
 wakePoll();setInterval(clock,250);addEventListener('pageshow',wakePoll);document.addEventListener('visibilitychange',wakePoll);addEventListener('online',()=>{pollDue=0;wakePoll()});
