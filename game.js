@@ -91,8 +91,8 @@ function choose(i,options){
   // Tapping the selected source again cancels selection, including the center bar.
   selected=selected===i?null:options.some(m=>m.from===i)?i:null;render();
 }
-// Rotate the visual board for the black seat; game point IDs stay unchanged.
-const viewIndex=i=>online&&remote?.seat===-1?(i+12)%24:i;
+// Mirror the board vertically for the black seat so both home boards stay next to the right-hand off wells. Game point IDs stay unchanged.
+const viewIndex=i=>online&&remote?.seat===-1?23-i:i;
 function renderBoard(board,options,playable){
   const field=$('field');field.replaceChildren();
   for(let i=0;i<24;i++){
