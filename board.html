@@ -164,13 +164,25 @@ html,body{width:100%;margin:0}
 .match-layout .chat-bottom-actions{gap:8px;flex-wrap:wrap}
 .match-layout .chat-bottom-actions #match-chat-toggle,.match-layout #voice-join{flex:1;min-width:120px;width:auto;min-height:42px;border-radius:12px}
 .match-layout #voice-join.voice-active{background:var(--nard-accent,#edcd90);color:var(--nard-ink,#202f25);border-color:var(--nard-accent,#edcd90)}
+
+/* Bearing-off wells: one extra column, separate from the captured-checker bar. */
+.match-layout .field{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,.42fr) repeat(6,minmax(0,1fr)) minmax(0,1.12fr)}
+.match-layout .field:after{inset:0 52.59% 0 44.31%}
+.match-layout #dice-pad{left:69.6%}
+.match-layout .field .off-well{grid-column:14;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:2px;min-width:0;min-height:0;width:100%;height:100%;padding:4px 2px 3px;border:2px solid var(--nard-wood-dark,#513421);border-radius:5px;background:linear-gradient(90deg,#090705b8,#0004 48%,#080604b8),var(--nard-wood-dark,#513421)!important;box-shadow:inset 2px 3px 6px #000b,inset -1px -1px 2px #fff2;opacity:1;overflow:hidden;color:#f8e9ca;position:relative;cursor:default}
+.match-layout .field .off-well.available:not(:disabled){border-color:var(--nard-accent,#edcd90);box-shadow:inset 0 0 9px #edcd9055,0 0 5px var(--nard-accent,#edcd90);cursor:pointer}
+.match-layout .field .off-pile{display:grid;grid-template-rows:repeat(15,minmax(0,1fr));align-items:center;justify-items:center;min-height:0;min-width:0;overflow:hidden;pointer-events:none}
+.match-layout .field .off-pile .stone{width:91%;max-width:91%;height:100%;max-height:100%;min-height:0;aspect-ratio:auto;border-radius:4px;margin:0!important;box-shadow:inset 0 1px 1px #fff6,inset 0 -1px 1px #0007,0 1px 1px #0008;pointer-events:none}
+.match-layout .field .off-count{font-size:clamp(8px,2.1vw,12px);line-height:1.15;text-align:center;direction:ltr;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.match-layout #off[hidden]{display:none!important}
+
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
 <div class="seats"><b id="black"></b><span>◆</span><b id="white"></b></div>
 <section class="board" aria-label="تخته بازی"><div class="field" id="field"></div><div id="dice-pad"><div id="dice" dir="ltr" role="group" aria-label="تاس‌ها"></div><span id="dice-count" hidden></span><button class="gold" type="button" id="roll"></button></div></section>
 <section class="controls"><div><b id="turn"></b><p id="msg" aria-live="polite"></p></div></section>
-<div class="tray"><button id="bar"></button><button id="off"></button></div>
+<div class="tray"><button id="bar"></button><button id="off" hidden></button></div>
 <div class="chat-bottom-actions"><button type="button" id="match-chat-toggle" hidden aria-controls="match-chat" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.5-4A8 8 0 1 1 20 11.5Z"/><path stroke-linecap="round" d="M8 11h.01M12 11h.01M16 11h.01"/></svg>چت <span class="chat-unread" hidden>0</span></button><button type="button" id="voice-join" aria-pressed="false" hidden>🎙 گفت‌وگوی صوتی</button></div><audio id="voice-audio" autoplay playsinline hidden></audio><section id="match-chat" class="match-chat" hidden aria-label="چت خصوصی مسابقه"><div class="chat-heading"><div><b>گفت‌وگو با حریف</b><small>فقط دو بازیکن همین مسابقه</small></div><button id="match-chat-close" type="button">بستن</button></div><div class="chat-messages" id="match-chat-messages" role="log" aria-live="polite"><p class="chat-empty">هنوز پیامی ارسال نشده است.</p></div><form class="chat-form" id="match-chat-form"><input id="match-chat-input" maxlength="300" autocomplete="off" placeholder="پیام خود را بنویس…" aria-label="پیام" dir="auto"><button class="gold" type="submit" id="match-chat-send">ارسال</button></form><p id="match-chat-status" class="chat-status" role="status"></p></section><dialog id="dialog"><h2>بازی جدید</h2><p>حریف را انتخاب کن.</p><button id="cpu">مقابل کامپیوتر</button><button id="local">دونفره روی همین دستگاه</button><button id="cancel">ادامهٔ بازی فعلی</button></dialog>
 <dialog id="match-result" aria-labelledby="result-title"><div class="result-inner">
 <div class="result-confetti" aria-hidden="true"></div>
@@ -185,4 +197,4 @@ html,body{width:100%;margin:0}
 <button type="button" id="result-home">بازگشت به خانه</button>
 <button type="button" class="result-review" id="result-review">مشاهده تخته</button>
 </div></dialog>
-</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261202-combined-dice"></script><script type="module" src="tournament-watch.js?v=20261201-connection-warning"></script></html>
+</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261202-off-wells"></script><script type="module" src="tournament-watch.js?v=20261201-connection-warning"></script></html>
