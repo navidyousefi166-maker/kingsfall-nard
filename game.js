@@ -125,6 +125,23 @@ function renderBoard(board,options,playable){
     }
     field.append(bar);
   }
+  // Borne-off checkers occupy their own recessed tray; never mix them with captures.
+  for(const t of [1,-1]){
+    const count=board.off[side(t)],well=document.createElement('button');
+    const bottom=t===(online&&remote?.seat===-1?-1:1);
+    const available=!!playable&&s.t===t&&selected!==null&&options.some(m=>m.from===selected&&m.to===25);
+    well.type='button';well.className='off-well'+(available?' available':'');
+    well.style.gridRow=bottom?'2':'1';well.dataset.offColor=String(t);
+    well.ariaLabel='مهره‌های خارج‌شدهٔ '+name(t)+'، '+fa(count)+' از ۱۵';
+    well.disabled=!available;well.onclick=()=>choose(25,options);
+    const pile=document.createElement('span');pile.className='off-pile';pile.setAttribute('aria-hidden','true');
+    for(let j=0;j<count;j++){
+      const chip=document.createElement('span');chip.className='stone '+(t===1?'ivory':'onyx');
+      chip.style.gridRow=String(15-j);pile.append(chip);
+    }
+    const label=document.createElement('span');label.className='off-count';label.textContent=fa(count)+'/۱۵';
+    well.append(pile,label);field.append(well);
+  }
 }
 const boardKey=b=>[b.p.join(','),b.bar.join(','),b.off.join(',')].join('/');
 function inferMoves(previous,next){
@@ -154,7 +171,7 @@ async function flyChecker(b,t,m){
   const field=$('field');
   const point=i=>field.querySelector('[data-point="'+i+'"]');
   const from=m.from===24?field.querySelector('[data-bar-color="'+t+'"]'):point(m.from);
-  const to=m.to===25?$('off'):point(m.to);
+  const to=m.to===25?field.querySelector('[data-off-color="'+t+'"] .off-pile'):point(m.to);
   if(!from||!to)return;
   const sourceChip=from.querySelector('.stone:last-child');
   const sample=sourceChip||field.querySelector('.stone');
@@ -170,7 +187,7 @@ async function flyChecker(b,t,m){
   const step=Math.min(height,Math.max(0,(z.height-5-height)/4));
   const spacing=matchMedia('(orientation: landscape)').matches?step:height;
   const destX=z.left+(z.width-size)/2;
-  const destY=m.to===25?z.top+(z.height-size)/2:!bottom?z.top+1+n*spacing:z.bottom-1-size-n*spacing;
+  const destY=m.to===25?z.bottom-(b.off[side(t)]+.5)*z.height/15-size/2:!bottom?z.top+1+n*spacing:z.bottom-1-size-n*spacing;
   const dx=destX-x,dy=destY-y;
   const ghost=document.createElement('span');
   ghost.className='stone '+(t===1?'ivory':'onyx');
@@ -183,7 +200,7 @@ async function flyChecker(b,t,m){
     const animation=ghost.animate([
       {transform:'translate(0px,0px) scale(1)',offset:0},
       {transform:'translate('+dx*.5+'px,'+(dy*.5-12)+'px) scale(1.13)',offset:.5},
-      {transform:'translate('+dx+'px,'+dy+'px) scale(1)',offset:1}
+      {transform:'translate('+dx+'px,'+dy+'px) '+(m.to===25?'scale(.85,.28)':'scale(1)'),offset:1}
     ],{duration:250,easing:'cubic-bezier(.25,.65,.25,1)',fill:'forwards'});
     await animation.finished;
   }finally{ghost.remove();if(hide)sourceChip.style.visibility=''}
