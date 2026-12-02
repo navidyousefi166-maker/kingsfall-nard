@@ -42,12 +42,39 @@ function advance(previousSource=null){
   selected=s.playing && !s.winner && previousSource!==null && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource)?previousSource:null;
   render();
 }
+// Add multi-die destinations for one checker, never jump a blocked intermediate point.
+// Each step must belong to a legal continuation of the whole remaining turn.
+function combinedOptions(b,t,ds,source,singles=legal(b,t,ds)){
+  if(source===null||source===undefined||ds.length<2)return singles;
+  const destinations=new Set(singles.filter(m=>m.from===source).map(m=>m.to));
+  const result=[...singles];
+  function walk(board,dice,point,path){
+    if(!dice.length||point===25)return;
+    for(const m of legal(board,t,dice)){
+      if(m.from!==point)continue;
+      const sequence=[...path,m],next=apply(board,t,m),left=remaining(dice,m.d);
+      if(sequence.length>1&&!destinations.has(m.to)){
+        destinations.add(m.to);
+        result.push({from:source,to:m.to,sequence});
+      }
+      if(next.off[side(t)]<15)walk(next,left,m.to,sequence);
+    }
+  }
+  walk(b,ds,source,[]);
+  return result;
+}
 async function play(m){
   if(animating||sending)return;
-  if(online){sendAction('move',{source_point:m.from,target_point:m.to,die:m.d});return}
+  const sequence=m.sequence||[m];
+  if(online){void sendMovesOptimistically(sequence);return}
   const before=s.b,t=s.t;
-  await animateSequence(before,t,[m]);
-  s.b=apply(before,t,m);s.ds=remaining(s.ds,m.d);advance();
+  let board=before,ds=s.ds;
+  for(const step of sequence){
+    if(!legal(board,t,ds).some(x=>x.from===step.from&&x.to===step.to&&x.d===step.d))return;
+    board=apply(board,t,step);ds=remaining(ds,step.d);
+  }
+  await animateSequence(before,t,sequence);
+  s.b=board;s.ds=ds;advance();
 }
 function computer(options){
   if(!s.playing){roll();return}
@@ -687,7 +714,8 @@ addEventListener('pagehide',()=>voiceStop());
 function render(){
   updateChat();updateVoice();
   tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
-  const options=s.playing?legal(s.b,s.t,s.ds):[];
+  const singles=s.playing?legal(s.b,s.t,s.ds):[];
+  const options=s.playing?combinedOptions(s.b,s.t,s.ds,selected,singles):[];
   const playable=!animating&&(online?remote?.phase==='move'&&!remote.tournament_waiting&&remote.seat===s.t&&!sending:!robot()&&!s.winner);
   renderBoard(s.b,options,playable&&s.playing);
   $('black').textContent=name(-1)+' · '+(s.cpu?'کامپیوتر':'بازیکن دوم');
@@ -712,7 +740,7 @@ function render(){
     return;
   }
   showMatchResult();
-  if(robot()&&!s.winner&&!$('dialog').open)timer=setTimeout(()=>computer(options),650);
+  if(robot()&&!s.winner&&!$('dialog').open)timer=setTimeout(()=>computer(singles),650);
 }
 $('roll').onclick=roll;$('settings').onclick=()=>{if(animating)return;clearTimeout(timer);$('dialog').showModal()};
 $('cancel').onclick=()=>$('dialog').close();$('dialog').onclose=render;
@@ -965,20 +993,26 @@ function resumePending(){
 }
 addEventListener('online',resumePending);
 async function sendMoveOptimistically(extra){
-  if(!remote||sending||animating||!s.playing||s.seat!==s.t)return;
-  const move={from:extra.source_point,to:extra.target_point,d:extra.die};
-  const base=pendingMove?projectedQueue(remote,pendingMove):remote;
-  const next=projectMove(base,move);
-  if(!next)return;
+  return sendMovesOptimistically([{from:extra.source_point,to:extra.target_point,d:extra.die}]);
+}
+async function sendMovesOptimistically(sequence){
+  if(!remote||sending||animating||!s.playing||s.seat!==s.t||!sequence.length)return;
+  let base=pendingMove?projectedQueue(remote,pendingMove):remote;
   const p=pendingMove||{game:remote.id,seat:remote.seat,entries:[]};
+  const entries=[...p.entries];
+  for(const move of sequence){
+    const next=projectMove(base,move);
+    if(!next)return;
+    entries.push({revision:base.version,move,expected:next});base=next;
+  }
+  if(entries.length>4)return;
   const first=!pendingMove;
-  rememberMove({...p,entries:[...p.entries,{revision:base.version,move,expected:next}]});
+  rememberMove({...p,entries});
   if(first)retryDelay=800;
-  // Start network processing now, not at the end of the turn or of the animation.
-  const animation=animateSequence(s.b,s.t,[move]);
+  // Enqueue the submoves together locally, send/validate each revision independently.
+  const animation=animateSequence(s.b,s.t,sequence);
   if(!retryTimer)void transmitPending();
   await animation;
-  // Network acknowledgements wait for this animation to finish, never the reverse.
   const prediction=pendingMove?projectedQueue(remote,pendingMove):remote;
   if(prediction){notice='';renderProjection(prediction,null)}
 }
