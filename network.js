@@ -286,3 +286,14 @@ export function listenMatchRevisions(gameId,onRevision,onConnection){
   void connect();
   return subscription;
 }
+
+// Recovery uses the Auth service only; recovery sessions never replace a player's local account.
+export async function requestPasswordRecovery(email){
+ const redirect='https://navidyousefi166-maker.github.io/kingsfall-nard/password-recovery.html';
+ return auth('recover?redirect_to='+encodeURIComponent(redirect),{email:email.trim().toLowerCase()});
+}
+export async function changeRecoveredPassword(access,password){
+ const reply=await fetch(origin+'/auth/v1/user',{method:'PUT',signal:AbortSignal.timeout(10000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({password})});
+ if(!reply.ok){const e=Error('تغییر رمز انجام نشد.');e.status=reply.status;throw e}
+ try{await auth('logout?scope=global',{},access)}catch{}
+}
