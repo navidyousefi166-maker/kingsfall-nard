@@ -156,7 +156,7 @@ class BazaarBilling(private val activity: ComponentActivity, private val web: We
         if (active !== op || !home()) { finish(op, "pending"); return }
         call(op, JSONObject().put("action", "begin").put("sku", op.sku)) { data ->
             val order = data?.optString("order_id") ?: ""
-            if (!UUID.matches(order) || data?.optString("sku") != op.sku ||
+            if (data == null || !UUID.matches(order) || data.optString("sku") != op.sku ||
                 data.optLong("amount_rial", -1) != PRICES[op.sku] || !home()) {
                 finish(op, "unavailable"); return@call
             }
@@ -184,7 +184,7 @@ class BazaarBilling(private val activity: ComponentActivity, private val web: We
         call(op, JSONObject().put("action", "settle").put("sku", info.productId)
             .put("purchaseToken", info.purchaseToken)) { data ->
             // Server must positively confirm both credit and the order ID. Never consume on a failure.
-            if (data?.optBoolean("credited") != true || data.optString("order_id") != info.payload) {
+            if (data == null || !data.optBoolean("credited") || data.optString("order_id") != info.payload) {
                 done(false); return@call
             }
             try {

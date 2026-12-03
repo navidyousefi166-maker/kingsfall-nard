@@ -14,3 +14,5 @@ Both native build flag and server gate must be explicitly enabled before a purch
 - Only release after the whole matrix passes. No changes to the Chess project.
 
 Database rollback test passed for credit, repeat, replay, wrong SKU, both prices, invalid account and direct RPC access. No real purchase was made. SDK build/device tests remain pending.
+
+Candidate Edge Function accepts the documented two consumption states only when purchaseState is paid and the provider's payload matches a server order; unique receipt and account/order checks remain mandatory. This avoids dependence on conflicting legacy examples for the consumption-state mapping. This server change is staged only, not deployed. The signed receipt and API must be tested before deployment. CI compiles an unsigned, billing-disabled candidate; it must never be published as a release.

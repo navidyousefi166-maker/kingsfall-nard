@@ -36,7 +36,10 @@ async function verifyPurchase(sku:string,token:string) {
  if(r.status===401){cached=undefined;throw Error("Bazaar authorization expired; retry");}
  if(!r.ok) throw Error("Bazaar did not verify payment");
  const data=await r.json();
- if(data.purchaseState!==0 || data.consumptionState!==0 || typeof data.developerPayload!=="string" || !uuid.test(data.developerPayload)) throw Error("Purchase is not valid or has been consumed");
+ // Consumption is not evidence of payment: a legitimately paid receipt is still valid
+ // for idempotent reconciliation after consumption. Only the authoritative paid state,
+ // provider-supplied payload and the DB's unique receipt/order checks can grant credit.
+ if(data.purchaseState!==0 || ![0,1].includes(data.consumptionState) || typeof data.developerPayload!=="string" || !uuid.test(data.developerPayload)) throw Error("Purchase is not valid");
  return data.developerPayload;
 }
 Deno.serve(async req=>{
