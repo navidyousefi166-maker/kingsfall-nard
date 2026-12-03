@@ -1,0 +1,19 @@
+{
+  "provider": "cafebazaar",
+  "enabled": false,
+  "rsaPublicKey": "MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwKBrwDUNEqitzGs4nQl3lzSTsPepC6cGKzcpEDJPsPoX5V2hQvZb1487ODUHeeLFmDdZTth7hdTCMsT3mLmf6hP+o0QANyct+eMYB+8PDam6ucetk3KmzpG73JpkWyzLVNe8T1E+lgwmvCecmMc05PEiOvjdNMWPGmPzUMkc6pVp84cJZojLzA8heEMGnV3RPkPSehGWb5MUsBCkV8tRd0Vnnt0S/QkMneQu+UPKnRxtyECAwEAAQ==",
+  "products": [
+    {
+      "sku": "Token20",
+      "tokens": 20,
+      "priceRial": 500000,
+      "consumable": true
+    },
+    {
+      "sku": "tokens_50",
+      "tokens": 50,
+      "priceRial": 1000000,
+      "consumable": true
+    }
+  ]
+}
