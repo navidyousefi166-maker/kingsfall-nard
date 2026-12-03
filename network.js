@@ -297,3 +297,11 @@ export async function changeRecoveredPassword(access,password){
  if(!reply.ok){const e=Error('تغییر رمز انجام نشد.');e.status=reply.status;throw e}
  try{await auth('logout?scope=global',{},access)}catch{}
 }
+
+/** Billing never creates a guest or refreshes a session belonging to a different account. */
+export async function registeredBillingSession(){
+ const email=accountEmail();if(!email)throw Error('Registered account required');
+ const access=await gameToken();
+ if(accountEmail()!==email||!identity(access))throw Error('Account changed');
+ return access;
+}

@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+    id 'org.jetbrains.kotlin.android' version '2.0.21'
+}
+def billingEnabled = providers.gradleProperty('nardBillingEnabled').map { it == 'true' }.getOrElse(false)
+def keyPath = System.getenv('NARD_KEYSTORE')
+def passwordFile = System.getenv('NARD_PASSWORD_FILE')
+def hasReleaseKey = keyPath && passwordFile
+def assetOut = layout.buildDirectory.dir('generated/nardAssets')
+android {
+    namespace 'ir.kingsfall.nard'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ir.kingsfall.nard'
+        minSdk 26
+        targetSdk 35
+        versionCode 13
+        versionName '1.0.12'
+        buildConfigField 'boolean', 'NARD_BILLING_ENABLED', billingEnabled.toString()
+    }
+    buildFeatures { buildConfig true }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDir assetOut
+        }
+    }
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(keyPath)
+                storeType 'PKCS12'
+                storePassword new File(passwordFile).getText('UTF-8').trim()
+                keyAlias 'kingsfall-nard'
+                keyPassword storePassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+}
+tasks.register('copyNardAssets', Sync) {
+    from('..') { include '*.html', '*.js', '*.css', 'bazaar-billing-config.json' }
+    into(assetOut)
+}
+tasks.named('preBuild').configure { dependsOn 'copyNardAssets' }
+dependencies {
+    implementation 'com.github.cafebazaar.Poolakey:poolakey:2.3.0'
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
