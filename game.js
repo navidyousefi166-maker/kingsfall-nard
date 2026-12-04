@@ -27,17 +27,30 @@ async function roll(){
   if(animating||sending||s.playing||s.winner)return;
   unlockDiceAudio();
   if(online){sendAction('roll');return}
+  if(s.opening){localOpeningRoll(1);return}
+  s.openingRolls=null;
   const a=die(),b=die();
   await animateDice([a,b]);
-  if(s.opening&&a===b){s.rolled=[a,b];s.note='تاس شروع مساوی شد. دوباره بریز.';render();return}
-  if(s.opening){s.t=a>b?1:-1;s.opening=false}
   s.ds=a===b?[a,a,a,a]:[a,b];s.rolled=[...s.ds];s.playing=true;s.note='';advance();
+}
+function localOpeningRoll(seat){
+  if(online||!s.opening||s.winner||s.cpu&&seat===-1&&!(s.openingRolls?.[0]))return;
+  const values=s.openingRolls??[0,0],idx=side(seat);
+  if(values[idx])return;
+  unlockDiceAudio();playDiceSound();
+  s.openingRolls=[...values];s.openingRolls[idx]=die();
+  const [a,b]=s.openingRolls;
+  if(a&&b){
+    if(a===b){s.openingRolls=[0,0];s.note='تاس‌ها مساوی شد؛ دوباره تاس بریزید.';render();return}
+    s.t=a>b?1:-1;s.opening=false;s.ds=[a,b];s.rolled=[a,b];s.playing=true;s.note='';advance();return
+  }
+  render();
 }
 function advance(previousSource=null){
   if(s.b.off[side(s.t)]===15){s.winner=s.t;s.playing=false}
   else if(!legal(s.b,s.t,s.ds).length){
     s.note=s.ds.length?name(s.t)+' حرکت قانونی دیگری ندارد.':'';
-    s.t=-s.t;s.playing=false;s.ds=[];
+    s.t=-s.t;s.playing=false;s.ds=[];s.openingRolls=null;
   }
   selected=s.playing && !s.winner && previousSource!==null && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource)?previousSource:null;
   render();
@@ -417,8 +430,8 @@ function tickClock(){
   for(const [key,c] of Object.entries(clocks)){
     const seat=key==='self'?selfSeat:-selfSeat;
     c.dot.dataset.seat=String(seat);
-    const running=!!active&&remote.t===seat;
-    const expired=remote?.end_reason==='timeout'&&remote.winner===-seat;
+    const running=!!active&&(remote.opening_pending||remote.t===seat);
+    const expired=remote?.end_reason==='timeout'&&remote.winner===-seat||remote?.end_reason==='opening_timeout'&&remote.winner!==seat;
     const time=expired?0:running?sec:30;
     c.value.textContent='00:'+String(time).padStart(2,'0');
     c.value.classList.toggle('running',running);
@@ -490,15 +503,15 @@ function showMatchResult(){
   const winner=online?remote?.winner:s.winner;
   const ended=online?remote&&['done','left'].includes(remote.phase):!!winner;
   if(!ended){presentedResult=null;if(resultDialog.open)resultDialog.close();return}
-  if(!winner||animating||sending)return;
+  if((!winner&&!(online&&remote?.end_reason==='opening_timeout'))||animating||sending)return;
   const key=online?remote.id+':'+remote.phase+':'+winner:'local:'+winner;
   if(presentedResult===key)return;
   presentedResult=key;
   const self=online?remote.seat:1, localDuel=!online&&!s.cpu;
-  const win=localDuel||winner===self;
+  const win=!!winner&&(localDuel||winner===self);
   resultDialog.dataset.win=String(win);
   $('result-title').textContent=localDuel?'برد '+name(winner):win?'پیروز شدی!':'این بار باختی';
-  $('result-reason').textContent=online&&remote.end_reason==='timeout'?(win?'زمان حریف تمام شد.':'زمان شما تمام شد.'):online&&remote.phase==='left'?(win?'حریف مسابقه را ترک کرد.':'مسابقه را ترک کردی.'):'تمام ۱۵ مهرهٔ برنده از تخته خارج شدند.';
+  $('result-reason').textContent=online&&remote.end_reason==='opening_timeout'?(!winner?'هیچ‌کدام در مهلت ۳۰ ثانیه تاس نریختید؛ هر دو بازنده شدید.':win?'حریف در مهلت ۳۰ ثانیه تاس نریخت.':'در مهلت ۳۰ ثانیه تاس نریختی.'):online&&remote.end_reason==='timeout'?(win?'زمان حریف تمام شد.':'زمان شما تمام شد.'):online&&remote.phase==='left'?(win?'حریف مسابقه را ترک کرد.':'مسابقه را ترک کردی.'):'تمام ۱۵ مهرهٔ برنده از تخته خارج شدند.';
   $('result-first-label').textContent=localDuel?name(1):'شما';
   $('result-second-label').textContent=localDuel?name(-1):s.cpu?'کامپیوتر':'حریف';
   $('result-first-score').textContent=fa(s.b.off[side(self)])+' / ۱۵';
@@ -712,6 +725,33 @@ voiceJoin.onclick=async()=>{
 };
 addEventListener('pagehide',()=>voiceStop());
 
+// Separate opening dice: white uses the left half, black the right half.
+const openingPads=[1,-1].map((seat,i)=>{
+  const box=document.createElement('div');box.className='opening-pad opening-pad-'+i;box.hidden=true;
+  const label=document.createElement('span');label.className='opening-label';
+  const face=document.createElement('span');face.className='opening-face';face.hidden=true;
+  const btn=document.createElement('button');btn.type='button';btn.className='gold opening-roll';
+  btn.textContent='تاس بریز';
+  btn.onclick=()=>{if(online){if(remote?.opening_pending&&remote.seat===seat&&!remote.opening_rolls?.[i])void roll()}else localOpeningRoll(seat)};
+  box.append(label,face,btn);$('dice-pad').after(box);return {seat,box,label,face,btn}
+});
+function renderOpeningDice(){
+  const pending=online?!!remote?.opening_pending&&remote.phase==='roll':s.opening;
+  const values=online?s.opening_rolls:s.openingRolls;
+  const split=online?pending||!!values&&s.phase==='move':pending||!!values&&s.playing;
+  $('dice-pad').hidden=!!split;
+  for(const [i,p] of openingPads.entries()){
+    p.box.hidden=!split;if(!split)continue;
+    const value=values?.[i]||0;
+    p.label.textContent=online?(remote?.seat===p.seat?'شما':'حریف'):s.cpu?(p.seat===1?'شما':'کامپیوتر'):name(p.seat);
+    p.face.hidden=!value;p.face.textContent=value?'⚀⚁⚂⚃⚄⚅'[value-1]:'';
+    p.face.classList.toggle('spent',!pending&&!!value&&!s.ds.includes(value));
+    p.btn.hidden=!!value||!pending;
+    p.btn.disabled=online?remote?.seat!==p.seat||sending||animating||clockEnd>0&&clockEnd<=performance.now():s.cpu&&p.seat===-1;
+    p.btn.textContent=online&&remote?.seat!==p.seat||!online&&s.cpu&&p.seat===-1?'در انتظار تاس':'تاس بریز';
+  }
+  if(split)$('roll').hidden=true;
+}
 function render(){
   updateChat();updateVoice();
   tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
@@ -733,15 +773,19 @@ function render(){
     $('settings').hidden=!!ended;$('settings').textContent=waiting?'لغو جست‌وجو':'ترک بازی';
     $('black').textContent=name(-1)+' · '+(remote?.seat===-1?'شما':'حریف');
     $('white').textContent=name(1)+' · '+(remote?.seat===1?'شما':'حریف');
-    $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):'نوبت '+name(s.t);
+    $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):remote?.opening_pending?'تاس شروع':'نوبت '+name(s.t);
     $('msg').textContent=notice || (remote?.tournament_waiting?'منتظر ورود حریف به مسابقه تورنمنت…':waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t||pendingMove&&!s.playing?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
     $('roll').disabled=sending;
+    if(remote?.opening_pending&&remote.phase==='roll')$('msg').textContent=notice||(remote.opening_rolls?.[side(remote.seat)]?'منتظر تاس حریف…':remote.opening_round>1?'تاس‌ها مساوی شد؛ دوباره تاس بریز.':'برای تعیین شروع‌کننده، تاس خودت را بریز.');
+    if(ended&&remote.end_reason==='opening_timeout')$('msg').textContent=!remote.winner?'هر دو بازنده شدند.':remote.winner===remote.seat?'حریف تاس نریخت؛ شما برنده شدید.':'تاس نریختی؛ باختی.';
+    renderOpeningDice();
     showMatchResult();
     return;
   }
-  showMatchResult();
-  if(robot()&&!s.winner&&!$('dialog').open)timer=setTimeout(()=>computer(singles),650);
+  renderOpeningDice();showMatchResult();
+  if(s.opening&&s.cpu&&s.openingRolls?.[0]&&!s.openingRolls?.[1]&&!$('dialog').open)timer=setTimeout(()=>localOpeningRoll(-1),650);
+  else if(robot()&&!s.winner&&!$('dialog').open)timer=setTimeout(()=>computer(singles),650);
 }
 $('roll').onclick=roll;$('settings').onclick=()=>{if(animating)return;clearTimeout(timer);$('dialog').showModal()};
 $('cancel').onclick=()=>$('dialog').close();$('dialog').onclose=render;
@@ -751,7 +795,8 @@ async function accept(state,previousSource=null,exactMove=null,skipAnimation=fal
   anchorClock(state);
   if(remote?.version!==state.version || remote?.id!==state.id)selected=null;
   if(!skipAnimation&&remote&&remote.id===state.id){
-    if(remote.phase==='roll'&&state.version!==remote.version&&['move','roll'].includes(state.phase)&&Array.isArray(state.rolled)){
+    if(remote.opening_pending&&state.version!==remote.version){playDiceSound()}
+    else if(remote.phase==='roll'&&state.version!==remote.version&&['move','roll'].includes(state.phase)&&Array.isArray(state.rolled)){
       await animateDice(state.rolled);
     }
     let sequence=exactMove&&boardKey(apply(remote.b,remote.t,exactMove))===boardKey(state.b)?[exactMove]:inferMoves(remote,state);
@@ -759,7 +804,7 @@ async function accept(state,previousSource=null,exactMove=null,skipAnimation=fal
   }
   remote=state;
   refreshMatchAvatars(state);
-  s={...state,cpu:false,opening:false,playing:state.phase==='move'&&!state.tournament_waiting,note:''};
+  s={...state,cpu:false,opening:!!state.opening_pending,playing:state.phase==='move'&&!state.tournament_waiting,note:''};
   if(previousSource!==null && s.playing && state.seat===s.t && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource))selected=previousSource;
   render();
 }
