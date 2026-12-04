@@ -1,1 +1,71 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://bqgrtkziqvxxakeazoee.supabase.co; object-src 'none'; base-uri 'self'"><title>مدیریت | کینگزفال</title><script src="themes.js"></script><link rel="stylesheet" href="style.css"><main class="home"><p id="admin-status">در حال بررسی دسترسی…</p><section id="admin-panel" hidden><header><strong>پنل مدیریت کینگزفال نرد</strong><a href="index.html">خانه</a></header><p>دسترسی مدیر تأیید شد.</p><section style="border:1px solid var(--nard-line);border-radius:14px;padding:16px"><h2>تنظیمات تورنمنت</h2><label for="best-of">فرمت تک‌حذفی</label><select id="best-of" style="display:block;width:100%;margin:12px 0;padding:12px"><option value="1">تک‌حذفی معمولی — یک برد</option><option value="3">Best of 3 — دو برد</option><option value="5">Best of 5 — سه برد</option><option value="7">Best of 7 — چهار برد</option></select><button class="gold" id="save-best-of" type="button" disabled>ذخیره تنظیمات</button><p id="format-status" role="status"></p><small>برای دوره بعد و دوره‌های آینده؛ بدون تغییر دوره در حال اجرا.</small></section></section></main><script type="module" src="admin.js"></script></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://bqgrtkziqvxxakeazoee.supabase.co; object-src 'none'; base-uri 'self'">
+  <title>پنل مدیریت | کینگزفال نرد</title>
+  <script src="themes.js"></script>
+  <style>
+    :root { color-scheme: dark; font-family: Tahoma, system-ui, sans-serif; color: #f3f5ef; background: #0c1716; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 85% 0%, #1d3831, transparent 62%); }
+    main { width: min(100% - 32px, 680px); margin: auto; padding: clamp(24px, 7vh, 68px) 0; }
+    header, .brand, .actions { display: flex; align-items: center; gap: 12px; }
+    header { justify-content: space-between; margin-bottom: 32px; }
+    .brand { font-weight: bold; }
+    .die { position: relative; width: 30px; height: 30px; border: 1px solid #d5b875; border-radius: 8px; transform: rotate(-9deg); }
+    .die::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: #e6cc8b; box-shadow: -7px -7px #e6cc8b, 7px 7px #e6cc8b; }
+    a { color: #d3ded7; text-decoration: none; padding: 12px 0; }
+    a:hover { color: white; text-decoration: underline; }
+    h1 { font-size: clamp(28px, 5vw, 42px); margin: 0 0 20px; }
+    .card { overflow: hidden; background: #162825; border: 1px solid #3c5047; border-radius: 20px; box-shadow: 0 18px 50px #04100e55; }
+    .banner { position: relative; isolation: isolate; overflow: hidden; padding: 26px clamp(18px, 5vw, 36px); background: linear-gradient(110deg, #27473b, #203b33 65%); border-bottom: 1px solid #40584a; }
+    .banner::before { content: ''; position: absolute; z-index: -1; width: 40%; inset: 0 auto 0 0; opacity: .4; background: conic-gradient(from 166deg at 50% 88%, #9f8651 0 28deg, transparent 28deg) 0 0 / 40px 100% repeat-x; mask-image: linear-gradient(to right, black, transparent); }
+    h2 { margin: 0; color: #efd89e; font-size: 23px; }
+    .settings { padding: clamp(18px, 5vw, 36px); }
+    label { display: block; font-weight: bold; margin-bottom: 10px; }
+    select, button { font: inherit; border-radius: 10px; min-height: 48px; }
+    select { width: 100%; padding: 8px 14px; background: #10211e; color: #fff; border: 1px solid #62786d; cursor: pointer; }
+    .hint, #admin-status { color: #c1d0c7; line-height: 1.9; }
+    .hint { margin: 12px 0 24px; font-size: 14px; }
+    .actions { border-top: 1px solid #364b42; padding-top: 20px; flex-wrap: wrap; }
+    button { border: 1px solid #f3d996; padding: 8px 24px; background: #e6c782; color: #292417; font-weight: bold; cursor: pointer; }
+    button:hover:enabled { background: #f0d699; }
+    button:disabled { opacity: .6; cursor: wait; }
+    :focus-visible { outline: 3px solid #f6db96; outline-offset: 3px; }
+    #format-status { margin: 0; color: #e6d6ad; overflow-wrap: anywhere; }
+    @media (max-width: 440px) { .actions button { width: 100%; } header { margin-bottom: 22px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="brand"><span class="die" aria-hidden="true"></span>کینگزفال نرد</span>
+      <a href="index.html">خانه <span aria-hidden="true">←</span></a>
+    </header>
+    <p id="admin-status" role="status">در حال بررسی دسترسی…</p>
+    <section id="admin-panel" hidden>
+      <h1>پنل مدیریت</h1>
+      <section class="card" aria-labelledby="tournament-title">
+        <div class="banner"><h2 id="tournament-title">تنظیمات تورنمنت</h2></div>
+        <div class="settings">
+          <label for="best-of">فرمت مسابقات تک‌حذفی</label>
+          <select id="best-of" aria-describedby="format-hint">
+            <option value="1">تک‌بازی — یک برد برای صعود</option>
+            <option value="3">بهترین از ۳ بازی — دو برد برای صعود</option>
+            <option value="5">بهترین از ۵ بازی — سه برد برای صعود</option>
+            <option value="7">بهترین از ۷ بازی — چهار برد برای صعود</option>
+          </select>
+          <p class="hint" id="format-hint">این فرمت از تورنمنت بعدی اعمال می‌شود.</p>
+          <div class="actions">
+            <button id="save-best-of" type="button" disabled>ذخیره تنظیمات</button>
+            <p id="format-status" role="status"></p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
