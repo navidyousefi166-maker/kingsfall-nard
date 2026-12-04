@@ -16,7 +16,6 @@ function wakePoll(){
  else void refresh();
 }
 const playerName=(s,p)=>s.usernames?.[String(p)]||'بازیکن '+fa(p);
-function enter(id){location.replace('board.html?online&match='+encodeURIComponent(id))}
 function clock(){if(!state)return;const value=state.phase==='open'?state.starts_at:state.match_phase==='ready'?state.deadline:state.next_start;const left=Math.max(0,Math.ceil((Date.parse(value)-server-(performance.now()-anchor))/1000));$('t-clock').textContent=value&&Number.isFinite(left)?[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':'):'--:--:--'}
 function bracket(s){
  const key=JSON.stringify([s.matches,s.me,s.total_rounds,s.usernames]);if(key===signature)return;signature=key;
@@ -56,7 +55,6 @@ function bracket(s){
 }
 function render(s){
  $('t-description').textContent='هر ۸ ساعت یک دوره · '+(s.best_of>1?'Best of '+s.best_of:'تک‌حذفی معمولی')+' · ثبت‌نام رایگان';state=s;server=Date.parse(s.server_now);anchor=performance.now();
- if(s.game_id&&s.match_phase==='playing'){enter(s.game_id);return}
  $('t-count').textContent=fa(s.count);
  $('t-time-label').textContent=s.phase==='open'?'شروع تورنمنت':s.match_phase==='ready'?'در انتظار تشکیل مسابقه':'شروع دوره بعد';
  $('t-date').textContent=s.starts_at?new Date(s.starts_at).toLocaleString('fa-IR'):'';
