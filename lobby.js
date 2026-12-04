@@ -1,4 +1,4 @@
-import {requestGame} from './network.js';
+import {requestGame,enterPreferredMatch} from './network.js?v=priority1';
 
 const button=document.getElementById('quick-play');
 const label=document.getElementById('quick-label');
@@ -25,10 +25,9 @@ async function poll(){
     gameId=state.id;
     if(cancelling && state.phase==='waiting')state=await requestGame('cancel',{game_id:gameId});
     if(state.phase==='move' || state.phase==='roll'){
-      searching=false;
       button.disabled=true;
       status.textContent=state.resumed?'یک مسابقه فعال داری. در حال بازگشت به همان مسابقه…':'حریف پیدا شد. در حال ورود به مسابقه…';
-      location.assign('board.html?online&match='+encodeURIComponent(state.id));
+      await enterPreferredMatch(state.private_room ? state.id : null);
     }else if(state.phase==='waiting'){
       status.textContent='در حال جست‌وجوی حریف…';
     }else{
