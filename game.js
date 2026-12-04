@@ -9,6 +9,14 @@ let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
 const quick=new URLSearchParams(location.search).has('quick');
 let s=fresh(true),selected=null,timer,animating=false;
+let openingReveal=null,openingRevealTimer=null;
+const showingOpening=()=>!!openingReveal;
+function clearOpeningReveal(){clearTimeout(openingRevealTimer);openingRevealTimer=null;openingReveal=null}
+function revealOpening(values){
+  clearOpeningReveal();
+  openingReveal={values:[...values],until:performance.now()+1200};
+  openingRevealTimer=setTimeout(()=>{clearOpeningReveal();render()},1200);
+}
 if(!online)try{const saved=JSON.parse(localStorage.getItem('nard-v1'));if(saved?.b?.p?.length===24){
   if(quick&&!saved.cpu){
     localStorage.setItem('nard-local',JSON.stringify(saved));
@@ -24,7 +32,7 @@ const checkerNames={emerald:['عاجی','مشکی'],sapphire:['مسی','نقره
 const name=t=>(checkerNames[document.documentElement.dataset.nardTheme]||checkerNames.emerald)[side(t)], robot=()=>s.cpu&&s.t===-1&&!s.opening;
 const die=()=>{let a=new Uint8Array(1);do{crypto.getRandomValues(a)}while(a[0]>=252);return 1+a[0]%6};
 async function roll(){
-  if(animating||sending||s.playing||s.winner)return;
+  if(animating||sending||s.playing||s.winner||showingOpening())return;
   unlockDiceAudio();
   if(online){sendAction('roll');return}
   if(s.opening){localOpeningRoll(1);return}
@@ -34,13 +42,14 @@ async function roll(){
   s.ds=a===b?[a,a,a,a]:[a,b];s.rolled=[...s.ds];s.playing=true;s.note='';advance();
 }
 function localOpeningRoll(seat){
-  if(online||!s.opening||s.winner||s.cpu&&seat===-1&&!(s.openingRolls?.[0]))return;
+  if(online||!s.opening||s.winner||showingOpening()||s.cpu&&seat===-1&&!(s.openingRolls?.[0]))return;
   const values=s.openingRolls??[0,0],idx=side(seat);
   if(values[idx])return;
   unlockDiceAudio();playDiceSound();
   s.openingRolls=[...values];s.openingRolls[idx]=die();
   const [a,b]=s.openingRolls;
   if(a&&b){
+    revealOpening([a,b]);
     if(a===b){s.openingRolls=[0,0];s.note='تاس‌ها مساوی شد؛ دوباره تاس بریزید.';render();return}
     s.t=a>b?1:-1;s.opening=false;s.ds=[];s.rolled=[];s.playing=false;s.note=name(s.t)+' شروع می‌کند؛ دو تاس تازه بریز.';render();return
   }
@@ -737,16 +746,16 @@ const openingPads=[1,-1].map((seat,i)=>{
 });
 function renderOpeningDice(){
   const pending=online?!!remote?.opening_pending&&remote.phase==='roll':s.opening;
-  const values=online?s.opening_rolls:s.openingRolls;
-  const split=pending;
+  const values=openingReveal?.values??(online?s.opening_rolls:s.openingRolls);
+  const split=pending||showingOpening();
   $('dice-pad').hidden=!!split;
   for(const [i,p] of openingPads.entries()){
     p.box.hidden=!split;if(!split)continue;
     const value=values?.[i]||0;
     p.label.textContent=online?(remote?.seat===p.seat?'شما':'حریف'):s.cpu?(p.seat===1?'شما':'کامپیوتر'):name(p.seat);
     p.face.hidden=!value;p.face.textContent=value?'⚀⚁⚂⚃⚄⚅'[value-1]:'';
-    p.face.classList.toggle('spent',!pending&&!!value&&!s.ds.includes(value));
-    p.btn.hidden=!!value||!pending;
+    p.face.classList.remove('spent');
+    p.btn.hidden=showingOpening()||!!value||!pending;
     p.btn.disabled=online?remote?.seat!==p.seat||sending||animating||clockEnd>0&&clockEnd<=performance.now():s.cpu&&p.seat===-1;
     p.btn.textContent=online&&remote?.seat!==p.seat||!online&&s.cpu&&p.seat===-1?'در انتظار تاس':'تاس بریز';
   }
@@ -785,14 +794,19 @@ function render(){
     return;
   }
   renderOpeningDice();showMatchResult();
+  if(showingOpening())return;
   if(s.opening&&s.cpu&&s.openingRolls?.[0]&&!s.openingRolls?.[1]&&!$('dialog').open)timer=setTimeout(()=>localOpeningRoll(-1),650);
   else if(robot()&&!s.winner&&!$('dialog').open)timer=setTimeout(()=>computer(singles),650);
 }
 $('roll').onclick=roll;$('settings').onclick=()=>{if(animating)return;clearTimeout(timer);$('dialog').showModal()};
 $('cancel').onclick=()=>$('dialog').close();$('dialog').onclose=render;
-for(const [id,cpu] of [['cpu',true],['local',false]])$(id).onclick=()=>{s=fresh(cpu);selected=null;$('dialog').close();render()};
+for(const [id,cpu] of [['cpu',true],['local',false]])$(id).onclick=()=>{clearOpeningReveal();s=fresh(cpu);selected=null;$('dialog').close();render()};
 async function accept(state,previousSource=null,exactMove=null,skipAnimation=false){
   if(remote && state.id===remote.id && state.version<remote.version)return;
+  if(openingReveal&&remote?.id===state.id&&state.version>remote.version){
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,openingReveal.until-performance.now())));
+    clearOpeningReveal();
+  }else if(remote&&remote.id!==state.id)clearOpeningReveal();
   anchorClock(state);
   if(remote?.version!==state.version || remote?.id!==state.id)selected=null;
   if(!skipAnimation&&remote&&remote.id===state.id){
@@ -802,6 +816,16 @@ async function accept(state,previousSource=null,exactMove=null,skipAnimation=fal
     }
     let sequence=exactMove&&boardKey(apply(remote.b,remote.t,exactMove))===boardKey(state.b)?[exactMove]:inferMoves(remote,state);
     if(sequence.length)await animateSequence(remote.b,remote.t,sequence);
+  }
+  const before=remote;
+  if(state.phase==='roll'&&state.opening_rolls?.length===2){
+    if(!state.opening_pending&&state.opening_rolls.every(x=>x>0)&&(!before||before.id!==state.id||before.opening_pending)){
+      revealOpening(state.opening_rolls);
+    }else if(state.opening_pending&&before?.id===state.id&&state.opening_round>before.opening_round){
+      const known=before.opening_rolls?.find(x=>x>0);
+      const pair=state.rolled?.length===2&&state.rolled[0]===state.rolled[1]?state.rolled:known?[known,known]:null;
+      if(pair)revealOpening(pair);
+    }
   }
   remote=state;
   refreshMatchAvatars(state);
