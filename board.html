@@ -176,6 +176,62 @@ html,body{width:100%;margin:0}
 .match-layout .field .off-count{font-size:clamp(8px,2.1vw,12px);line-height:1.15;text-align:center;direction:ltr;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 .match-layout #off[hidden]{display:none!important}
 
+
+/* Edge-to-edge landscape match: board right, player rail left. Portrait is unchanged. */
+@media (orientation:landscape){
+ html,body{height:100%;min-height:0;overflow:hidden}
+ .match-layout{
+  --rail:clamp(96px,15vw,230px);
+  --avatar-size:clamp(32px,min(18dvh,11vw),126px);
+  position:relative;direction:ltr;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto minmax(0,1fr) auto auto;
+  grid-template-areas:"opponent board" "status board" "self board" "nav board" "chat board";
+  width:100%;max-width:none;height:100vh;height:100dvh;min-height:0;
+  padding:0;margin:0;gap:0;align-items:stretch;overflow:hidden;
+ }
+ .match-layout header{display:none}
+ .match-layout .timed-board{display:contents}
+ .match-layout .board,.match-layout .timed-board .board{
+  grid-area:board;align-self:stretch;justify-self:stretch;box-sizing:border-box;
+  width:100%;height:100%;max-width:none;min-height:0;margin:0;
+  padding:clamp(3px,.65vw,10px);border-radius:clamp(6px,1vw,18px);
+  box-shadow:inset 0 1px 2px var(--nard-rim,#b58f5e);
+ }
+ .match-layout .field{height:100%;width:100%;min-height:0;aspect-ratio:auto}
+ .match-layout .field .point>.stone{width:min(86%,5.5cqw,calc((100vh - 26px)/11));width:min(86%,5.5cqw,calc((100dvh - 26px)/11));max-width:86%;height:auto;max-height:none;aspect-ratio:1}
+ .match-layout .field .captured-stack .stone{width:min(5.5cqw,calc((100dvh - 26px)/11));max-width:none}
+ .match-layout .match-clock-row{direction:rtl;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(2px,1dvh,7px);min-height:0;min-width:0;padding:2px 4px;overflow:hidden;--player-ring:#168df7}
+ .match-layout .match-clock-row[data-player="opponent"]{grid-area:opponent}
+ .match-layout .match-clock-row[data-player="self"]{grid-area:self;--player-ring:#ff3b4e}
+ .match-layout .match-clock-player{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-wrap:nowrap!important;width:100%;min-width:0;gap:2px;font-size:clamp(10px,2.9dvh,18px);line-height:1.2}
+ .match-layout .match-clock-player img,.match-layout .match-clock-player:has(img[hidden])::before{width:var(--avatar-size)!important;height:var(--avatar-size)!important;border:clamp(2px,.55dvh,5px) solid var(--player-ring)!important;border-radius:50%;box-shadow:0 0 10px color-mix(in srgb,var(--player-ring) 45%,transparent);flex:none}
+ .match-layout .match-clock-player:has(img[hidden])::before{content:"\01F464";display:grid;place-items:center;background:var(--nard-bg,#101f1a);font-size:clamp(18px,7dvh,42px)}
+ .match-layout .match-clock-player .match-clock-dot{position:absolute;top:calc(var(--avatar-size) - 10px);right:calc(50% - var(--avatar-size)/2);width:11px;height:11px;border:1px solid #fff8}
+ .match-layout .match-clock-player .match-clock-name{max-width:100%!important;text-align:center}
+ .match-layout .match-clock-player .match-voice-request{position:absolute;bottom:0;z-index:3;max-width:100%!important;padding:2px!important;font-size:9px!important;line-height:1.2!important}
+ .match-layout .match-clock-value{flex:none;min-width:0;width:min(88%,130px);border:2px solid var(--player-ring);border-radius:999px;padding:1px 4px;text-align:center;font-size:clamp(13px,5dvh,29px);line-height:1.2;color:var(--nard-fg,#fbf1db);background:#101014;opacity:1;box-shadow:0 0 8px color-mix(in srgb,var(--player-ring) 30%,transparent)}
+ .match-layout .match-clock-value.running{background:color-mix(in srgb,var(--player-ring) 30%,#101014);border-color:var(--player-ring);color:#fff}
+ .match-layout .match-clock-value.urgent{background:#a82737;border-color:#ef6472;color:#fff}
+ .match-layout .controls{grid-area:status;direction:rtl;text-align:center;display:block;padding:2px 4px;min-height:0;max-height:14dvh;overflow:auto;border-block:1px solid var(--nard-line,#575044)}
+ .match-layout .controls b{font-size:clamp(10px,2.8dvh,16px);line-height:1.25}
+ .match-layout .controls p{font-size:clamp(9px,2.5dvh,13px);line-height:1.25;margin:1px 0}
+ .match-layout .heading{grid-area:nav;margin:0;padding:2px 3px;justify-content:center;direction:rtl;min-height:0}
+ .match-layout .heading>div{display:none}
+ .match-layout .board-nav{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;font-size:clamp(9px,2.4dvh,13px)}
+ .match-layout .board-nav button{padding:2px 5px;font-size:inherit;line-height:1.3}
+ .match-layout .tray{display:none}
+ .match-layout .chat-bottom-actions{grid-area:chat;margin:0;padding:2px 3px;gap:3px;flex-wrap:nowrap;min-height:0;direction:rtl}
+ .match-layout .chat-bottom-actions #match-chat-toggle,.match-layout .chat-bottom-actions #voice-join{min-width:0;min-height:0;padding:3px 2px;font-size:clamp(8px,2.3dvh,12px);white-space:normal;line-height:1.2;border-radius:6px}
+ .match-layout #match-chat-toggle svg{width:13px;height:13px;flex:none}
+ .match-layout .chat-bottom-actions:has(#match-chat-toggle[hidden]):has(#voice-join[hidden]){display:none}
+ .match-layout .match-chat{position:absolute;left:2px;bottom:32px;z-index:12;width:min(310px,55vw);max-height:calc(100dvh - 36px);overflow:auto;direction:rtl;margin:0;background:var(--nard-bg,#101f1a)}
+ .match-layout .match-chat .chat-messages{height:clamp(45px,25dvh,180px)}
+ .match-layout .seats{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;justify-content:space-between;align-items:center;direction:rtl;margin:0;padding:12px 3px;min-height:0;text-align:center}
+ .match-layout .seats b{font-size:clamp(11px,3.8dvh,20px)}
+ .match-layout.has-player-clocks .seats{display:none}
+ .match-layout #dice .die{width:clamp(23px,9dvh,65px);height:clamp(23px,9dvh,65px);font-size:clamp(23px,9dvh,65px)}
+}
+
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
@@ -193,8 +249,8 @@ html,body{width:100%;margin:0}
 </div>
 <h2 id="result-title"></h2><p class="result-reason" id="result-reason"></p>
 <div class="result-scores"><div class="result-score"><span id="result-first-label"></span><b id="result-first-score"></b><span>مهره خارج‌شده</span></div><div class="result-score"><span id="result-second-label"></span><b id="result-second-score"></b><span>مهره خارج‌شده</span></div></div>
-<p id="result-countdown" style="font-size:12px;color:var(--nard-muted)"></p><button type="button" id="result-rematch" class="gold">ریمچ</button><p id="rematch-status" role="status" style="font-size:12px;margin:6px 0"></p><button type="button" class="gold" id="result-next">بازی بعدی</button>
+<p id="result-countdown" style="font-size:12px;color:var(--nard-muted)"></p><button type="button" id="result-rematch" class="gold">ریمچ</button><p id="rematch-status" role="status" style="font-size:12px;margin:6px 0"></p>
 <button type="button" id="result-home">بازگشت به خانه</button>
-<button type="button" class="result-review" id="result-review">مشاهده تخته</button>
+
 </div></dialog>
-</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261202-home-right"></script><script type="module" src="tournament-watch.js?v=20261201-connection-warning"></script></html>
+</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261204-edge-board"></script><script type="module" src="tournament-watch.js?v=20261201-connection-warning"></script></html>

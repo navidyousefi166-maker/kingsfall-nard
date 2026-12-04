@@ -362,15 +362,15 @@ if(online){
   const wrapper=document.createElement('div');wrapper.className='timed-board';
   board.before(wrapper);
   function createClock(key,label){
-    const row=document.createElement('div');row.className='match-clock-row';
+    const row=document.createElement('div');row.className='match-clock-row';row.dataset.player=key;
     const player=document.createElement('span');player.className='match-clock-player';
     const dot=document.createElement('i');dot.className='match-clock-dot';dot.setAttribute('aria-hidden','true');
-    const nameLabel=document.createElement('span');nameLabel.textContent=label;nameLabel.dir='auto';nameLabel.style.cssText='min-width:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    const nameLabel=document.createElement('span');nameLabel.className='match-clock-name';nameLabel.textContent=label;nameLabel.dir='auto';nameLabel.style.cssText='min-width:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
     const avatar=document.createElement('img');avatar.alt='';avatar.hidden=true;avatar.style.cssText='width:44px;height:44px;object-fit:cover;border-radius:50%;border:1px solid var(--nard-line,#456050);flex:none';
     player.append(avatar,dot,nameLabel);
     let voiceRequest=null;
     if(key==='opponent'){
-      voiceRequest=document.createElement('span');voiceRequest.hidden=true;voiceRequest.setAttribute('role','status');
+      voiceRequest=document.createElement('span');voiceRequest.className='match-voice-request';voiceRequest.hidden=true;voiceRequest.setAttribute('role','status');
       voiceRequest.style.cssText='display:inline-flex;align-items:center;gap:4px;max-width:180px;min-width:0;padding:4px 7px;border-radius:9px;border:1px solid var(--nard-line,#456050);background:var(--nard-glow,#244a3c);color:var(--nard-fg,#fbf1db);font-size:10px;font-weight:normal;line-height:1.55';
       const mic=document.createElement('span');mic.textContent='🎙';mic.setAttribute('aria-hidden','true');mic.style.cssText='font-size:17px;flex:none';
       const hint=document.createElement('span');hint.textContent='حریف درخواست می‌کند میکروفون را روشن کنی.';
@@ -453,14 +453,14 @@ async function rematchAction(action){
 }
 function startResultTimer(){
  stopResultTimer();resultUntil=performance.now()+10000;
- $('result-countdown').textContent='بستن خودکار: ۱۰ ثانیه';
- $('result-rematch').hidden=!!(remote?.tournament_id||remote?.lobby_id);$('result-rematch').disabled=false;$('result-rematch').textContent='ریمچ';$('result-next').textContent=remote?.lobby_id?'بازگشت به لابی':remote?.tournament_id?'بازگشت به تورنمنت':'بازی بعدی';$('rematch-status').textContent='';
+ $('result-countdown').textContent='بازگشت به خانه: ۱۰ ثانیه';
+ $('result-rematch').hidden=!!(remote?.tournament_id||remote?.lobby_id);$('result-rematch').disabled=false;$('result-rematch').textContent='ریمچ';$('rematch-status').textContent='';
  let lastPoll=0;
  resultTimer=setInterval(()=>{
   if(!resultDialog.open){stopResultTimer();return}
   const left=Math.max(0,Math.ceil((resultUntil-performance.now())/1000));
-  $('result-countdown').textContent='بستن خودکار: '+fa(left)+' ثانیه';
-  if(left===0){stopResultTimer();if(online)void closeResult(remote?.lobby_id?'room.html?return=1':remote?.tournament_id?'tournament.html':null);else resultDialog.close();return}
+  $('result-countdown').textContent='بازگشت به خانه: '+fa(left)+' ثانیه';
+  if(left===0){stopResultTimer();if(!rematchLeaving){if(online&&remote?.id&&!remote.tournament_id&&!remote.lobby_id)void requestRematch(remote.id,'decline').catch(()=>{});location.replace('./')}return}
   if(online&&!remote?.tournament_id&&!remote?.lobby_id&&performance.now()-lastPoll>=900){lastPoll=performance.now();void rematchAction('status')}
  },200);
  if(online&&!remote?.tournament_id&&!remote?.lobby_id)void rematchAction('status');
@@ -483,7 +483,7 @@ $('result-rematch').onclick=()=>{
  if(online){$('result-rematch').disabled=true;void rematchAction('offer')}
  else{resultDialog.close();s=fresh(s.cpu);selected=null;presentedResult=null;render()}
 };
-resultDialog.addEventListener('cancel',e=>{e.preventDefault();void closeResult()});
+resultDialog.addEventListener('cancel',e=>{e.preventDefault()});
 resultDialog.addEventListener('close',stopResultTimer);
 function showMatchResult(){
   const winner=online?remote?.winner:s.winner;
@@ -514,12 +514,7 @@ function showMatchResult(){
   if($('dialog').open)$('dialog').close();
   if(!resultDialog.open){resultDialog.showModal();startResultTimer()}
 }
-$('result-review').onclick=()=>void closeResult();
-$('result-home').onclick=()=>void closeResult(remote?.lobby_id?'room.html?return=1':'./');
-$('result-next').onclick=()=>{
-  if(online){void closeResult(remote?.lobby_id?'room.html?return=1':remote?.tournament_id?'tournament.html':'./?search');return}
-  resultDialog.close();s=fresh(s.cpu);selected=null;presentedResult=null;render();
-};
+$('result-home').onclick=()=>void closeResult('./');
 // Chat traffic uses a separate RPC; it never acquires the gameplay request lock.
 const chatToggle=$('match-chat-toggle'),chatPanel=$('match-chat'),chatList=$('match-chat-messages'),chatInput=$('match-chat-input'),chatSend=$('match-chat-send'),chatStatus=$('match-chat-status');
 let chatGame=null,chatCursor=0,chatUnread=0,chatTimer=null,chatBusy=false,chatClosed=false,chatMuted=false;
@@ -734,7 +729,7 @@ function render(){
   if(online){
     const waiting=!remote||remote.phase==='waiting'||remote.tournament_waiting;
     const ended=remote&&['left','done'].includes(remote.phase);
-    $('settings').textContent=ended?'بازی بعدی':waiting?'لغو جست‌وجو':'ترک بازی';
+    $('settings').hidden=!!ended;$('settings').textContent=waiting?'لغو جست‌وجو':'ترک بازی';
     $('black').textContent=name(-1)+' · '+(remote?.seat===-1?'شما':'حریف');
     $('white').textContent=name(1)+' · '+(remote?.seat===1?'شما':'حریف');
     $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):'نوبت '+name(s.t);
@@ -1035,7 +1030,7 @@ if(online){
   s=fresh(false);
   $('settings').onclick=async()=>{
     if(animating||sending||pendingMove)return;
-    if(remote&&['done','left'].includes(remote.phase)){location.assign(remote.lobby_id?'room.html?return=1':remote.tournament_id?'tournament.html':'./?search');return}
+    if(remote&&['done','left'].includes(remote.phase)){location.assign('./');return}
     if(remote && remote.phase!=='waiting' && !confirm('از مسابقه خارج شوی؟ برد به حریف می‌رسد.'))return;
     if(remote){await sendAction('leave');if(remote.winner||remote.phase!=='left')return}
     location.assign('./');
