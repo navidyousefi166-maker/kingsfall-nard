@@ -1,4 +1,4 @@
-import {accountEmail,enterAccount,signOutAccount,getAvatars,setAvatar,profileUsername,tokenWallet} from './network.js';
+import {accountEmail,enterAccount,signOutAccount,getAvatars,setAvatar,profileUsername,tokenWallet,isNardAdmin} from './network.js';
 const $=id=>document.getElementById(id);
 const dialog=$('auth-dialog'),sign=$('sign-in'),form=$('auth-form'),email=$('auth-email'),password=$('auth-password'),message=$('auth-message');
 let busy=false,avatarEpoch=0;
@@ -73,7 +73,11 @@ avatarButton.onclick=()=>{if(!busy&&accountEmail())avatarFile.click()};
 avatarFile.onchange=async()=>{const file=avatarFile.files[0];avatarFile.value='';if(!file||busy||!accountEmail())return;setBusy(true);++avatarEpoch;message.textContent='در حال ذخیره عکس…';try{const data=await compressAvatar(file);await setAvatar(data);paintAvatar(data);message.textContent='عکس پروفایل ذخیره شد.'}catch(e){message.textContent=e.message||'ذخیره عکس انجام نشد.'}finally{setBusy(false)}};
 avatarRemove.onclick=async()=>{if(busy||!accountEmail())return;setBusy(true);++avatarEpoch;try{await setAvatar(null);paintAvatar(null);message.textContent='عکس پروفایل حذف شد.'}catch(e){message.textContent=e.message}finally{setBusy(false)}};
 
+const adminLink=document.createElement('a');adminLink.href='admin.html';adminLink.textContent='مدیریت';adminLink.className='gold';adminLink.style.cssText='display:none;padding:7px 12px;text-decoration:none';sign.before(adminLink);let adminEpoch=0;
+async function refreshAdmin(){const e=++adminEpoch;adminLink.style.display='none';try{if(await isNardAdmin()&&e===adminEpoch&&accountEmail())adminLink.style.display='inline-flex'}catch{}}
+addEventListener('storage',()=>void refreshAdmin());
 function refresh(){
+ void refreshAdmin();
  const current=accountEmail();
  paintHeader();
  $('auth-title').textContent=current?'حساب کاربری':'ورود یا ثبت‌نام';
