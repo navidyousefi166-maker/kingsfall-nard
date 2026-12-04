@@ -189,7 +189,7 @@ export async function lobbyAvatars(roomId){return avatarRPC('nard_lobby_avatars'
 export async function roomPrice(){const r=await fetch(origin+'/rest/v1/rpc/nard_room_price',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت قیمت ناموفق بود.');return r.json()}
 export async function tokenWallet(){const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_token_wallet',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت موجودی ناموفق بود.');return r.json()}
 
-export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nard_leaderboard',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دریافت جدول ناموفق بود.');return r.json()}
+export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nard_league_leaderboard',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دریافت جدول ناموفق بود.');return r.json()}
 
 export function listenMatchRevisions(gameId,onRevision,onConnection){
   // Supabase Realtime protocol v1: only subscribe to private revision notifications.
@@ -306,3 +306,16 @@ export async function isNardAdmin(){
 }
 
 export async function adminTournament(bestOf=null){if(!accountEmail())throw Error('ورود لازم است.');const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_admin_tournament',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({p_best_of:bestOf}),cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دسترسی یا ذخیره تنظیمات ناموفق بود.');return r.json()}
+
+export async function leagueRequest(action) {
+  const access = await gameToken();
+  const response = await fetch(origin + '/rest/v1/rpc/nard_league', {
+    method: 'POST',
+    headers: {apikey, Authorization: 'Bearer ' + access, 'Content-Type': 'application/json'},
+    body: JSON.stringify({action}),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw Error('ارتباط با لیگ برقرار نشد.');
+  return response.json();
+}
