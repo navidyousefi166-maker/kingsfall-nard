@@ -319,3 +319,15 @@ export async function leagueRequest(action) {
   if (!response.ok) throw Error('ارتباط با لیگ برقرار نشد.');
   return response.json();
 }
+
+export function matchSessionKey(){
+ const session=read(accountKey)||read(guestKey);
+ return session?.access_token?identity(session.access_token):null;
+}
+export async function matchRoute(){
+ if(!matchSessionKey())return {};
+ const access=await gameToken();
+ const response=await fetch(origin+'/rest/v1/rpc/nard_match_route',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw Error('Match route unavailable');
+ return response.json();
+}

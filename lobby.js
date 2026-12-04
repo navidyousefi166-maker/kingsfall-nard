@@ -1,4 +1,5 @@
-import {requestGame} from './network.js';
+import {requestGame} from './network.js?v=20261204-route';
+import {routeMatch} from './tournament-watch.js?v=20261204-route';
 
 const button=document.getElementById('quick-play');
 const label=document.getElementById('quick-label');
@@ -21,14 +22,13 @@ async function poll(){
   busy=true;
   clearTimeout(timer);
   try{
+    if(await routeMatch({explicit:true})){searching=false;return;}
     let state=gameId?await requestGame('status',{game_id:gameId}):await requestGame('join');
     gameId=state.id;
     if(cancelling && state.phase==='waiting')state=await requestGame('cancel',{game_id:gameId});
     if(state.phase==='move' || state.phase==='roll'){
-      searching=false;
-      button.disabled=true;
       status.textContent=state.resumed?'یک مسابقه فعال داری. در حال بازگشت به همان مسابقه…':'حریف پیدا شد. در حال ورود به مسابقه…';
-      location.assign('board.html?online&match='+encodeURIComponent(state.id));
+      if(await routeMatch({explicit:true})){searching=false;button.disabled=true;}
     }else if(state.phase==='waiting'){
       status.textContent='در حال جست‌وجوی حریف…';
     }else{

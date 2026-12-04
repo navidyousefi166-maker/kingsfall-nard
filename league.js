@@ -1,4 +1,5 @@
-import {accountEmail, leagueRequest} from './network.js?v=league1';
+import {accountEmail, leagueRequest} from './network.js?v=20261204-route';
+import {routeMatch} from './tournament-watch.js?v=20261204-route';
 
 const page = document.querySelector('#league');
 const join = document.querySelector('#join');
@@ -64,10 +65,7 @@ async function refresh(action) {
     const data = await leagueRequest(action || (page ? 'status' : 'watch'));
     if (email !== accountEmail()) return;
     const game = data.game || data.fixtures?.find(f => f.game)?.game;
-    if (game && new URLSearchParams(location.search).get('match') !== game) {
-      location.replace('board.html?online&league=1&match=' + encodeURIComponent(game));
-      return;
-    }
+    if (game && await routeMatch()) return;
     if (page) render(data);
     delay = data.state === 'new' && !page ? 30000 : 5000;
   } catch {

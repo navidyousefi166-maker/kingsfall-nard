@@ -16,7 +16,8 @@ function wakePoll(){
  else void refresh();
 }
 const playerName=(s,p)=>s.usernames?.[String(p)]||'بازیکن '+fa(p);
-function enter(id){location.replace('board.html?online&match='+encodeURIComponent(id))}
+import {routeMatch} from './tournament-watch.js?v=20261204-route';
+function enter(){void routeMatch().catch(()=>{})}
 function clock(){if(!state)return;const value=state.phase==='open'?state.starts_at:state.match_phase==='ready'?state.deadline:state.next_start;const left=Math.max(0,Math.ceil((Date.parse(value)-server-(performance.now()-anchor))/1000));$('t-clock').textContent=value&&Number.isFinite(left)?[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':'):'--:--:--'}
 function bracket(s){
  const key=JSON.stringify([s.matches,s.me,s.total_rounds,s.usernames]);if(key===signature)return;signature=key;

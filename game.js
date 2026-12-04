@@ -1,3 +1,4 @@
+import {routeMatch} from './tournament-watch.js?v=20261204-route';
 import {checkerPlacement,checkerCapture} from './checker-audio.js';
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
@@ -437,7 +438,7 @@ async function rematchAction(action){
  try{
   const result=await requestRematch(remote.id,action);
   if(result.state==='matched'&&result.id){
-   rematchLeaving=true;stopResultTimer();location.replace('board.html?online&match='+encodeURIComponent(result.id));return;
+   if(await routeMatch({explicit:true})){rematchLeaving=true;stopResultTimer();return;}
   }
   if(!resultDialog.open)return;
   const btn=$('result-rematch'),msg=$('rematch-status');
@@ -473,7 +474,7 @@ async function closeResult(destination=null){
   if(rematchLeaving)return;
   try{
    const result=await requestRematch(remote.id,'decline');
-   if(result.state==='matched'&&result.id){rematchLeaving=true;location.replace('board.html?online&match='+encodeURIComponent(result.id));return}
+   if(result.state==='matched'&&result.id&&await routeMatch({explicit:true})){rematchLeaving=true;return}
   }catch{}
  }
  if(resultDialog.open)resultDialog.close();

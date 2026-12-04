@@ -83,7 +83,8 @@ $('room-public-form').onsubmit=e=>{e.preventDefault();openPayment('create_public
 $('directory-refresh').onclick=()=>void refreshDirectory(true);
 $('room-publish-toggle').onclick=()=>{const f=$('room-publish-form');f.hidden=!f.hidden;if(!f.hidden)$('room-publish-name').focus()};
 $('room-publish-form').onsubmit=e=>{e.preventDefault();if(state?.owner_id!==state?.me||state?.is_public)return;void request('publish',{message:$('room-publish-name').value.trim()})};
-function goGame(id){if(leaving)return;leaving=true;void leaveVoice(false);location.replace('board.html?online&match='+encodeURIComponent(id))}
+import {routeMatch} from './tournament-watch.js?v=20261204-route';
+async function goGame(id){if(leaving)return;try{if(await routeMatch({explicit:true})){leaving=true;void leaveVoice(false)}}catch{}}
 function render(s){
  if(leaving)return;
  state=s;
