@@ -8,6 +8,7 @@
 <script src="themes.js"></script><link rel="stylesheet" href="style.css">
 <style>
 .league{max-width:680px;margin:auto;padding:20px;color:var(--nard-fg,#faf3df);line-height:1.75}.league a{color:inherit}.league header,.fixture{display:flex;justify-content:space-between;align-items:center;gap:12px}.league h1{margin:28px 0 0}.league h2{font-size:18px}.league section{padding:16px;margin:15px 0;border-radius:16px;border:1px solid var(--nard-line,#476557);background:var(--nard-bg,#182922)}.league table{width:100%;border-collapse:collapse;text-align:start}.league th,.league td{text-align:center;padding:7px 3px;border-bottom:1px solid var(--nard-line,#476557)}.league td:nth-child(2){text-align:start;overflow-wrap:anywhere}.league tr.mine{background:#d5b36724;color:var(--nard-accent,#efd18c)}.fixture{flex-wrap:wrap;border-top:1px solid var(--nard-line,#476557);padding:10px 0}.fixture small{display:block}.league [hidden]{display:none!important}.league #level{color:var(--nard-accent,#efd18c)}
+.night-block{margin:14px 0;padding:12px;border:1px solid var(--nard-line,#476557);border-radius:12px}.night-block h3{margin:0 0 8px;font-size:15px;color:var(--nard-accent,#efd18c)}.night-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:9px 5px;border-top:1px solid var(--nard-line,#476557);text-align:center}.night-match.mine{background:#d5b36724;border-radius:8px}.night-match .player{overflow-wrap:anywhere;font-size:14px}.night-match .winner{color:var(--nard-accent,#efd18c);font-weight:bold}.night-match .score{font-weight:bold;white-space:nowrap;direction:ltr}.night-match .state{display:block;font-size:11px;font-weight:normal;direction:rtl;opacity:.8}.night-block[open] summary{margin-bottom:8px}.night-block summary{cursor:pointer;font-weight:bold}
 </style>
 </head>
 <body><main id="league" class="league">
@@ -19,4 +20,5 @@
 <section id="group" hidden><h2>جدول گروه من</h2><table><thead><tr><th>رتبه</th><th>بازیکن</th><th>لول لیگ</th><th>امتیاز</th><th>تفاضل دست</th></tr></thead><tbody></tbody></table>
 <small>در امتیاز مساوی، تفاضل دست و سپس ترتیب ثبت‌نام رتبه را تعیین می‌کند.</small></section>
 <section id="schedule" hidden><h2>بازی‌های من</h2><div id="fixtures"></div></section>
-</main><script type="module" src="league.js?v=20261204-route"></script></body><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>
+<section id="group-schedule" hidden><h2>مسابقات هر شب لیگ من</h2><p>نتایج همهٔ بازی‌های گروه در سری دو برد از سه دست</p><div id="group-fixtures"></div></section>
+</main><script type="module" src="league.js?v=20261204-nightly-results"></script></body><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>
