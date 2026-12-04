@@ -9,7 +9,7 @@ html,body{width:100%;margin:0}
 .match-layout .board{width:100%;min-width:0;overflow:hidden;padding:clamp(5px,1.3vw,12px);margin:0 auto}
 .match-layout .field{width:100%;min-width:0;min-height:0;height:auto;aspect-ratio:1.75;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,.42fr) repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));overflow:hidden;container-type:inline-size}
 .match-layout .point{min-width:0;min-height:0;width:100%;height:100%;padding:1px 0;gap:0;overflow:hidden}
-.match-layout .stone{box-sizing:border-box;flex:0 0 auto;width:65%;width:min(86%,5.2cqw);height:auto;max-height:none;max-width:86%;aspect-ratio:1;line-height:1;font-size:clamp(9px,2.4vw,13px)}
+.match-layout .stone{box-sizing:border-box;flex:0 0 auto;width:74%;width:min(94%,5.55cqw);height:auto;max-height:none;max-width:94%;aspect-ratio:1;line-height:1;font-size:clamp(9px,2.4vw,13px)}
 .match-layout .controls>*{min-width:0}
 .match-layout .controls p{overflow-wrap:anywhere}
 .match-layout .actions{max-width:none;min-width:0}
@@ -32,7 +32,7 @@ html,body{width:100%;margin:0}
  .match-layout .seats b{overflow-wrap:anywhere}
  .match-layout .board{border-radius:8px}
  .match-layout .field{aspect-ratio:1.40}
- .match-layout .stone{width:80%;width:min(85%,6.3cqw);font-size:10px}
+ .match-layout .stone{width:90%;width:min(94%,6.85cqw);font-size:10px}
  .match-layout .controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:18px 0 10px}
  .match-layout .controls b{font-size:15px}
  .match-layout .controls p{font-size:12px;line-height:1.6;margin:3px 0}
@@ -87,9 +87,9 @@ html,body{width:100%;margin:0}
 /* Captured checkers occupy the physical center bar, one color per half. */
 .match-layout .field .captured-stack{grid-column:7;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-width:0;min-height:0;width:100%;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;opacity:1;pointer-events:none}
 .match-layout .field .captured-stack:not(:disabled){pointer-events:auto;cursor:pointer}
-.match-layout .field .captured-stack .stone{width:5.2cqw;max-width:none;flex:none;pointer-events:none}
+.match-layout .field .captured-stack .stone{width:5.55cqw;max-width:none;flex:none;pointer-events:none}
 .match-layout .field .captured-stack.bar-selected .stone:last-child{outline:2px solid var(--nard-accent,#edcd90);outline-offset:-2px}
-@media (orientation:portrait) and (max-width:700px){.match-layout .field .captured-stack .stone{width:6.3cqw}}
+@media (orientation:portrait) and (max-width:700px){.match-layout .field .captured-stack .stone{width:6.85cqw}}
 @media (orientation:landscape) and (max-height:600px){.match-layout .field .captured-stack .stone{width:4.6cqw}}
 
 /* Online clocks stay immediately above and below the same board in every orientation. */
@@ -198,8 +198,8 @@ html,body{width:100%;margin:0}
   box-shadow:inset 0 1px 2px var(--nard-rim,#b58f5e);
  }
  .match-layout .field{height:100%;width:100%;min-height:0;aspect-ratio:auto}
- .match-layout .field .point>.stone{width:min(86%,5.5cqw,calc((100vh - 26px)/11));width:min(86%,5.5cqw,calc((100dvh - 26px)/11));max-width:86%;height:auto;max-height:none;aspect-ratio:1}
- .match-layout .field .captured-stack .stone{width:min(5.5cqw,calc((100dvh - 26px)/11));max-width:none}
+ .match-layout .field .point>.stone{width:min(94%,6.5cqw,calc((100vh - 26px)/10));width:min(94%,6.5cqw,calc((100dvh - 26px)/10));max-width:94%;height:auto;max-height:none;aspect-ratio:1}
+ .match-layout .field .captured-stack .stone{width:min(6.5cqw,calc((100vh - 26px)/10));width:min(6.5cqw,calc((100dvh - 26px)/10));max-width:none}
  .match-layout .match-clock-row{direction:rtl;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(2px,1dvh,7px);min-height:0;min-width:0;padding:2px 4px;overflow:hidden;--player-ring:#168df7}
  .match-layout .match-clock-row[data-player="opponent"]{grid-area:opponent}
  .match-layout .match-clock-row[data-player="self"]{grid-area:self;--player-ring:#ff3b4e}
