@@ -1,4 +1,4 @@
-import {lobbyRequest,publicLobbies,lobbyAvatars,roomPrice,tokenWallet} from './network.js';
+import {lobbyRequest,publicLobbies,lobbyAvatars,roomPrice,tokenWallet,enterPreferredMatch} from './network.js?v=priority1';
 import {initVoice,updateVoice,leaveVoice} from './room-voice.js';
 const $=id=>document.getElementById(id);
 let state=null,busy=false,leaving=false,everJoined=new URLSearchParams(location.search).has('return'),anchor=0,server=0,expires=0,chatKey='',membersKey='';
@@ -83,13 +83,13 @@ $('room-public-form').onsubmit=e=>{e.preventDefault();openPayment('create_public
 $('directory-refresh').onclick=()=>void refreshDirectory(true);
 $('room-publish-toggle').onclick=()=>{const f=$('room-publish-form');f.hidden=!f.hidden;if(!f.hidden)$('room-publish-name').focus()};
 $('room-publish-form').onsubmit=e=>{e.preventDefault();if(state?.owner_id!==state?.me||state?.is_public)return;void request('publish',{message:$('room-publish-name').value.trim()})};
-function goGame(id){if(leaving)return;leaving=true;void leaveVoice(false);location.replace('board.html?online&match='+encodeURIComponent(id))}
+async function goGame(id){if(leaving)return;leaving=true;try{await enterPreferredMatch(id);void leaveVoice(false)}finally{leaving=false}}
 function render(s){
  if(leaving)return;
  state=s;
  if(s.phase!=='lobby'){if(everJoined){leaving=true;void leaveVoice(false);location.replace(s.kicked?'./?roomclosed=1&kicked=1':'./?roomclosed=1');return}$('room-entry').hidden=false;$('room-directory').hidden=false;$('room-live').hidden=true;void refreshDirectory();return}
  everJoined=true;document.querySelector('.room-page').classList.add('in-room');
- if(s.game_id){goGame(s.game_id);return}
+ if(s.game_id){void goGame(s.game_id).catch(()=>{});return}
  $('room-entry').hidden=true;$('room-directory').hidden=true;$('room-live').hidden=false;
  $('room-title').textContent=s.is_public?s.name:'لابی خصوصی';$('private-invite').hidden=!!s.is_public;
  const canPublish=s.owner_id===s.me&&!s.is_public;$('room-publish-controls').hidden=!canPublish;if(!canPublish)$('room-publish-form').hidden=true;
