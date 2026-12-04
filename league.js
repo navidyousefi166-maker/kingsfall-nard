@@ -7,6 +7,8 @@ const info = document.querySelector('#info');
 const fa = n => Number(n).toLocaleString('fa-IR');
 const date = new Intl.DateTimeFormat('fa-IR', {timeZone:'Asia/Tehran', weekday:'long', month:'long', day:'numeric'});
 let busy = false;
+let joining = false;
+let pendingJoinEmail = null;
 let timer;
 let previous = '';
 let delay = 5000;
@@ -85,12 +87,14 @@ function render(data) {
   }));
 }
 
-async function refresh(action) {
+async function refresh() {
   if (busy || document.hidden) return;
   clearTimeout(timer);
   busy = true;
-  if (join) join.disabled = true;
   const email = accountEmail();
+  joining = !!email && pendingJoinEmail === email;
+  pendingJoinEmail = null;
+  const action = joining ? 'join' : (page ? 'status' : 'watch');
   try {
     if (!email) {
       if (page) {
@@ -101,23 +105,32 @@ async function refresh(action) {
       }
       return;
     }
-    const data = await leagueRequest(action || (page ? 'status' : 'watch'));
+    const data = await leagueRequest(action);
     if (email !== accountEmail()) return;
     const game = data.game || data.fixtures?.find(f => f.game)?.game;
     if (game && await routeMatch()) return;
     if (page) render(data);
     delay = data.state === 'new' && !page ? 30000 : 5000;
   } catch {
-    if (page) info.textContent = 'دریافت اطلاعات لیگ ناموفق بود. در حال تلاش دوباره…';
+    if (page) info.textContent = joining ? 'ثبت‌نام تأیید نشد؛ وضعیت دوباره بررسی می‌شود.' : 'دریافت اطلاعات لیگ ناموفق بود. در حال تلاش دوباره…';
     delay = Math.min(delay * 2, 30000);
   } finally {
     busy = false;
-    if (join) join.disabled = false;
-    timer = setTimeout(() => refresh(), delay);
+    joining = false;
+    if (pendingJoinEmail && pendingJoinEmail === accountEmail() && !document.hidden) {
+      void refresh();
+    } else {
+      timer = setTimeout(() => refresh(), delay);
+    }
   }
 }
 
-if (page) join.addEventListener('click', () => refresh('join'));
+if (page) join.addEventListener('click', () => {
+  const email = accountEmail();
+  if (!email || joining || pendingJoinEmail === email || join.hidden) return;
+  pendingJoinEmail = email;
+  void refresh();
+});
 document.addEventListener('visibilitychange', () => refresh());
 addEventListener('pageshow', () => refresh());
 refresh();
