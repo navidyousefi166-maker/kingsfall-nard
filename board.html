@@ -232,6 +232,14 @@ html,body{width:100%;margin:0}
  .match-layout #dice .die{width:clamp(23px,9dvh,65px);height:clamp(23px,9dvh,65px);font-size:clamp(23px,9dvh,65px)}
 }
 
+
+/* Independent opening dice on the two halves of the board. */
+.opening-pad{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;direction:rtl}
+.opening-pad-0{left:23%}.opening-pad-1{left:69.6%}
+.opening-label{font-size:clamp(10px,2.4vmin,15px);font-weight:bold;white-space:nowrap;color:#fff4db;text-shadow:0 1px 3px #000;background:#172b25c9;border-radius:4px;padding:1px 5px}
+.opening-face{display:grid;place-items:center;width:clamp(24px,8vmin,62px);height:clamp(24px,8vmin,62px);font:clamp(24px,8vmin,62px)/1 Arial;background:#f5ead1;color:#2b342e;border:1px solid #d8c29b;border-radius:6px;box-shadow:0 2px 3px #0009}
+.opening-roll{pointer-events:auto;font-size:clamp(10px,2.6vmin,15px);padding:4px 8px;white-space:nowrap}
+.opening-roll:disabled{opacity:.55;pointer-events:none}
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
@@ -253,4 +261,4 @@ html,body{width:100%;margin:0}
 <button type="button" id="result-home">بازگشت به خانه</button>
 
 </div></dialog>
-</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261204-route"></script><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>
+</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261204-opening-dice"></script><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>
