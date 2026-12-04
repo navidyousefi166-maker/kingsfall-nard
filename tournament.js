@@ -44,7 +44,7 @@ function bracket(s){
   else{if(p===s.me)row.classList.add('me');if(m.phase==='done'){const win=p===m.winner;row.classList.add(win?'winner':'loser');mark.textContent=win?'✓':'×'}}
   row.append(token,label,mark);card.append(row);
  }
- const meta=document.createElement('div');meta.className='match-meta';meta.textContent=({pending:'در انتظار تعیین حریف',ready:'در انتظار تشکیل مسابقه',playing:'در حال بازی',done:m.winner==null?'بدون برنده':m.p1==null||m.p2==null?'صعود بدون مسابقه':'پایان یافت'})[m.phase]||'';card.append(meta);
+ const meta=document.createElement('div');meta.className='match-meta';meta.textContent=({pending:'در انتظار تعیین حریف',ready:'در انتظار تشکیل مسابقه',playing:'در حال بازی',done:m.winner==null?'بدون برنده':m.p1==null||m.p2==null?'صعود بدون مسابقه':'پایان یافت'})[m.phase]||'';if(m.p1!=null&&m.p2!=null)meta.textContent+=' · '+fa(m.wins1||0)+'–'+fa(m.wins2||0);card.append(meta);
  if(r>1){const line=document.createElement('i');line.className='incoming'+(m.p1!=null&&m.p2!=null?' advanced':'');card.append(line)}
  if(r<s.total_rounds){const line=document.createElement('i');line.className='line '+(i%2?'upper':'lower')+(m.phase==='done'&&m.winner!=null?' advanced':'');line.style.height=(step/2)+'px';card.append(line)}
  area.append(card);
@@ -55,7 +55,7 @@ function bracket(s){
  $('t-focus').onclick=()=>{if(!focus)return;const a=focus.getBoundingClientRect(),b=scroll.getBoundingClientRect();scroll.scrollTo({left:scroll.scrollLeft+a.left-b.left-(scroll.clientWidth-a.width)/2,top:scroll.scrollTop+a.top-b.top-(scroll.clientHeight-a.height)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 }
 function render(s){
- state=s;server=Date.parse(s.server_now);anchor=performance.now();
+ $('t-description').textContent='هر ۸ ساعت یک دوره · '+(s.best_of>1?'Best of '+s.best_of:'تک‌حذفی معمولی')+' · ثبت‌نام رایگان';state=s;server=Date.parse(s.server_now);anchor=performance.now();
  if(s.game_id&&s.match_phase==='playing'){enter(s.game_id);return}
  $('t-count').textContent=fa(s.count);
  $('t-time-label').textContent=s.phase==='open'?'شروع تورنمنت':s.match_phase==='ready'?'در انتظار تشکیل مسابقه':'شروع دوره بعد';
