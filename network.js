@@ -191,14 +191,14 @@ export async function tokenWallet(){const access=await gameToken();const r=await
 
 export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nard_league_leaderboard',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دریافت جدول ناموفق بود.');return r.json()}
 
-export function listenMatchRevisions(gameId,onRevision,onConnection){
+function listenPrivateRevisions(channel,validId,onRevision,onConnection){
   // Supabase Realtime protocol v1: only subscribe to private revision notifications.
   // Receive server-committed snapshots; never send board state or moves from the client.
-  const topic='realtime:nard:game:'+gameId;
+  const topic='realtime:'+channel;
   let ws=null,stopped=false,paused=false,opening=false,joined=false,generation=0;
   let ref=0,joinRef=null,heartbeatRef=null,access=null,account=null;
   let reconnectTimer=null,joinTimer=null,heartbeatTimer=null,backoff=800;
-  const validId=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(gameId);
+
   function connected(value){
     if(joined===value)return;
     joined=value;onConnection(value);
@@ -285,6 +285,15 @@ export function listenMatchRevisions(gameId,onRevision,onConnection){
   };
   void connect();
   return subscription;
+}
+
+const validRevisionId=id=>typeof id==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+export function listenMatchRevisions(gameId,onRevision,onConnection){
+ return listenPrivateRevisions('nard:game:'+gameId,validRevisionId(gameId),onRevision,onConnection);
+}
+export function listenLeagueRevisions(onRevision,onConnection){
+ const id=accountEmail()?matchSessionKey():null;
+ return listenPrivateRevisions('nard:league-user:'+id,validRevisionId(id),onRevision,onConnection);
 }
 
 // Recovery uses the Auth service only; recovery sessions never replace a player's local account.

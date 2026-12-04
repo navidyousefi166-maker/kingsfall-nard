@@ -1,4 +1,4 @@
-import {accountEmail, leagueRequest} from './network.js?v=20261204-route';
+import {accountEmail, leagueRequest, listenLeagueRevisions} from './network.js?v=20261204-league-live';
 import {routeMatch} from './tournament-watch.js?v=20261204-route';
 
 const page = document.querySelector('#league');
@@ -9,9 +9,12 @@ const date = new Intl.DateTimeFormat('fa-IR', {timeZone:'Asia/Tehran', weekday:'
 let busy = false;
 let joining = false;
 let pendingJoinEmail = null;
-let timer;
 let previous = '';
-let delay = 5000;
+let dirty = false;
+let subscription = null;
+let subscribedEmail = null;
+let retryTimer = null;
+let retryDelay = 1000;
 
 function element(tag, value) {
   const el = document.createElement(tag);
@@ -88,8 +91,10 @@ function render(data) {
 }
 
 async function refresh() {
-  if (busy || document.hidden) return;
-  clearTimeout(timer);
+  if (document.hidden) return;
+  if (busy) { dirty = true; return; }
+  dirty = false;
+  clearTimeout(retryTimer);
   busy = true;
   const email = accountEmail();
   joining = !!email && pendingJoinEmail === email;
@@ -110,18 +115,17 @@ async function refresh() {
     const game = data.game || data.fixtures?.find(f => f.game)?.game;
     if (game && await routeMatch()) return;
     if (page) render(data);
-    delay = data.state === 'new' && !page ? 30000 : 5000;
+    retryDelay = 1000;
   } catch {
     if (page) info.textContent = joining ? 'ثبت‌نام تأیید نشد؛ وضعیت دوباره بررسی می‌شود.' : 'دریافت اطلاعات لیگ ناموفق بود. در حال تلاش دوباره…';
-    delay = Math.min(delay * 2, 30000);
+    if (!document.hidden && accountEmail()) {
+      retryTimer = setTimeout(()=>void refresh(),retryDelay);
+      retryDelay = Math.min(retryDelay*2,30000);
+    }
   } finally {
     busy = false;
     joining = false;
-    if (pendingJoinEmail && pendingJoinEmail === accountEmail() && !document.hidden) {
-      void refresh();
-    } else {
-      timer = setTimeout(() => refresh(), delay);
-    }
+    if (!document.hidden && (dirty || (pendingJoinEmail && pendingJoinEmail === accountEmail()))) void refresh();
   }
 }
 
@@ -131,6 +135,18 @@ if (page) join.addEventListener('click', () => {
   pendingJoinEmail = email;
   void refresh();
 });
-document.addEventListener('visibilitychange', () => refresh());
-addEventListener('pageshow', () => refresh());
-refresh();
+function wake(){
+ if(document.hidden){subscription?.pause();clearTimeout(retryTimer);return;}
+ const email=accountEmail();
+ if(email!==subscribedEmail){
+   subscription?.close();subscription=null;subscribedEmail=email;
+   if(email)subscription=listenLeagueRevisions(()=>void refresh(),connected=>{if(connected)void refresh()});
+ }else subscription?.resume();
+ void refresh();
+}
+document.addEventListener('visibilitychange',wake);
+addEventListener('pageshow',e=>{if(e.persisted)wake()});
+addEventListener('pagehide',()=>{subscription?.pause();clearTimeout(retryTimer)});
+addEventListener('online',wake);
+addEventListener('storage',e=>{if(e.key==='kingsfall-nard-account'&&accountEmail()!==subscribedEmail)wake()});
+wake();
