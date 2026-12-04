@@ -63,11 +63,6 @@ async function refresh(action) {
     }
     const data = await leagueRequest(action || (page ? 'status' : 'watch'));
     if (email !== accountEmail()) return;
-    const game = data.game || data.fixtures?.find(f => f.game)?.game;
-    if (game && new URLSearchParams(location.search).get('match') !== game) {
-      location.replace('board.html?online&league=1&match=' + encodeURIComponent(game));
-      return;
-    }
     if (page) render(data);
     delay = data.state === 'new' && !page ? 30000 : 5000;
   } catch {
