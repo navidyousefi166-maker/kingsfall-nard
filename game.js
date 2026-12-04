@@ -1,3 +1,4 @@
+import {enterPreferredMatch} from './network.js?v=priority1';
 import {checkerPlacement,checkerCapture} from './checker-audio.js';
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
@@ -437,7 +438,7 @@ async function rematchAction(action){
  try{
   const result=await requestRematch(remote.id,action);
   if(result.state==='matched'&&result.id){
-   rematchLeaving=true;stopResultTimer();location.replace('board.html?online&match='+encodeURIComponent(result.id));return;
+   rematchLeaving=true;stopResultTimer();await enterPreferredMatch(result.id).catch(()=>{rematchLeaving=false});return;
   }
   if(!resultDialog.open)return;
   const btn=$('result-rematch'),msg=$('rematch-status');
@@ -473,7 +474,7 @@ async function closeResult(destination=null){
   if(rematchLeaving)return;
   try{
    const result=await requestRematch(remote.id,'decline');
-   if(result.state==='matched'&&result.id){rematchLeaving=true;location.replace('board.html?online&match='+encodeURIComponent(result.id));return}
+   if(result.state==='matched'&&result.id){rematchLeaving=true;await enterPreferredMatch(result.id).catch(()=>{rematchLeaving=false});return}
   }catch{}
  }
  if(resultDialog.open)resultDialog.close();
