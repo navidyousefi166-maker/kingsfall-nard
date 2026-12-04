@@ -42,7 +42,7 @@ function localOpeningRoll(seat){
   const [a,b]=s.openingRolls;
   if(a&&b){
     if(a===b){s.openingRolls=[0,0];s.note='تاس‌ها مساوی شد؛ دوباره تاس بریزید.';render();return}
-    s.t=a>b?1:-1;s.opening=false;s.ds=[a,b];s.rolled=[a,b];s.playing=true;s.note='';advance();return
+    s.t=a>b?1:-1;s.opening=false;s.ds=[];s.rolled=[];s.playing=false;s.note=name(s.t)+' شروع می‌کند؛ دو تاس تازه بریز.';render();return
   }
   render();
 }
@@ -738,7 +738,7 @@ const openingPads=[1,-1].map((seat,i)=>{
 function renderOpeningDice(){
   const pending=online?!!remote?.opening_pending&&remote.phase==='roll':s.opening;
   const values=online?s.opening_rolls:s.openingRolls;
-  const split=online?pending||!!values&&s.phase==='move':pending||!!values&&s.playing;
+  const split=pending;
   $('dice-pad').hidden=!!split;
   for(const [i,p] of openingPads.entries()){
     p.box.hidden=!split;if(!split)continue;
@@ -778,6 +778,7 @@ function render(){
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
     $('roll').disabled=sending;
     if(remote?.opening_pending&&remote.phase==='roll')$('msg').textContent=notice||(remote.opening_rolls?.[side(remote.seat)]?'منتظر تاس حریف…':remote.opening_round>1?'تاس‌ها مساوی شد؛ دوباره تاس بریز.':'برای تعیین شروع‌کننده، تاس خودت را بریز.');
+    if(!waiting&&!ended&&!remote.opening_pending&&remote.phase==='roll'&&remote.opening_rolls?.every(x=>x>0))$('msg').textContent=notice||(remote.seat===s.t?'شما شروع می‌کنی؛ دو تاس تازه بریز.':'حریف شروع می‌کند؛ منتظر تاس‌های جدید باش.');
     if(ended&&remote.end_reason==='opening_timeout')$('msg').textContent=!remote.winner?'هر دو بازنده شدند.':remote.winner===remote.seat?'حریف تاس نریخت؛ شما برنده شدید.':'تاس نریختی؛ باختی.';
     renderOpeningDice();
     showMatchResult();
