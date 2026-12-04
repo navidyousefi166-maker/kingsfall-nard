@@ -297,3 +297,10 @@ export async function changeRecoveredPassword(access,password){
  if(!reply.ok){const e=Error('تغییر رمز انجام نشد.');e.status=reply.status;throw e}
  try{await auth('logout?scope=global',{},access)}catch{}
 }
+
+export async function isNardAdmin(){
+ if(!accountEmail())return false;
+ const access=await gameToken();
+ const r=await fetch(origin+'/rest/v1/rpc/nard_is_admin',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
+ return r.ok && await r.json()===true;
+}
