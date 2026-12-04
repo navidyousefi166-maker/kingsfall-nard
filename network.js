@@ -304,3 +304,5 @@ export async function isNardAdmin(){
  const r=await fetch(origin+'/rest/v1/rpc/nard_is_admin',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
  return r.ok && await r.json()===true;
 }
+
+export async function adminTournament(bestOf=null){if(!accountEmail())throw Error('ورود لازم است.');const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_admin_tournament',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({p_best_of:bestOf}),cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دسترسی یا ذخیره تنظیمات ناموفق بود.');return r.json()}
