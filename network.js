@@ -319,3 +319,29 @@ export async function leagueRequest(action) {
   if (!response.ok) throw Error('ارتباط با لیگ برقرار نشد.');
   return response.json();
 }
+
+let matchLookup;
+let openingMatch = false;
+
+export async function enterPreferredMatch(friendlyGame = null) {
+  if (openingMatch || document.hidden) return;
+  const email = accountEmail();
+  if (!matchLookup) {
+    matchLookup = (async () => {
+      const access = await gameToken();
+      const response = await fetch(origin + '/rest/v1/rpc/nard_preferred_match', {
+        method: 'POST', headers: {apikey, Authorization: 'Bearer ' + access, 'Content-Type': 'application/json'},
+        body: '{}', cache: 'no-store', signal: AbortSignal.timeout(8000)
+      });
+      if (!response.ok) throw Error('دریافت مسابقه ناموفق بود.');
+      return response.json();
+    })().finally(() => { matchLookup = null; });
+  }
+  const match = await matchLookup;
+  if (openingMatch || document.hidden || email !== accountEmail()) return;
+  const id = match?.id || friendlyGame;
+  if (!id || new URLSearchParams(location.search).get('match') === id) return;
+  openingMatch = true;
+  location.replace('board.html?online&' + (match?.priority === 3 ? 'league=1&' : '') + 'match=' + encodeURIComponent(id));
+}
+addEventListener('pageshow', () => { openingMatch = false; });
