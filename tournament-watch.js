@@ -1,4 +1,4 @@
-import {accountEmail,tournamentRequest} from './network.js';
+import {accountEmail,enterPreferredMatch} from './network.js?v=priority1';
 const POLL_BASE=3500,POLL_MAX=30000;
 let checking=false,leaving=false,pollDelay=POLL_BASE,pollDue=0,pollTimer=null;
 let failures=0,warning=null,watchedEmail=null;
@@ -16,7 +16,7 @@ function showWarning(){
  warning.style.cssText='position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1000;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 12px;border:1px solid #e8ba69;border-radius:10px;background:#322518;color:#ffe5b5;font:inherit;font-size:12px;line-height:1.55;text-align:center;box-shadow:0 3px 12px #0005;pointer-events:none';
  const title=document.createElement('strong');
  title.style.display='block';
- title.textContent='ارتباط با سرور تورنمنت برقرار نیست';
+ title.textContent='ارتباط با سرور مسابقه برقرار نیست';
  const detail=document.createElement('span');
  detail.textContent='در حال تلاش برای اتصال مجدد…';
  warning.append(title,detail);
@@ -49,14 +49,9 @@ async function check(){
  if(!email){resetConnection();schedulePoll();return}
  clearTimeout(pollTimer);pollTimer=null;checking=true;
  try{
- const t=await tournamentRequest('status');
+ await enterPreferredMatch();
  if(email!==trackAccount())return;
  resetConnection();
- if(t.match_phase==='playing'&&t.game_id){
- const current=new URLSearchParams(location.search).get('match');
- if(current===t.game_id)return;
- leaving=true;location.replace('board.html?online&match='+encodeURIComponent(t.game_id));
- }
  }catch{
  if(email===trackAccount()){
   failures++;pollDelay=Math.min(POLL_MAX,pollDelay*2);
