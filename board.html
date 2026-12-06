@@ -162,7 +162,8 @@ html,body{width:100%;margin:0}
 @media (orientation:landscape) and (max-height:600px){.match-layout .chat-bottom-actions{grid-column:1/-1;margin-top:0}.match-layout .chat-bottom-actions #match-chat-toggle{min-height:32px}}
 
 .match-layout .chat-bottom-actions{gap:8px;flex-wrap:wrap}
-.match-layout .chat-bottom-actions #match-chat-toggle,.match-layout #voice-join{flex:1;min-width:120px;width:auto;min-height:42px;border-radius:12px}
+.match-layout .chat-bottom-actions #match-chat-toggle,.match-layout #voice-join,.match-layout #match-chat-mute{flex:1;min-width:100px;width:auto;min-height:42px;border-radius:12px}
+.match-layout #match-chat-mute[aria-pressed="true"]{background:#a82737;color:#fff;border-color:#e17b85}
 .match-layout #voice-join.voice-active{background:var(--nard-accent,#edcd90);color:var(--nard-ink,#202f25);border-color:var(--nard-accent,#edcd90)}
 
 /* Bearing-off wells: one extra column, separate from the captured-checker bar. */
@@ -221,7 +222,7 @@ html,body{width:100%;margin:0}
  .match-layout .board-nav button{padding:2px 5px;font-size:inherit;line-height:1.3}
  .match-layout .tray{display:none}
  .match-layout .chat-bottom-actions{grid-area:chat;margin:0;padding:2px 3px;gap:3px;flex-wrap:nowrap;min-height:0;direction:rtl}
- .match-layout .chat-bottom-actions #match-chat-toggle,.match-layout .chat-bottom-actions #voice-join{min-width:0;min-height:0;padding:3px 2px;font-size:clamp(8px,2.3dvh,12px);white-space:normal;line-height:1.2;border-radius:6px}
+ .match-layout .chat-bottom-actions #match-chat-toggle,.match-layout .chat-bottom-actions #voice-join,.match-layout .chat-bottom-actions #match-chat-mute{min-width:0;min-height:0;padding:3px 2px;font-size:clamp(8px,2.3dvh,12px);white-space:normal;line-height:1.2;border-radius:6px}
  .match-layout #match-chat-toggle svg{width:13px;height:13px;flex:none}
  .match-layout .chat-bottom-actions:has(#match-chat-toggle[hidden]):has(#voice-join[hidden]){display:none}
  .match-layout .match-chat{position:absolute;left:2px;bottom:32px;z-index:12;width:min(310px,55vw);max-height:calc(100dvh - 36px);overflow:auto;direction:rtl;margin:0;background:var(--nard-bg,#101f1a)}
@@ -261,4 +262,4 @@ html,body{width:100%;margin:0}
 <button type="button" id="result-home">بازگشت به خانه</button>
 
 </div></dialog>
-</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261204-opening-reveal"></script><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>
+</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261206-opponent-block"></script><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>
