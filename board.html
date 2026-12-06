@@ -241,6 +241,35 @@ html,body{width:100%;margin:0}
 .opening-face{display:grid;place-items:center;width:clamp(24px,8vmin,62px);height:clamp(24px,8vmin,62px);font:clamp(24px,8vmin,62px)/1 Arial;background:#f5ead1;color:#2b342e;border:1px solid #d8c29b;border-radius:6px;box-shadow:0 2px 3px #0009}
 .opening-roll{pointer-events:auto;font-size:clamp(10px,2.6vmin,15px);padding:4px 8px;white-space:nowrap}
 .opening-roll:disabled{opacity:.55;pointer-events:none}
+/* Cross-browser geometry: keep the original theme, fit the board without stretching. */
+html{color-scheme:light;color-scheme:only light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.match-layout .field .point,.match-layout .field .captured-stack,.match-layout .field .off-well{-webkit-appearance:none;appearance:none}
+.match-layout .field .point:before{-webkit-clip-path:polygon(0 0,100% 0,50% 100%);clip-path:polygon(0 0,100% 0,50% 100%)}
+.match-layout .field .point>.stone,.match-layout .field .captured-stack>.stone{width:var(--nard-checker-size,90%);height:var(--nard-checker-size,auto);max-width:94%;max-height:none;aspect-ratio:1;flex:none}
+.match-layout .field .captured-stack>.stone{max-width:none;width:var(--nard-checker-size,25px)}
+.match-layout .field .point.target::after{width:15px;width:clamp(11px,3.8cqw,20px)}
+@media (orientation:landscape){
+ .match-layout{--nard-available-height:100vh;--nard-board-width:min(calc(100vw - var(--rail)),calc(var(--nard-available-height)*1.75));--nard-board-height:calc(var(--nard-board-width)/1.75);height:var(--nard-available-height)}
+ .match-layout .board,.match-layout .timed-board .board{align-self:center;justify-self:center;width:var(--nard-board-width);height:var(--nard-board-height);max-width:100%;max-height:100%}
+}
+@supports (height:100dvh){@media (orientation:landscape){.match-layout{--nard-available-height:100dvh}}}
+@supports not (height:100dvh){
+ #match-result{max-height:92vh}
+ @media (orientation:landscape){
+  .match-layout{--avatar-size:clamp(32px,min(18vh,11vw),126px)}
+  .match-layout .match-clock-row{gap:clamp(2px,1vh,7px)}
+  .match-layout .match-clock-player{font-size:clamp(10px,2.9vh,18px)}
+  .match-layout .match-clock-player img,.match-layout .match-clock-player:has(img[hidden])::before{border-width:clamp(2px,.55vh,5px)!important}
+  .match-layout .match-clock-value{font-size:clamp(13px,5vh,29px)}
+  .match-layout .controls{max-height:14vh}
+  .match-layout .controls b{font-size:clamp(10px,2.8vh,16px)}
+  .match-layout .controls p{font-size:clamp(9px,2.5vh,13px)}
+  .match-layout .board-nav{font-size:clamp(9px,2.4vh,13px)}
+  .match-layout .match-chat{max-height:calc(100vh - 36px)}
+  .match-layout .match-chat .chat-messages{height:clamp(45px,25vh,180px)}
+  .match-layout #dice .die{width:clamp(23px,9vh,65px);height:clamp(23px,9vh,65px);font-size:clamp(23px,9vh,65px)}
+ }
+}
 </style><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
@@ -262,4 +291,4 @@ html,body{width:100%;margin:0}
 <button type="button" id="result-home">بازگشت به خانه</button>
 
 </div></dialog>
-</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261206-opponent-block"></script><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>
+</main><script src="csp-board-fullscreen.js?v=20261206-responsive"></script><script type="module" src="game.js?v=20261206-opponent-block"></script><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>
