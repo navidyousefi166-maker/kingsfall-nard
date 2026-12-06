@@ -542,15 +542,15 @@ $('result-home').onclick=()=>void closeResult('./');
 const chatToggle=$('match-chat-toggle'),chatPanel=$('match-chat'),chatList=$('match-chat-messages'),chatInput=$('match-chat-input'),chatSend=$('match-chat-send'),chatStatus=$('match-chat-status');
 let chatGame=null,chatCursor=0,chatUnread=0,chatTimer=null,chatBusy=false,chatClosed=false,chatMuted=false;
 const chatMute=document.createElement('button');
-chatMute.type='button';chatMute.id='match-chat-mute';chatMute.setAttribute('aria-label','قطع نمایش پیام‌های حریف');
-const chatClose=$('match-chat-close'),chatActions=document.createElement('div');
-chatActions.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center';
-chatClose.before(chatActions);chatActions.append(chatMute,chatClose);
+chatMute.type='button';chatMute.id='match-chat-mute';chatMute.hidden=true;
+chatToggle.parentElement.append(chatMute);
 function chatMuteUI(){
- chatMute.textContent=chatMuted?'نمایش پیام‌های حریف':'قطع پیام‌های حریف';
+ chatMute.textContent=chatMuted?'رفع مسدودی':'مسدود کردن حریف';
+ chatMute.title=chatMuted?'باز کردن پیام و تماس حریف':'قطع پیام و تماس صوتی حریف';
+ chatMute.setAttribute('aria-label',chatMute.title);
  chatMute.setAttribute('aria-pressed',String(chatMuted));
  const heading=chatPanel.querySelector('.chat-heading small');
- heading.textContent=chatMuted?'پیام‌های حریف نمایش داده نمی‌شوند.':'فقط دو بازیکن همین مسابقه';
+ heading.textContent=chatMuted?'پیام و تماس صوتی حریف مسدود است.':'فقط دو بازیکن همین مسابقه';
 }
 function chatEmpty(){
  if(chatList.querySelector('.chat-bubble'))return;
@@ -563,6 +563,9 @@ function setChatMuted(muted){
  if(chatGame){try{sessionStorage.setItem('nard-match-muted:'+chatGame,muted?'1':'0')}catch{}}
  if(muted){chatList.querySelectorAll('.chat-bubble:not(.mine)').forEach(b=>b.remove());chatUnread=0;chatBadge()}
  chatMuteUI();chatEmpty();
+ if(muted){voiceStop();voiceAudio.muted=true;}
+ else{voiceAudio.muted=false;voicePassiveAt=-Infinity;}
+ updateVoice();
 }
 chatMute.onclick=()=>setChatMuted(!chatMuted);
 chatMuteUI();
@@ -604,14 +607,14 @@ async function chatPoll(message=null){
 }
 function updateChat(){
  if(!online||!remote||!['roll','move'].includes(remote.phase)){
-  clearInterval(chatTimer);chatTimer=null;chatGame=null;chatClosed=true;chatToggle.hidden=true;chatOpen(false);return
+  clearInterval(chatTimer);chatTimer=null;chatGame=null;chatClosed=true;chatToggle.hidden=true;chatMute.hidden=true;chatMuted=false;chatOpen(false);return
  }
  if(chatGame===remote.id)return;
  clearInterval(chatTimer);chatGame=remote.id;chatClosed=false;chatCursor=0;chatUnread=0;
  chatList.replaceChildren();
  chatMuted=false;try{chatMuted=sessionStorage.getItem('nard-match-muted:'+chatGame)==='1'}catch{}
  chatMuteUI();chatEmpty();
- chatInput.disabled=false;chatSend.disabled=false;chatStatus.textContent='';chatToggle.hidden=false;chatBadge();
+ chatInput.disabled=false;chatSend.disabled=false;chatStatus.textContent='';chatToggle.hidden=false;chatMute.hidden=false;chatBadge();
  chatTimer=setInterval(()=>{if(!document.hidden)void chatPoll()},1800);void chatPoll();
 }
 chatToggle.onclick=()=>chatOpen(chatPanel.hidden);
@@ -673,7 +676,7 @@ function voiceCreatePeer(epoch){
  return pc;
 }
 async function voicePoll(action='heartbeat'){
- if(!voiceSession||voiceBusy||!voiceActive())return;
+ if(chatMuted||!voiceSession||voiceBusy||!voiceActive())return;
  const game=voiceGame,session=voiceSession,run=voiceRun;
  voiceBusy=true;
  try{
@@ -706,25 +709,30 @@ function updateVoice(){
  }
  if(voiceGame!==remote.id){voiceStop();voiceGame=remote.id;voicePassiveAt=-Infinity}
  voiceJoin.hidden=false;
+ if(chatMuted){
+  if(voiceSession||voiceJoining||voicePC||voiceStream)voiceStop();
+  voiceAudio.muted=true;voiceJoin.disabled=true;showVoiceRequest(false);voiceText('صوت مسدود است');return;
+ }
+ voiceAudio.muted=false;voiceJoin.disabled=false;
  if(!voiceSupported){voiceJoin.disabled=true;voiceText('تماس در دسترس نیست');return}
  if(!voiceSession&&!voiceJoining&&performance.now()-voicePassiveAt>3000){
-  voicePassiveAt=performance.now();const game=voiceGame;
-  void voiceSignal(game,'status').then(r=>{if(game===voiceGame&&!voiceSession&&!voiceJoining&&voiceActive()){const requested=!!r.peer&&!r.closed;showVoiceRequest(requested);voiceText(requested?'🎙 پذیرش تماس حریف':voiceIdle)}}).catch(()=>{if(game===voiceGame&&!voiceSession&&!voiceJoining)showVoiceRequest(false)});
+  voicePassiveAt=performance.now();const game=voiceGame,run=voiceRun;
+  void voiceSignal(game,'status').then(r=>{if(run===voiceRun&&!chatMuted&&game===voiceGame&&!voiceSession&&!voiceJoining&&voiceActive()){const requested=!!r.peer&&!r.closed;showVoiceRequest(requested);voiceText(requested?'🎙 پذیرش تماس حریف':voiceIdle)}}).catch(()=>{if(run===voiceRun&&game===voiceGame&&!voiceSession&&!voiceJoining)showVoiceRequest(false)});
  }
 }
 voiceJoin.title='ارتباط مستقیم صوتی؛ ممکن است نشانی IP برای طرف مقابل قابل مشاهده باشد.';
 voiceJoin.onclick=async()=>{
- if(!voiceActive()||!voiceSupported)return;
+ if(chatMuted||!voiceActive()||!voiceSupported)return;
  if(voiceSession||voiceJoining){
   if(voicePC?.connectionState==='connected'&&voiceAudio.paused&&voiceAudio.srcObject){
-   try{await voiceAudio.play();voiceText('🔴 قطع تماس',true);return}catch{}
+   try{await voiceAudio.play();if(!chatMuted&&voiceSession)voiceText('🔴 قطع تماس',true);return}catch{}
   }
   voiceStop();return;
  }
  showVoiceRequest(false);voiceJoining=true;const run=++voiceRun;voiceText('در حال اتصال… ×',true);
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-  if(run!==voiceRun||!voiceActive()){stream.getTracks().forEach(t=>t.stop());return}
+  if(run!==voiceRun||chatMuted||!voiceActive()){stream.getTracks().forEach(t=>t.stop());return}
   stream.getAudioTracks().forEach(t=>t.enabled=false);voiceStream=stream;
   voiceSession=crypto.randomUUID();voiceLastOK=performance.now();
   await voicePoll('join');
