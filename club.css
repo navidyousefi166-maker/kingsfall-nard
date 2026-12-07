@@ -164,3 +164,16 @@ html[data-nard-theme] .match-layout .board-nav button:not(.gold),html[data-nard-
  .home .club-mode-grid .feature-tournament .club-mode-art{height:116px}
  .home .club-mode-grid .feature-tournament .tc-bottom{padding-top:6px;margin-top:5px}
 }
+
+/* Account photo is an edge-to-edge circular image, not a gold text button.
+   Override the mobile text-button padding and keep the sign-in hit area. */
+html[data-nard-theme] .home .home-account-actions #sign-in.has-profile-photo{
+ box-sizing:border-box;width:46px;height:46px;min-width:46px;min-height:46px;max-width:46px;
+ padding:0!important;border:1px solid var(--club-gold);border-radius:50%!important;
+ background:transparent!important;box-shadow:none!important;overflow:hidden;
+ display:grid;place-items:center;flex:0 0 46px;line-height:0;
+}
+html[data-nard-theme] .home .home-account-actions #sign-in.has-profile-photo>img{
+ display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:none;
+ aspect-ratio:1;object-fit:cover;object-position:center;border-radius:50%;pointer-events:none;
+}
