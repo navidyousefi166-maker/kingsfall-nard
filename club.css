@@ -128,3 +128,17 @@ html[data-nard-theme] #match-result{background:radial-gradient(ellipse at top,#4
 @media(hover:hover) and (pointer:fine){.home .club-mode-grid .tourney-card:hover{transform:translateY(-2px);border-color:var(--mode-accent)}.home .club-mode-grid .tourney-card:hover .club-mode-art{transform:translateY(-3px) scale(1.035)}.home .club-practice .offline-link:hover{border-color:#edc28a}}
 @media(prefers-reduced-motion:no-preference){.home .club-copy{animation:club-in .32s var(--club-ease) both}.club-stage{animation:club-in .42s var(--club-ease) both}.home .club-stage .mini-board{animation:none}@keyframes club-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}
 @media(prefers-reduced-motion:reduce){.club-stage,.home .club-copy,.home .club-stage .mini-board,.club-mode-art{animation:none!important;transition:none!important}}
+
+/* Event mastheads: illustration in a separate visual column, not behind labels. */
+.club-page-art{position:absolute;inset-inline-end:clamp(8px,3vw,32px);top:50%;transform:translateY(-50%);width:clamp(98px,22%,210px);height:auto;max-height:90%;pointer-events:none}
+.rank-page .rank-hero,.league .club-league-hero{padding-inline-end:clamp(135px,28%,260px)}
+.room-page .club-room-intro,.tournament-page .club-event-intro{position:relative;min-height:110px;padding-inline-end:clamp(110px,25%,225px)}
+.tournament-page .club-event-intro .cup{position:absolute;inset-inline-end:clamp(10px,4vw,36px);top:50%;transform:translateY(-50%);width:clamp(76px,15vw,136px);height:clamp(76px,15vw,136px);padding:12px;border:1px solid #896d4e;border-radius:50%;background:#cba16b12;margin:0;color:#ffdaad}
+.tournament-page .club-event-intro h1{margin-top:5px}
+.room-page .club-room-intro .club-page-art{inset-inline-end:0;max-height:110px;width:clamp(105px,26%,185px)}
+.league .club-league-hero #info{color:#d8e6d9}
+html[data-nard-theme] .match-layout .match-chat input{background:#17181b;color:#fff4e3;border-color:#5a5653}
+html[data-nard-theme] .match-layout #match-chat .chat-heading small,html[data-nard-theme] .match-layout #match-chat .chat-empty,html[data-nard-theme] .match-layout #match-chat .chat-status{color:var(--club-muted)}
+html[data-nard-theme] .match-layout .board-nav button:not(.gold),html[data-nard-theme] .match-layout .chat-bottom-actions button:not(.gold){background:#292a30;color:var(--club-text);border-color:#5b5146}
+.home .club-copy h1 br{display:initial}
+@media(max-width:540px){.rank-page .rank-hero,.league .club-league-hero{padding-inline-end:clamp(106px,35%,150px)}.rank-page .rank-hero h1,.league .club-league-hero h1{font-size:clamp(25px,7vw,34px)}.league .club-league-hero{padding-inline-end:20px}.league .club-league-hero h1,.league .club-league-hero #level{max-width:65%}.league .club-league-hero .club-page-art{top:12px;transform:none;width:90px;inset-inline-end:12px}.league .club-league-hero p{margin-top:20px}.room-page .club-room-intro{padding-inline-end:94px}.room-page .club-room-intro .club-page-art{width:88px}.tournament-page .club-event-intro{padding-inline-end:86px}.tournament-page .club-event-intro .cup{width:73px;height:73px;inset-inline-end:0;padding:8px}.tournament-page .club-event-intro h1{font-size:clamp(25px,7vw,35px)}.rank-page .rank-panel th{font-size:10px}.home header{flex-wrap:wrap}.home .home-account-actions{max-width:100%;flex-wrap:wrap}}
