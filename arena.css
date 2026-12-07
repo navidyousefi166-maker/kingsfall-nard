@@ -1,0 +1,152 @@
+/* Kingsfall Nard — Arena / presentation only. The original theme and game geometry remain authoritative. */
+:root{
+ --arena-bg:#10171d;--arena-surface:#18232b;--arena-raised:#202e37;--arena-line:#35454f;
+ --arena-fg:#f3f4f1;--arena-muted:#b8c5cb;--arena-accent:#e8c47e;--arena-ink:#242016;
+ --arena-radius:16px;--arena-ease:cubic-bezier(.2,.75,.25,1);
+}
+html[data-nard-theme="sapphire"]{--arena-bg:#101925;--arena-surface:#19283b;--arena-raised:#23364b;--arena-line:#3b536d;--arena-accent:#f0c897}
+html[data-nard-theme="emerald"]{--arena-bg:#101c1b;--arena-surface:#182a28;--arena-raised:#213632;--arena-line:#3d5550}
+html[data-nard-theme="ruby"]{--arena-bg:#21191e;--arena-surface:#32232c;--arena-raised:#40303b;--arena-line:#644b59;--arena-accent:#f0bcaa}
+html[data-nard-theme="obsidian"]{--arena-bg:#131418;--arena-surface:#22242a;--arena-raised:#2d3037;--arena-line:#474950;--arena-accent:#e9c16e}
+html[data-nard-theme="ocean"]{--arena-bg:#102125;--arena-surface:#183237;--arena-raised:#204148;--arena-line:#42646a;--arena-accent:#fac5a4}
+html[data-nard-theme="violet"]{--arena-bg:#1a1627;--arena-surface:#29213b;--arena-raised:#362b4c;--arena-line:#58466e;--arena-accent:#e9d1ff}
+html[data-nard-theme="sky-red"]{--arena-bg:#e2eef7;--arena-surface:#f5faff;--arena-raised:#d2e3ef;--arena-line:#a0b7cb;--arena-fg:#1c344b;--arena-muted:#415d75;--arena-accent:#245880;--arena-ink:#fff}
+html[data-nard-theme] body{color:var(--arena-fg);background:var(--arena-bg);font-family:Tahoma,system-ui,Arial,sans-serif}
+html[data-nard-theme] main:not(.match-layout){color:var(--arena-fg)}
+main:not(.match-layout) h1,main:not(.match-layout) h2{text-wrap:balance;line-height:1.35}
+main:not(.match-layout) header{border-color:var(--arena-line)}
+main:not(.match-layout) header strong{font-size:clamp(16px,2.4vw,22px)}
+main:not(.match-layout) header a{color:var(--arena-fg);text-decoration:none;padding:10px 12px;border:1px solid var(--arena-line);border-radius:10px;white-space:nowrap}
+main:not(.match-layout) button:not(#theme-die),main:not(.match-layout) input,main:not(.match-layout) select{min-height:44px}
+main:not(.match-layout) input,main:not(.match-layout) select{font-size:16px}
+main:not(.match-layout) button:not(#theme-die){touch-action:manipulation;transition:transform 150ms var(--arena-ease)}
+main:not(.match-layout) button:not(#theme-die):enabled:active{transform:scale(.97)}
+html[data-nard-theme] main:not(.match-layout) button:not(.point):not(.quick):not(.gold):not(.available):not(#theme-die){background:var(--arena-raised);color:var(--arena-fg);border-color:var(--arena-line);border-radius:10px}
+html[data-nard-theme] main:not(.match-layout) .gold{color:var(--arena-ink);background:var(--arena-accent);border-color:var(--arena-accent);border-radius:10px;box-shadow:none}
+html[data-nard-theme] :focus-visible{outline:2px solid var(--arena-accent);outline-offset:3px}
+html[data-nard-theme] .match-layout .point:focus-visible{outline-offset:-2px}
+html[data-nard-theme] dialog{background:var(--arena-surface);color:var(--arena-fg);border:1px solid var(--arena-line);border-radius:20px;box-shadow:0 24px 70px #0005}
+html[data-nard-theme] dialog::backdrop{background:#080c14b8;backdrop-filter:none}
+html[data-nard-theme] dialog input{font-size:16px}
+html[data-nard-theme] main:not(.match-layout) .word,html[data-nard-theme] #theme-label{color:var(--arena-muted)}
+/* Lobby: one strong primary action, compact competitive modes, real board preview. */
+.home{width:100%;max-width:1260px;padding:24px clamp(16px,4vw,56px) 28px}
+.home header{padding-bottom:18px;gap:8px}
+.home header strong{gap:8px}
+.home header strong>span:last-child{line-height:1.35}
+.home .home-account-actions{gap:8px}
+.home .home-account-actions #sign-in{border-radius:10px;max-width:116px}
+.home .home-page-tabs,.rank-page .rank-tabs{display:flex;gap:4px;padding:4px;margin:18px 0 0;background:var(--arena-surface);border:1px solid var(--arena-line);border-radius:12px;width:fit-content;max-width:100%}
+.home .home-page-tabs a,.rank-page .rank-tabs a{min-height:44px;display:grid;place-items:center;padding:8px 22px;border:1px solid transparent;color:var(--arena-muted);border-radius:8px;font-size:14px}
+.home .home-page-tabs a[aria-current=page],.rank-page .rank-tabs a[aria-current=page]{background:var(--arena-raised);border-color:var(--arena-line);color:var(--arena-fg)!important}
+.home .lobby{min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(24px,5vw,68px);padding:clamp(26px,4vw,48px) 0}
+.home .intro{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.home .intro h1,.home .intro>p,.home .quick-panel,.home .feature-tournament,.home #resume-local{grid-column:1/-1}
+.home .intro h1{font-size:clamp(38px,5.1vw,68px);line-height:1.18;color:var(--arena-fg);margin:0;letter-spacing:-.035em}
+.home .intro h1::before{content:"KINGSFALL / NARD";display:block;direction:ltr;text-align:right;font:700 11px/1.5 Arial,sans-serif;letter-spacing:.22em;color:var(--arena-accent);margin-bottom:14px}
+.home .intro>p{color:var(--arena-muted);margin:0 0 10px;font-size:16px}
+html[data-nard-theme] .home .quick-panel{max-width:none;padding:14px;border:1px solid var(--arena-line);background:var(--arena-surface);color:var(--arena-fg);border-radius:var(--arena-radius);box-shadow:none;--qp-accent:var(--arena-accent);--qp-ink:var(--arena-ink);--qp-fg:var(--arena-fg);--qp-muted:var(--arena-muted)}
+.home .quick-panel .quick-kicker{color:var(--arena-accent)}
+.home .quick-panel .quick-mode{color:var(--arena-muted)}
+html[data-nard-theme] .home .quick-panel #quick-play{min-height:86px;background:var(--arena-accent);border-color:var(--arena-accent);color:var(--arena-ink);box-shadow:none;border-radius:12px}
+html[data-nard-theme] .home:has(#sign-in:disabled) .quick-panel #quick-play{background:var(--arena-raised);color:var(--arena-fg);border-color:var(--arena-accent)}
+.home .quick-panel .quick-emblem{background:#ffffff24;border-color:#ffffff30}
+.home .quick-panel .quick-arrow{background:#00000013}
+html[data-nard-theme] .home .tourney-card{width:100%;max-width:none;margin:0;padding:14px;border:1px solid var(--arena-line);background:var(--arena-surface);border-radius:var(--arena-radius);box-shadow:none;color:var(--arena-fg);--feature-accent:var(--arena-accent);transition:transform 160ms var(--arena-ease),border-color 160ms var(--arena-ease)}
+html[data-nard-theme] .home .feature-tournament{--feature-accent:#a3d8b8}
+html[data-nard-theme] .home .feature-league{--feature-accent:#d9c2f6}
+html[data-nard-theme] .home .room-home-card{--feature-accent:#b9d1f6}
+html[data-nard-theme="sky-red"] .home .feature-tournament{--feature-accent:#216747}
+html[data-nard-theme="sky-red"] .home .feature-league{--feature-accent:#624392}
+html[data-nard-theme="sky-red"] .home .room-home-card{--feature-accent:#285880}
+.home .tourney-card .tc-kicker,.home .tourney-card .tc-clock,.home .tourney-card .tc-arrow,.home .tourney-card .tc-emblem{color:var(--feature-accent)}
+.home .tourney-card .tc-live,.home .tourney-card .tc-copy span,.home .tourney-card .tc-bottom>span{color:var(--arena-muted)}
+.home .tourney-card .tc-top{flex-wrap:wrap;gap:5px}
+.home .tourney-card .tc-main{gap:9px;margin:12px 0 4px;min-width:0}
+.home .tourney-card .tc-copy{min-width:0}
+.home .tourney-card .tc-copy b{font-size:clamp(17px,2.1vw,23px)}
+.home .tourney-card .tc-copy span{font-size:12px;line-height:1.65}
+.home .tourney-card .tc-emblem{width:44px;height:44px;border-radius:10px;background:var(--arena-raised);border:1px solid var(--arena-line)}
+.home .tourney-card .tc-emblem svg{width:32px;height:32px;filter:none}
+.home .tourney-card .tc-arrow{width:24px;height:24px;flex:none;font-size:26px;background:transparent}
+.home .tourney-card .tc-bottom{margin-top:12px;border-color:var(--arena-line)}
+.home .tourney-card .tc-clock span{background:var(--arena-raised);border-color:var(--arena-line);min-width:32px}
+.home .tourney-card .tc-track{background:var(--arena-raised)}
+.home .tourney-card .tc-track i{background:var(--feature-accent);transition:none}
+.home .intro .offline-link{grid-column:1/-1;min-height:48px;max-width:none;margin:0;padding:10px 14px;justify-content:center;color:var(--arena-fg);background:var(--arena-raised);border-color:var(--arena-line);border-radius:10px;box-shadow:none}
+.home .intro .offline-link::before{content:none}
+.home #resume-local:not([hidden]){margin:0;padding:10px;color:var(--arena-accent)}
+html[data-nard-theme] .home .mini-board{width:100%;min-width:0;max-width:550px;justify-self:center;padding:10px;border-radius:16px;border:1px solid var(--nard-rim);background:var(--nard-wood-dark);box-shadow:0 10px 0 -3px var(--nard-wood-dark),0 22px 40px #0004}
+.home .mini-board .field{aspect-ratio:1.48;border-radius:8px;overflow:hidden}
+.home .mini-board::before{content:"KINGSFALL NARD";display:block;color:#f5e9d5;text-align:center;font:700 10px/1.5 Arial;letter-spacing:.26em;padding:1px 0 9px}
+.home .mini-board::after{content:"◆";display:block;text-align:center;color:#f5e9d5;font-size:12px;padding:8px 0 0}
+.home .contact-footer{border-color:var(--arena-line)!important;color:var(--arena-muted)!important}
+.home .contact-footer a{color:var(--arena-accent)!important}
+/* Competitive pages: shared information hierarchy, existing bracket geometry untouched. */
+.rank-page,.tournament-page,.league,.room-page:not(.in-room){width:100%;max-width:960px;padding:24px clamp(16px,4vw,36px) 32px}
+.rank-page .rank-hero{text-align:right;padding:32px 0 24px}
+.rank-page .rank-cup{font-size:30px}
+.rank-page .rank-hero h1,.league h1{font-size:clamp(32px,5vw,48px)}
+.rank-page .rank-hero p,.league>p{color:var(--arena-muted);font-size:14px;line-height:1.9}
+.rank-page .rank-panel,.tournament-page .tournament-hero,.league section,.room-page .room-card{background:var(--arena-surface);color:var(--arena-fg);border-color:var(--arena-line);border-radius:var(--arena-radius);box-shadow:none}
+.rank-page .rank-panel th{background:var(--arena-raised);color:var(--arena-muted);white-space:normal;overflow-wrap:anywhere}
+.rank-page .rank-panel td{border-color:var(--arena-line)}
+.rank-page .rank-panel td:nth-child(n+2){color:var(--arena-fg);font-size:clamp(13px,3vw,19px)}
+.rank-page .rank-panel td:last-child{color:var(--arena-accent);background:var(--arena-raised)}
+.rank-page .rank-panel .rank-pos{color:var(--arena-muted);background:var(--arena-raised);border-color:var(--arena-line)}
+.rank-page .rank-panel tr:first-child .rank-pos{color:var(--arena-ink);background:var(--arena-accent)}
+.rank-page .rank-footer{color:var(--arena-muted)}
+.tournament-page .tournament-hero{text-align:right;padding:clamp(20px,4vw,38px);position:relative}
+.tournament-page .tournament-hero .cup{margin:0 0 12px;width:60px;height:60px;color:var(--arena-accent)}
+.tournament-page .tournament-hero .eyebrow{text-align:right;color:var(--arena-accent)}
+.tournament-page .tournament-hero h1{font-size:clamp(32px,5vw,48px)}
+.tournament-page .tournament-info{justify-content:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}
+.tournament-page .tournament-info>div{min-width:0;padding:14px;background:var(--arena-raised);border-color:var(--arena-line)}
+.tournament-page .tournament-info small,.tournament-page #t-status{color:var(--arena-muted)}
+.tournament-page .tournament-info b{font-size:clamp(20px,4vw,32px);color:var(--arena-accent)}
+.tournament-page .tournament-actions{justify-content:flex-start}
+.tournament-page .bracket-scroll{background:var(--arena-surface);border-color:var(--arena-line);box-shadow:none}
+.tournament-page .bracket-round h3{background:var(--arena-raised);border-color:var(--arena-line);color:var(--arena-fg);box-shadow:none}
+.tournament-page .bracket-match{background:var(--arena-raised);box-shadow:none}
+.tournament-page .bracket-match.pending{background:var(--arena-surface)}
+.tournament-page .bracket-match .participant.winner{color:#a7edb9}
+html[data-nard-theme="sky-red"] .tournament-page .bracket-match .participant.winner,html[data-nard-theme="sky-red"] .tournament-page .bracket-match .participant.winner .player-mark{color:#164d30}
+.league h1{margin-top:28px}
+.league #level{display:inline-block;color:var(--arena-accent);font-size:17px}
+.league section{padding:clamp(12px,3vw,24px)}
+.league th,.league td,.league .fixture,.league .night-match{border-color:var(--arena-line)}
+.league th{font-size:12px;color:var(--arena-muted)}
+.league td{font-variant-numeric:tabular-nums}
+.league .night-block{border-color:var(--arena-line);background:var(--arena-raised)}
+.league .night-block h3,.league .night-match .winner{color:var(--arena-accent)}
+.room-page .room-card h1{font-size:clamp(28px,5vw,42px)}
+.room-page .room-caption{color:var(--arena-muted);font-size:14px}
+.room-page input,.recovery input{background:var(--arena-bg);border-color:var(--arena-line);color:var(--arena-fg)}
+.room-page .public-room-row,.room-page .room-member,.room-page .room-chat{background:var(--arena-raised);border-color:var(--arena-line)}
+.room-page .room-member.self{border-color:var(--arena-accent)}
+.room-page .room-member small,.room-page .public-room-info small{color:var(--arena-muted)}
+.room-page.in-room button:not(#ptt){min-height:32px}
+.room-page.in-room .room-caption{font-size:12px}
+html[data-nard-theme] .room-page #ptt.talking,html[data-nard-theme] .room-page #ptt.locked{background:#9e3f36;color:#fff;border-color:#ffb6a4}
+html[data-nard-theme] .recovery{background:var(--arena-surface);border-color:var(--arena-line);color:var(--arena-fg);border-radius:var(--arena-radius)}
+.recovery strong,.recovery a{color:var(--arena-accent)}
+/* Game: cosmetic finishes only; no board dimensions, checker sizes, clock placements or rails changed. */
+html[data-nard-theme] .match-layout .board{background:var(--nard-wood-dark);border-color:var(--nard-rim);box-shadow:inset 0 0 0 1px var(--nard-wood),0 8px 22px #0005}
+html[data-nard-theme] .match-layout .field{background:var(--nard-felt-dark);box-shadow:inset 0 0 0 1px var(--nard-felt-light)}
+html[data-nard-theme] .match-layout .field:after{background:var(--nard-wood)}
+.match-layout .field .stone{box-shadow:inset 0 1px 2px #fff5,inset 0 0 0 3px #ffffff20,0 2px 3px #0007}
+html[data-nard-theme] .match-layout .match-chat{background:var(--arena-surface);border-color:var(--arena-line);color:var(--arena-fg)}
+html[data-nard-theme] .match-layout .match-clock-value:not(.running):not(.urgent){border-color:var(--arena-line);color:var(--arena-fg)}
+html[data-nard-theme] #match-result{background:var(--arena-surface);border-color:var(--arena-line)}
+/* Admin has its own existing stylesheet and auth gate. */
+#admin-panel .card{background:var(--arena-surface);border-color:var(--arena-line);box-shadow:none}
+#admin-panel .banner{background:var(--arena-raised);border-color:var(--arena-line)}
+#admin-panel h2{color:var(--arena-accent)}
+#admin-panel .settings select{background:var(--arena-bg);border-color:var(--arena-line);color:var(--arena-fg)}
+#admin-panel .settings button{background:var(--arena-accent);border-color:var(--arena-accent);color:var(--arena-ink)}
+#admin-panel .settings .hint,#format-status,#admin-status{color:var(--arena-muted)}
+@media(max-width:850px){.home .lobby{grid-template-columns:minmax(0,1fr);gap:30px}.home .mini-board{max-width:480px}.home .intro h1 br{display:none}.home .intro h1 br::after{content:" "}.home .intro h1{font-size:clamp(34px,6vw,52px)}}
+@media(max-width:480px){.home{padding:14px 14px 24px}.home header{gap:5px}.home header strong{gap:5px}.home #theme-die{width:40px;height:44px}.home #theme-label{font-size:10px;max-width:85px;overflow-wrap:anywhere}.home .home-account-actions{gap:4px}.home .home-account-actions #sign-in{max-width:85px;padding-inline:8px!important}.home .home-page-tabs,.rank-page .rank-tabs{width:100%}.home .home-page-tabs a,.rank-page .rank-tabs a{flex:1;padding-inline:8px}.home .intro{grid-template-columns:minmax(0,1fr);gap:10px}.home .intro h1{font-size:clamp(30px,8.5vw,42px)}.home .intro>p{font-size:14px}.home .tourney-card .tc-emblem{width:44px;height:44px}.home .tourney-card .tc-top{flex-wrap:nowrap}.home .tourney-card .tc-live{white-space:normal;text-align:left}.home .quick-panel .quick-mode{white-space:normal}.rank-page .rank-panel th,.rank-page .rank-panel td{padding:12px 3px;font-size:11px}.rank-page .rank-panel th:nth-child(n+2),.rank-page .rank-panel td:nth-child(n+2){width:17%;padding-inline:3px}.rank-page .rank-panel .rank-pos{width:20px;height:20px}.league td{font-size:12px}.tournament-page .tournament-info>div{padding:10px}.tournament-page .tournament-info small{font-size:12px}}
+@media(hover:hover) and (pointer:fine){.home .tourney-card:hover{transform:translateY(-2px);border-color:var(--feature-accent)}.home .intro .offline-link:hover{border-color:var(--arena-accent)}main:not(.match-layout) header a:hover{border-color:var(--arena-accent)}}
+@media(prefers-reduced-motion:no-preference){.home .intro,.home .mini-board{animation:arena-arrive 260ms var(--arena-ease) both}.home .mini-board{animation-delay:55ms}@keyframes arena-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:reduce){.home .intro,.home .mini-board,.home .tourney-card,main:not(.match-layout) button:not(#theme-die){animation:none;transition:none}.home .quick-panel #quick-play,.home .tourney-card,.home .intro .offline-link{transform:none!important}}
