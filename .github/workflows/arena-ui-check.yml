@@ -53,6 +53,46 @@ jobs:
               }
               await context.close();
             }
+            const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+            await context.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8765/')?r.continue():r.abort());
+            const page=await context.newPage();
+            try {
+              await page.goto('http://127.0.0.1:8765/index.html',{waitUntil:'domcontentloaded'});
+              await page.locator('#preview .point').first().waitFor();
+              assert.equal(await page.locator('#preview .point').count(),24);
+              assert.equal(await page.locator('#preview .stone').count(),30);
+              const themes=['emerald','sapphire','ruby','obsidian','ocean','violet','sky-red'];
+              for(const expected of themes.slice(1).concat(themes[0])){
+                await page.locator('#theme-die').click();
+                assert.equal(await page.locator('html').getAttribute('data-nard-theme'),expected);
+              }
+              console.log('INTERACTION PASS',engine,'preview and all seven themes');
+              await page.locator('#token-shop-open').click();
+              await page.locator('#token-shop[open]').waitFor();
+              await page.locator('#shop-close').click();
+              assert.equal(await page.locator('#token-shop[open]').count(),0);
+              await page.locator('#sign-in').click();
+              await page.locator('#auth-dialog[open]').waitFor();
+              await page.locator('#auth-close').click();
+              console.log('INTERACTION PASS',engine,'shop and sign-in dialogs');
+              await page.locator('.home-page-tabs a[href="leaderboard.html"]').click();
+              await page.waitForURL('**/leaderboard.html');
+              await page.locator('.rank-tabs a[href="index.html"]').click();
+              await page.waitForURL('**/index.html');
+              await page.locator('.room-home-card').click();
+              await page.waitForURL('**/room.html');
+              console.log('INTERACTION PASS',engine,'navigation');
+              await page.goto('http://127.0.0.1:8765/board.html?quick',{waitUntil:'domcontentloaded'});
+              await page.locator('#field .point').first().waitFor();
+              assert.equal(await page.locator('#field .point').count(),24);
+              await page.locator('#settings').click();
+              await page.locator('#dialog[open]').waitFor();
+              await page.locator('#local').click();
+              assert.equal(await page.locator('#dialog[open]').count(),0);
+              await page.locator('.opening-roll:enabled').first().click();
+              console.log('INTERACTION PASS',engine,'offline board, new game and opening roll');
+            } catch(e){failures.push(engine+' interactions '+e.message);console.log('FAIL',failures.at(-1))}
+            await context.close();
             await browser.close();
           }
           if(failures.length){console.error(failures.join('\n'));process.exitCode=1}
