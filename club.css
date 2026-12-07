@@ -142,3 +142,25 @@ html[data-nard-theme] .match-layout #match-chat .chat-heading small,html[data-na
 html[data-nard-theme] .match-layout .board-nav button:not(.gold),html[data-nard-theme] .match-layout .chat-bottom-actions button:not(.gold){background:#292a30;color:var(--club-text);border-color:#5b5146}
 .home .club-copy h1 br{display:initial}
 @media(max-width:540px){.rank-page .rank-hero,.league .club-league-hero{padding-inline-end:clamp(106px,35%,150px)}.rank-page .rank-hero h1,.league .club-league-hero h1{font-size:clamp(25px,7vw,34px)}.league .club-league-hero{padding-inline-end:20px}.league .club-league-hero h1,.league .club-league-hero #level{max-width:65%}.league .club-league-hero .club-page-art{top:12px;transform:none;width:90px;inset-inline-end:12px}.league .club-league-hero p{margin-top:20px}.room-page .club-room-intro{padding-inline-end:94px}.room-page .club-room-intro .club-page-art{width:88px}.tournament-page .club-event-intro{padding-inline-end:86px}.tournament-page .club-event-intro .cup{width:73px;height:73px;inset-inline-end:0;padding:8px}.tournament-page .club-event-intro h1{font-size:clamp(25px,7vw,35px)}.rank-page .rank-panel th{font-size:10px}.home header{flex-wrap:wrap}.home .home-account-actions{max-width:100%;flex-wrap:wrap}}
+
+/* Final visual check: eliminate legacy spanning rules, make the feature hierarchy deliberate. */
+@media(min-width:851px){
+ .club-mode-grid{grid-template-columns:1.2fr 1fr 1fr}
+ html[data-nard-theme] .home .club-mode-grid .feature-tournament{grid-column:auto}
+ html[data-nard-theme] .home .club-mode-grid .tourney-card{min-height:320px}
+ .home .club-mode-grid .tc-main{margin-top:auto}
+ .home .club-mode-grid .feature-tournament .tc-main{margin-top:5px}
+}
+@media(max-width:850px){
+ html[data-nard-theme] .home .club-mode-grid .feature-tournament{grid-column:1/-1;min-height:170px;display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,34%);grid-template-areas:"top art" "main art" "time art" "track track";column-gap:12px;align-items:center}
+ .home .club-mode-grid .feature-tournament .tc-top{grid-area:top;min-height:0}
+ .home .club-mode-grid .feature-tournament .tc-main{grid-area:main}
+ .home .club-mode-grid .feature-tournament .club-mode-art{grid-area:art;height:130px}
+ .home .club-mode-grid .feature-tournament .tc-bottom{grid-area:time;gap:6px;padding-top:8px;margin-top:8px}
+ .home .club-mode-grid .feature-tournament .tc-track{grid-area:track;margin-top:8px}
+}
+@media(max-width:540px){
+ html[data-nard-theme] .home .club-mode-grid .feature-tournament{min-height:156px;grid-template-columns:minmax(0,1fr) minmax(86px,32%);column-gap:7px}
+ .home .club-mode-grid .feature-tournament .club-mode-art{height:116px}
+ .home .club-mode-grid .feature-tournament .tc-bottom{padding-top:6px;margin-top:5px}
+}
