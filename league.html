@@ -9,14 +9,14 @@
 <style>
 .league{max-width:680px;margin:auto;padding:20px;color:var(--nard-fg,#faf3df);line-height:1.75}.league a{color:inherit}.league header,.fixture{display:flex;justify-content:space-between;align-items:center;gap:12px}.league h1{margin:28px 0 0}.league h2{font-size:18px}.league section{padding:16px;margin:15px 0;border-radius:16px;border:1px solid var(--nard-line,#476557);background:var(--nard-bg,#182922)}.league table{width:100%;border-collapse:collapse;text-align:start}.league th,.league td{text-align:center;padding:7px 3px;border-bottom:1px solid var(--nard-line,#476557)}.league td:nth-child(2){text-align:start;overflow-wrap:anywhere}.league tr.mine{background:#d5b36724;color:var(--nard-accent,#efd18c)}.fixture{flex-wrap:wrap;border-top:1px solid var(--nard-line,#476557);padding:10px 0}.fixture small{display:block}.league [hidden]{display:none!important}.league #level{color:var(--nard-accent,#efd18c)}
 .night-block{margin:14px 0;padding:12px;border:1px solid var(--nard-line,#476557);border-radius:12px}.night-block h3{margin:0 0 8px;font-size:15px;color:var(--nard-accent,#efd18c)}.night-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:9px 5px;border-top:1px solid var(--nard-line,#476557);text-align:center}.night-match.mine{background:#d5b36724;border-radius:8px}.night-match .player{overflow-wrap:anywhere;font-size:14px}.night-match .winner{color:var(--nard-accent,#efd18c);font-weight:bold}.night-match .score{font-weight:bold;white-space:nowrap;direction:ltr}.night-match .state{display:block;font-size:11px;font-weight:normal;direction:rtl;opacity:.8}.night-block[open] summary{margin-bottom:8px}.night-block summary{cursor:pointer;font-weight:bold}
-</style><link rel="stylesheet" href="arena.css?v=1">
+</style><link rel="stylesheet" href="arena.css?v=1"><link rel="stylesheet" href="club.css?v=1">
 </head>
 <body><main id="league" class="league">
 <header><strong>کینگزفال نرد</strong><a href="index.html">خانه ←</a></header>
-<h1>لیگ من</h1><strong id="level"></strong>
+<div class="club-league-hero"><svg class="club-page-art" viewBox="0 0 220 160" aria-hidden="true" fill="none"><circle cx="110" cy="80" r="65" stroke="#bce6cf" opacity=".24"/><path d="m110 15 57 33-10 65-47 30-47-30-10-65z" fill="#306858" stroke="#bbefc9" stroke-width="2"/><path d="m110 31 42 25-8 49-34 23-34-23-8-49z" stroke="#a9e3bd" stroke-width="2"/><path d="M82 80l28-28 28 28M82 100l28-28 28 28" stroke="#d7f4d6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="club-page-kicker" dir="ltr">LEAGUE / 7 NIGHTS</div><h1>لیگ من</h1><strong id="level"></strong>
 <p>۸ بازیکن، ۷ شب. هر شب ساعت ۲۲ به وقت ایران با یک حریف بازی می‌کنی. اولین بازیکنی که دو دست ببرد، یک امتیاز می‌گیرد.</p>
 <button type="button" class="gold" id="join" hidden>ثبت‌نام در لیگ</button>
-<p id="info" role="status">در حال دریافت لیگ…</p>
+<p id="info" role="status">در حال دریافت لیگ…</p></div>
 <section id="group" hidden><h2>جدول گروه من</h2><table><thead><tr><th>رتبه</th><th>بازیکن</th><th>لول لیگ</th><th>امتیاز</th><th>تفاضل دست</th></tr></thead><tbody></tbody></table>
 <small>در امتیاز مساوی، تفاضل دست و سپس ترتیب ثبت‌نام رتبه را تعیین می‌کند.</small></section>
 <section id="schedule" hidden><h2>بازی‌های من</h2><div id="fixtures"></div></section>
