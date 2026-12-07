@@ -48,7 +48,7 @@ html[data-nard-theme] .home:has(#sign-in:disabled) .club-copy #quick-play{backgr
 .club-orbit{position:absolute;left:50%;top:50%;width:82%;aspect-ratio:1;border:1px solid #e8bb7640;border-radius:50%;transform:translate(-50%,-50%)}
 .club-orbit::before,.club-orbit::after{content:"";position:absolute;inset:9%;border:1px solid #e8bb7625;border-radius:50%}
 .club-orbit::after{inset:-9%;border-style:dashed}
-html[data-nard-theme] .home .club-stage .mini-board{direction:ltr;width:83%;max-width:490px;padding:9px;position:relative;transform:rotate(-9deg) skewY(2deg);border:2px solid var(--nard-rim);border-radius:8px;background:var(--nard-wood-dark);box-shadow:0 8px 0 -2px var(--nard-wood-dark),0 28px 42px #000b}
+html[data-nard-theme] .home .club-stage .mini-board{direction:ltr;width:83%;max-width:490px;padding:9px;position:relative;transform:none;border:2px solid var(--nard-rim);border-radius:8px;background:var(--nard-wood-dark);box-shadow:0 8px 0 -2px var(--nard-wood-dark),0 28px 42px #000b}
 .home .club-stage .mini-board::before{content:"K I N G S F A L L";color:#fff3dc;font-size:8px;padding:0 0 5px}
 .home .club-stage .mini-board::after{content:none}
 .home .club-stage .mini-board .field{aspect-ratio:1.72;border-radius:2px;box-shadow:inset 0 0 0 1px #0003}
