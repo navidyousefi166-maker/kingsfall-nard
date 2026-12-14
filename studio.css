@@ -1,0 +1,124 @@
+@font-face {
+  font-family: Vazirmatn;
+  src: url(vazirmatn.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+html[data-nard-theme="emerald"] {
+  --nard-bg:#061b17;
+  --nard-glow:#145446;
+  --nard-accent:#f2ce87;
+  --nard-fg:#fff6e2;
+  --nard-muted:#c6d6cc;
+  --nard-line:#335449;
+}
+html[data-nard-theme] body {
+  font-family: Vazirmatn,Tahoma,sans-serif;
+  color:var(--nard-fg);
+  background:radial-gradient(ellipse at 32% 0%,color-mix(in srgb,var(--nard-glow) 60%,transparent),transparent 72%),var(--nard-bg);
+}
+html body :is(button,input,select,textarea,a,h1,h2,h3) {font-family:inherit}
+:focus-visible {outline:3px solid var(--nard-accent);outline-offset:3px}
+html[data-nard-theme] main.home {max-width:1180px;padding:0 clamp(16px,4vw,48px) 20px}
+.home header {padding:18px 0;border-bottom:1px solid var(--nard-line)}
+.home header strong {color:var(--nard-fg)}
+html[data-nard-theme] main.home header :is(#sign-in,#token-shop-open),
+html[data-nard-theme] main:is(.league,.room-page,.tournament-page,.rank-page) header a {
+  border:1px solid var(--nard-line);border-radius:12px;box-shadow:none!important;
+  background:var(--nard-accent)!important;color:var(--nard-ink)!important;
+  min-height:42px;
+}
+html[data-nard-theme] main.home header .home-account-actions #token-shop-open {background:transparent!important;border-color:var(--nard-line)!important}
+html[data-nard-theme] main.home header .home-account-actions #token-shop-open :is(span,svg) {color:var(--nard-accent)!important}
+html[data-nard-theme] main :is(.rank-page .rank-hero,.league .club-league-hero,.tournament-page .tournament-hero,.room-page:not(.in-room) #room-entry),
+.welcome {
+  background:linear-gradient(105deg,transparent 5%,var(--nard-bg) 85%),url(lattice.svg),var(--nard-glow);
+  border:1px solid color-mix(in srgb,var(--nard-accent) 32%,transparent);
+  box-shadow:inset 0 1px #fff1,0 16px 40px #0002;
+  border-radius:24px;
+}
+.welcome {display:flex;flex-direction:row-reverse;align-items:center;margin:26px 0 20px;overflow:hidden}
+.art {width:50%;display:grid;place-items:center;position:relative;isolation:isolate}
+.art:before,.art:after {
+  content:"";position:absolute;width:72%;aspect-ratio:1;border:1px solid var(--nard-accent);
+  opacity:.32;border-radius:50%;z-index:-1;
+}
+.art:after {width:82%;border-style:dashed;opacity:.22}
+.art img {width:90%;height:auto;max-height:400px;object-fit:contain;filter:drop-shadow(0 16px 14px #0006)}
+.welcome-copy {width:50%;padding:36px 6% 36px 0}
+.signature {display:flex;flex-direction:row-reverse;align-items:center;gap:12px;letter-spacing:4px;font:bold 12px Georgia;color:var(--nard-accent)}
+.signature:after {content:"";width:48px;height:1px;background:currentColor}
+html .welcome-copy h1 {font-size:clamp(34px,4.6vw,62px);line-height:1.55;margin:10px 0 24px;color:var(--nard-fg);font-weight:900}
+.welcome-copy h1 span {color:var(--nard-accent)}
+html[data-nard-theme] main.home #quick-play {
+  display:flex;align-items:center;gap:10px;width:min(100%,340px);padding:16px 22px;
+  background:linear-gradient(125deg,#fff3,var(--nard-accent)),var(--nard-accent);
+  color:var(--nard-ink);border:1px solid #fff4;border-radius:15px;
+  font-size:21px;box-shadow:0 4px var(--nard-edge),0 10px 20px #0003;
+}
+#quick-play svg,.choices svg {width:28px;height:28px;flex:none}
+#quick-play span {font-size:14px}
+#quick-play i {margin-inline-start:auto;font:26px Arial}
+.welcome-copy #queue-status:not(:empty) {margin-top:16px;color:var(--nard-fg)}
+.choices {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+html[data-nard-theme] .home .choices a:not([hidden]) {
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  padding:20px 16px;border-radius:18px;text-decoration:none;
+  color:var(--nard-fg);border:1px solid var(--nard-line);
+  background:linear-gradient(135deg,#ffffff06,transparent),color-mix(in srgb,var(--nard-bg) 65%,var(--nard-glow));
+}
+.choices a>svg {margin-bottom:10px;color:var(--nard-accent)}
+.choices a>b {font-size:18px}
+.choices a>span,.choices small {color:var(--nard-muted);font-size:13px}
+.choices small {font-size:11px}
+.choices small b {display:inline-block;color:var(--nard-accent)}
+.ratings i {display:none}
+.home .contact-footer {display:flex;justify-content:center;flex-wrap:wrap;gap:4px 20px}
+@media (prefers-reduced-motion:no-preference) {
+  .choices a,#quick-play {transition:transform .2s,filter .2s}
+  .choices a:hover,#quick-play:hover {transform:translateY(-3px);filter:brightness(1.16)}
+}
+@media(max-width:900px){
+  .choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choices .event {grid-column:1/-1;flex-direction:row!important;align-items:center!important;flex-wrap:wrap;gap:10px!important}
+  .event svg {margin:0}
+  .event small {margin-inline-start:auto}
+}
+@media(max-width:640px){
+  .home header {padding:12px 0;gap:6px}
+  .welcome {margin:16px 0;flex-direction:column;background:linear-gradient(transparent,var(--nard-bg) 80%),url(lattice.svg),var(--nard-glow)}
+  .art {width:100%}
+  .art img {height:clamp(150px,48vw,216px)}
+  .welcome-copy {width:100%;text-align:center;padding:0 16px 22px;z-index:1}
+  .signature {justify-content:center;font-size:10px}
+  .signature:before {content:"";width:48px;height:1px;background:currentColor}
+  html .welcome-copy h1 {margin:4px 0 12px;font-size:clamp(27px,8vw,38px)}
+  html[data-nard-theme] main.home #quick-play {margin:auto;padding:10px 16px;font-size:18px}
+  .choices {gap:10px}
+  html[data-nard-theme] .home .choices a:not([hidden]) {padding:13px}
+  .choices a>b {font-size:16px}
+  .choices a>svg {width:24px;height:24px;margin-bottom:2px}
+  .event small {flex-basis:100%}
+  .home .contact-footer {flex-direction:column}
+}
+html[data-nard-theme="emerald"] {
+  --club-panel:#102e27;
+  --club-line:#36574b;
+  --club-bg:#061b17;
+  --arena-raised:#21493d;
+}
+html[data-nard-theme="emerald"] :is(dialog,.rank-panel,.room-card:not(#room-entry)) {
+  background:#102e27;border-color:var(--nard-line);color:var(--nard-fg);
+}
+.home .welcome-copy {min-width:0}
+.home header strong {gap:12px}
+@media (max-width:380px) {
+  .home header strong {font-size:16px}
+  .home header #theme-die {transform:scale(.8)}
+}
+html[data-nard-theme="sky-red"] main:not(.home,.match-layout) {
+  --nard-bg:#102d48;
+  --nard-glow:#24577b;
+}
+html[data-nard-theme="sky-red"] .home #theme-label {color:var(--nard-muted)}
+html[data-nard-theme] main.home header .home-account-actions #token-shop-open {box-shadow:none!important}

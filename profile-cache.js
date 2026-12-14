@@ -34,7 +34,7 @@
       if(!img){img=document.createElement('img');img.alt='';img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none';button.replaceChildren(img)}
       if(img.getAttribute('src')!==src)img.src=src;
     }else{
-      const label=email?(name||'Account'):'Sign In';
+      const label=email?(name||'حساب'):'ورود';
       if(button.textContent!==label||button.querySelector('img'))button.textContent=label;
     }
   }
