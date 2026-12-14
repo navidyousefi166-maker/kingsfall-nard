@@ -1,0 +1,137 @@
+/* Kingsfall — walnut, silk and brass. Keep hit regions and board geometry intact. */
+:root {
+  --club-bg:#080f10;
+  --club-panel:#142221;
+  --club-gold:#f0cb8e;
+  --brass:linear-gradient(112deg,#bb8245,#ffebba 32%,#e0ad68 67%,#ffda90);
+  --walnut:repeating-radial-gradient(ellipse 96% 8% at 20% 5%,#20090030 0 1px,transparent 2px 4px,#ffbb681a 5px 6px,transparent 7px 10px),linear-gradient(105deg,#391b10,#975736 24%,#4c2417 47%,#80482c 76%,#36190f);
+  --silk:radial-gradient(ellipse at 18% 14%,#23645666,transparent 59%),linear-gradient(125deg,#113530,#091a1b 65%,#0d191b);
+}
+html[data-nard-theme] body {
+  background:radial-gradient(ellipse at 45% 0,#173732,transparent 680px),#080f10;
+}
+html[data-nard-theme] .home .club-hero,
+html .rank-page .rank-hero,html .league .club-league-hero,
+html .tournament-page .tournament-hero,html .room-page:not(.in-room) #room-entry {
+  border:1px solid #aa8552;
+  border-radius:20px;
+  background:repeating-linear-gradient(130deg,#ffffff03 0 1px,transparent 1px 5px),var(--silk);
+  box-shadow:inset 0 0 0 5px #07171570,inset 0 0 0 6px #ffdb941e,0 16px 36px #0004;
+}
+.home .club-stage {
+  perspective:950px;
+  background:radial-gradient(ellipse closest-side,#c9ae6550,transparent);
+}
+.home .club-stage-word {font-family:Georgia,serif;color:#f5d89412;letter-spacing:.03em;font-size:clamp(54px,11vw,142px)}
+.home .club-orbit {border-color:#f6d1893d;box-shadow:0 0 0 14px #f6d18909,0 0 0 15px #f6d18916}
+html[data-nard-theme] .home .club-stage .mini-board,
+html[data-nard-theme] .match-layout .board {
+  background:var(--walnut);
+  border-color:#c49559;
+  box-shadow:inset 0 0 0 1px #ffdc92aa,inset 0 0 0 3px #371a0c,0 8px 26px #0009;
+}
+html[data-nard-theme] .home .club-stage .mini-board {
+  width:76%;transform:rotateX(22deg) rotateZ(-10deg);
+  box-shadow:inset 0 0 0 1px #ffe4ad8c,0 3px #723918,0 5px #b07741,0 11px #32170e,0 25px 28px #0009;
+}
+html[data-nard-theme] .home .club-copy #quick-play:enabled {
+  background:var(--brass);color:#25190c;border:1px solid #ffe7b0;border-radius:14px;
+  box-shadow:inset 0 2px #fff9,0 4px #815325,0 10px 24px #0006;
+}
+html[data-nard-theme] .home .club-copy #quick-play:active {transform:translateY(2px)}
+html[data-nard-theme] .home .club-mode-grid .tourney-card {
+  background:radial-gradient(ellipse at 10% 12%,#ffffff10,transparent 64%),var(--mode-bg);
+  border-radius:15px;box-shadow:inset 0 1px #ffffff18,0 7px 18px #0003;
+}
+.home .club-mode-art,.home .club-dice-art {filter:drop-shadow(0 8px 7px #0007)}
+.home #sign-in img,.match-layout .match-clock-player img:not([hidden]) {
+  outline:1px solid #ffe2a2;outline-offset:2px;box-shadow:0 0 0 5px #362716,0 6px 14px #0008;
+}
+html[data-nard-theme] .match-layout .board .field,
+html[data-nard-theme] .home .club-stage .mini-board .field {
+  background:repeating-linear-gradient(30deg,#ffffff06 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at 46% 35%,var(--nard-felt-light),var(--nard-felt-dark) 92%);
+  box-shadow:inset 0 0 0 1px #ffe2a258,inset 0 0 12px #000a;
+}
+html[data-nard-theme] .board .field:after,html[data-nard-theme] .mini-board .field:after {
+  background:linear-gradient(90deg,#130905aa,#e0af66 5%,transparent 9% 91%,#d1a063 95%,#130905aa),var(--walnut);
+}
+html[data-nard-theme] .field .point:before {
+  background:linear-gradient(90deg,#0003,transparent 12%,#ffffff20 48%,transparent 52%,#0002),var(--nard-point-light);
+}
+html[data-nard-theme] .field .point.alt:before {
+  background:linear-gradient(90deg,#0003,transparent 12%,#ffffff19 48%,transparent 52%,#0002),var(--nard-point-dark);
+}
+html[data-nard-theme] .match-layout .field .point>.stone,
+html[data-nard-theme] .home .club-stage .stone,
+html[data-nard-theme] .match-layout .captured-stack>.stone {
+  box-shadow:inset 0 1px 1px #ffffffe0,inset 0 -2px 3px #0005,inset 0 0 0 1px #0004,
+    inset 0 0 0 3px #fff2,inset 0 0 0 4px #0002,0 2px var(--rim,#372517),0 4px 5px #0008;
+}
+html[data-nard-theme="emerald"] .field .stone.ivory {
+  background:radial-gradient(ellipse at 32% 21%,white,transparent 31%),repeating-linear-gradient(141deg,transparent 0 7px,#87632b12 8px,transparent 10px),linear-gradient(135deg,#fffdf0,#e8d2ad 76%,#fff5cf);
+  --rim:#977248;color:#241909;
+}
+html[data-nard-theme="emerald"] .field .stone.onyx {
+  background:radial-gradient(ellipse at 32% 19%,#818887,#303435 29%,#101214 66%,#343333);
+  --rim:#080808;color:white;
+}
+#match-result[data-win="true"] .result-inner {
+  background:radial-gradient(ellipse at 50% 20%,#2d624f,transparent 64%),#0a1c19;
+  border-radius:18px;box-shadow:inset 0 0 0 1px #e0b26f,inset 0 0 0 6px #d4ae6126;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #match-result[open][data-win="true"] .result-emblem:after {
+    content:"";position:absolute;inset:-16px;border-radius:50%;pointer-events:none;
+    border:2px solid #ffe4a0;animation:laurel 1.25s ease-out 2 forwards;
+  }
+  @keyframes laurel {from{opacity:1;transform:scale(.62)}to{opacity:0;transform:scale(1.48)}}
+  @media (hover:hover) {
+    html[data-nard-theme] .home .club-mode-grid .tourney-card {transition:transform .23s,border-color .23s}
+    html[data-nard-theme] .home .club-mode-grid .tourney-card:hover {transform:translateY(-4px);border-color:#e8c486}
+  }
+}
+
+.match-layout #dice .die .nard-pips {
+  position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
+  place-items:center;direction:ltr;padding:9%;border-radius:16%;
+  background:linear-gradient(140deg,#fffef7,#f6dfb4);
+  box-shadow:inset 0 0 0 1px #b58d50,inset 0 2px 2px white;
+  backface-visibility:hidden;
+}
+.match-layout #dice .nard-pips i {
+  width:67%;height:67%;border-radius:50%;background:#27201c;
+  box-shadow:inset 0 1px 2px #000,0 1px #fff;
+}
+.match-layout #dice .nard-pips i:only-child {background:#ae3225;width:90%;height:90%}
+.match-layout #dice .die {position:relative}
+.match-layout #dice.rolling .die:nth-child(n) {
+  transform-style:preserve-3d;overflow:visible;background:none;border:0;
+  box-shadow:none;animation:none;filter:none;
+}
+.match-layout #dice.rolling .nard-pips:nth-child(even) {background:linear-gradient(130deg,#ead1a0,#b48350)}
+
+.home .club-stage-mark {display:none}
+.home header #theme-die {margin-inline:6px}
+.home .club-copy h1 {letter-spacing:normal}
+@media (max-width:480px) {
+  html[data-nard-theme] .home .club-stage .mini-board {width:70%}
+  .home header #theme-die {transform:scale(.84);margin:0}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:701px) {
+  .home header,.home .home-page-tabs {padding-block:3px;margin-block:0}
+  html[data-nard-theme] .home .club-hero {min-height:0;margin-top:8px}
+  .home .club-stage {min-height:240px}
+  .home .club-copy {padding:14px 20px;gap:6px}
+  .home .club-copy h1 {font-size:34px}
+  .home .club-copy h1 br {display:none}
+  .home .club-copy h1 span {margin-inline-start:.5em}
+  .home .club-copy p {margin:0}
+}
+
+/* Let legal landing markers show through while choosing a destination. */
+.match-layout .field:has(.target) ~ #dice-pad #dice:not(.rolling) {opacity:.33}
+.match-layout .field .point.sel > .stone:last-child {outline:2px solid #fff3a3;outline-offset:-2px}
+@media (orientation:landscape) and (max-height:500px) {
+  html[data-nard-theme] .home .club-stage .mini-board {width:70%;max-width:310px}
+}
