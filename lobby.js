@@ -13,7 +13,7 @@ function reset(message=''){
   gameId=null;
   button.disabled=false;
   document.getElementById('sign-in').disabled=false;
-  label.textContent='کوئیک‌پلی';
+  label.textContent='بازی سریع';
   status.textContent=message;
 }
 

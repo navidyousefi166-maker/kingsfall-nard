@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://bqgrtkziqvxxakeazoee.supabase.co wss://bqgrtkziqvxxakeazoee.supabase.co; media-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>تورنمنت | کینگزفال</title><script src="themes.js"></script><link rel="stylesheet" href="style.css">
+<title>تورنمنت | کینگزفال</title><script src="themes.js?v=arcade2"></script><link rel="stylesheet" href="style.css">
 <style>
 .tournament-page{max-width:1100px;margin:auto;padding:16px;box-sizing:border-box}
 .tournament-page [hidden]{display:none!important}
@@ -71,10 +71,22 @@
 #t-champion small{display:block;font:700 10px Arial;letter-spacing:3px;margin-top:8px;color:#e8bc5c}
 @media(max-width:600px){.bracket-round{width:182px}.bracket{padding:10px 12px 18px}.bracket-section h2{font-size:19px}}
 @media(prefers-reduced-motion:reduce){.bracket-match.playing .match-meta::before{animation:none}}
-</style><link rel="stylesheet" href="arena.css?v=1"><link rel="stylesheet" href="club.css?v=1">
+</style><link rel="stylesheet" href="arena.css?v=1"><link rel="stylesheet" href="club.css?v=1"><link rel="stylesheet" href="royal.css?v=arcade2">
 <main class="tournament-page"><header><strong>KINGSFALL · NARD</strong><a href="./">خانه</a></header>
 <section class="tournament-hero"><div class="club-event-intro">
-<svg class="cup" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 8h26v15c0 12-6 19-13 19s-13-7-13-19zM19 13H8v7c0 9 5 14 14 14M45 13h11v7c0 9-5 14-14 14M32 42v10M21 57h22M25 52h14v5"/><path d="m32 15 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L23 22l6-1z" fill="currentColor" stroke="none"/></svg>
+<svg class="cup" viewBox="0 0 128 128" aria-hidden="true">
+<defs>
+<linearGradient id="cast"><stop stop-color="#86501f"/><stop offset=".18" stop-color="#f6bd5d"/><stop offset=".32" stop-color="#fff5c3"/><stop offset=".48" stop-color="#edb858"/><stop offset=".75" stop-color="#a66022"/><stop offset=".94" stop-color="#ffdc82"/><stop offset="1" stop-color="#945421"/></linearGradient>
+</defs>
+<g fill="url(#cast)" stroke="#ffdb8a" stroke-width="1">
+<path fill="none" stroke="url(#cast)" stroke-width="7" d="M37 29H12Q14 65 48 65M91 29H116Q114 65 80 65"/>
+<path d="M57 71Q61 94 43 97L40 102H88L85 97Q67 94 71 71Z"/>
+<path d="M30 20Q32 74 64 79Q96 74 98 20Z"/>
+<rect x="26" y="13" width="76" height="9" rx="4"/>
+<ellipse cx="64" cy="14" rx="36" ry="4" fill="#753a19"/>
+<path d="M49 40L57 45L64 34L71 45L79 40L75 55H53Z" fill="#164037"/>
+<path fill="#142322" d="M36 102H92L97 118H31Z"/><rect x="46" y="106" width="36" height="8" rx="2"/>
+</g></svg>
 <div class="eyebrow" dir="ltr">TOURNAMENT</div><h1>تورنمنت حذفی</h1>
 <p id="t-description">هر ۸ ساعت یک دوره · ثبت‌نام رایگان</p></div>
 <div class="tournament-info"><div><small>بازیکنان ثبت‌نام‌شده</small><b id="t-count">—</b></div><div><small id="t-time-label">شروع تورنمنت</small><b id="t-clock" dir="ltr">--:--:--</b></div></div>

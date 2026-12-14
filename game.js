@@ -28,7 +28,7 @@ if(location.search==='?resume=local'){
   const local=JSON.parse(localStorage.getItem('nard-local'));
   if(local?.cpu===false)s=local;
 }}catch{}
-const checkerNames={emerald:['عاجی','مشکی'],sapphire:['مسی','نقره‌ای'],ruby:['رزگلد','سبز یشمی'],obsidian:['طلایی','مشکی'],ocean:['مرجانی','فیروزه‌ای'],violet:['نعناعی','بنفش'],'sky-red':['سفید','قرمز']};
+const checkerNames={arcade:['عاجی','مرجانی'],emerald:['عاجی','مشکی'],sapphire:['مسی','نقره‌ای'],ruby:['رزگلد','سبز یشمی'],obsidian:['طلایی','مشکی'],ocean:['مرجانی','فیروزه‌ای'],violet:['نعناعی','بنفش'],'sky-red':['سفید','قرمز']};
 const name=t=>(checkerNames[document.documentElement.dataset.nardTheme]||checkerNames.emerald)[side(t)], robot=()=>s.cpu&&s.t===-1&&!s.opening;
 const die=()=>{let a=new Uint8Array(1);do{crypto.getRandomValues(a)}while(a[0]>=252);return 1+a[0]%6};
 async function roll(){
@@ -277,6 +277,41 @@ function dicePresentation(rolled,ds,playing){
   });
   return {faces,count,isDouble};
 }
+// Grid cells are numbered left to right, top to bottom.
+const pipCells = [[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+function pipFace(value, rotation = '') {
+  const panel = document.createElement('span');
+  panel.className = 'nard-pips';
+  panel.setAttribute('aria-hidden','true');
+  if (rotation) panel.style.transform = rotation + ' translateZ(.5em)';
+  for (const cell of pipCells[value]) {
+    const pip = document.createElement('i');
+    pip.style.gridArea = Math.ceil(cell / 3) + ' / ' + ((cell - 1) % 3 + 1);
+    panel.append(pip);
+  }
+  return panel;
+}
+function tumbleDie(el, direction) {
+  // Opposite faces add to seven. The spin never reads the actual roll.
+  const sides = ['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)',
+    'rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
+  if (!el.animate || !CSS.supports('transform-style','preserve-3d')) {
+    el.append(pipFace(direction === 1 ? 3 : 5));
+    return;
+  }
+  sides.forEach((side,i) => el.append(pipFace(i+1,side)));
+  const frames = [];
+  // Two parabolic flights, losing vertical speed after impact.
+  for (let k=0;k<=40;k++) {
+    const t=k/40, u=t<.6?t/.6:(t-.6)/.4;
+    const h=4*u*(1-u)*(t<.6?.88:.26);
+    const x=direction*(1-t)*(1-t)*1.45;
+    const spin=(1-t)*(1-t);
+    frames.push({transform:'perspective(12em) translate('+x+'em,'+(-h)+'em) rotateX('+
+      (spin*540)+'deg) rotateY('+(direction*spin*450)+'deg)'});
+  }
+  el.animate(frames,{duration:660,fill:'both'});
+}
 function drawDice(rolled,ds=[],playing=false){
   const dice=$('dice'),countEl=$('dice-count');
   const view=dicePresentation(rolled,ds,playing);
@@ -284,7 +319,7 @@ function drawDice(rolled,ds=[],playing=false){
   for(const {d,spent} of view.faces){
     const el=document.createElement('span');
     el.className='die'+(spent?' spent':'');
-    el.textContent='⚀⚁⚂⚃⚄⚅'[d-1];
+    el.append(pipFace(d));
     el.ariaLabel='تاس '+fa(d);
     dice.append(el);
   }
@@ -368,6 +403,7 @@ async function animateDice(rolled){
     const face=document.createElement('span');
     face.className='die';face.setAttribute('aria-hidden','true');
     dice.append(face);
+    tumbleDie(face,i ? 1 : -1);
   }
   dice.classList.add('rolling');
   try{await new Promise(resolve=>setTimeout(resolve,660))}
