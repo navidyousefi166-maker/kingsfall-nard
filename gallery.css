@@ -1,0 +1,79 @@
+/* A stage for the live table and its miniatures. */
+html[data-nard-theme="emerald"] body:has(.salon) {
+  background:radial-gradient(ellipse at 29% 33%,#10564d 0%,#082d2b 28%,transparent 64%),#041413;
+}
+html[data-nard-theme] main.home {max-width:1340px}
+.home header {border-color:#f5d89c33}
+.home .welcome {border:0;box-shadow:none;background:none;overflow:visible;margin:10px 0 30px}
+.home .art {width:60%;isolation:isolate}
+.home .art:before,.home .art:after {width:94%;transform:rotate(-8deg) scaleY(.54);opacity:.21;pointer-events:none}
+.home .art:after {width:101%;border-style:solid;opacity:.11}
+.exhibit {width:100%;aspect-ratio:1.55;display:grid;place-items:center;position:relative}
+.exhibit>* {grid-area:1/1}
+.exhibit img {position:absolute;height:84%}
+.exhibit .sculpture {width:100%;height:100%;position:absolute;touch-action:pan-y;cursor:grab;filter:drop-shadow(0 26px 16px #0008)}
+.exhibit .sculpture:active {cursor:grabbing}
+.rendered>img,.choices .rendered>svg {display:none}
+.orbit:not([hidden]) {display:flex;align-items:center;gap:6px;z-index:1;margin-top:-10px}
+html[data-nard-theme] main.home .art .orbit button:not(#theme-die):not(.point):not(.gold):not(.available):not(.quick) {
+  border-radius:32px;background:#04131199;color:#fce5b5;border:1px solid #f9d79a4d;
+  height:44px;min-width:44px;box-shadow:inset 0 1px #fff1;padding:0 12px;font-size:14px
+}
+.orbit [data-spin] {font:22px Arial!important}
+.orbit button:hover {filter:brightness(1.5)}
+.home .welcome-copy {width:40%;padding:20px 4% 20px 0}
+html .home .welcome-copy h1 {font-size:clamp(54px,6.6vw,92px);line-height:1.24;margin:14px 0 30px;text-shadow:0 6px 12px #0004}
+.welcome-copy h1 span {display:block}
+html[data-nard-theme="emerald"] .welcome-copy h1 span {
+  background:linear-gradient(#fff5d5 18%,#f1c47b 60%,#ae7435);background-clip:text;color:transparent;text-shadow:none;
+}
+html[data-nard-theme] main.home #quick-play {border-radius:16px;box-shadow:0 5px var(--nard-edge),0 12px 34px #0005,inset 0 2px #fff6}
+.choices [data-model="cup"] {--hue:#c58221}
+.choices [data-model="league"] {--hue:#a02f4c}
+.choices [data-model="friends"] {--hue:#00a991}
+.choices [data-model="cpu"] {--hue:#397dc1}
+.choices [data-model="ranks"] {--hue:#985bcb}
+html[data-nard-theme] main.home .choices a:not([hidden]) {
+  position:relative;isolation:isolate;align-items:center;text-align:center;gap:2px;
+  padding:12px 8px 18px;border-radius:22px;
+  border:1px solid color-mix(in srgb,var(--hue,#cca554) 48%,var(--nard-line));
+  background:radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--hue,#cca554) 40%,transparent),transparent 74%),var(--nard-bg);
+  box-shadow:inset 0 2px #fff1,0 5px 0 #0005,0 15px 26px #0002;
+}
+.choices .sculpture {width:100px;height:100px;filter:drop-shadow(0 10px 7px #0006)}
+.choices a>svg {margin:16px}
+.choices a>b {font-size:20px}
+.choices .event small {margin:0;flex-basis:auto}
+.choices #resume-local {grid-column:1/-1}
+.sculpture {display:block;filter:drop-shadow(0 10px 10px #0005)}
+canvas.club-page-art,canvas.cup {aspect-ratio:1;pointer-events:auto}
+.shop-coin .sculpture {width:95px;height:95px;margin:auto}
+.shop-coin.rendered {font-size:0!important}
+html[data-nard-theme] main :is(.rank-page .rank-hero,.league .club-league-hero,.tournament-page .tournament-hero,.room-page:not(.in-room) #room-entry) {
+  box-shadow:0 8px 0 #0004,0 30px 60px #0004,inset 0 2px #ffffff18;
+}
+@media(max-width:900px){
+  .choices .event {flex-direction:column!important;gap:2px!important}
+  .home .welcome-copy {padding-inline-start:1%}
+  html .home .welcome-copy h1 {font-size:6.7vw}
+  .choices {grid-template-columns:repeat(6,1fr)}
+  .choices a:nth-child(n) {grid-column:span 2}
+  .choices a:nth-child(4),.choices a:nth-child(5) {grid-column:span 3}
+}
+@media(max-width:640px){
+  .home .welcome {margin:0 0 21px}
+  .home .art,.home .welcome-copy {width:100%}
+  .home .welcome-copy {padding:16px 0 0}
+  .home .signature {display:none}
+  .welcome-copy h1 span {display:inline}
+  html .home .welcome-copy h1 {font-size:clamp(29px,8.5vw,44px);margin:0 0 14px;line-height:1.45}
+  .exhibit {max-height:300px}
+  .choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choices a:nth-child(n) {grid-column:auto}
+  .choices a.event:first-child {grid-column:1/-1;display:grid;grid-template-columns:90px 1fr}
+  html[data-nard-theme] main.home .choices a.event:first-child {display:grid}
+  .event .sculpture,.event>svg {grid-row:1/4}
+  .choices .sculpture {width:78px;height:78px}
+  .choices a>b {font-size:16px}
+  html[data-nard-theme] main.home .choices a:not([hidden]) {padding:8px 5px 12px}
+}
