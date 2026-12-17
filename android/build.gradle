@@ -14,8 +14,8 @@ android {
         applicationId 'ir.kingsfall.nard'
         minSdk 26
         targetSdk 35
-        versionCode 14
-        versionName '1.0.13'
+        versionCode 21
+        versionName '1.0.18'
         buildConfigField 'boolean', 'NARD_BILLING_ENABLED', billingEnabled.toString()
     }
     buildFeatures { buildConfig true }

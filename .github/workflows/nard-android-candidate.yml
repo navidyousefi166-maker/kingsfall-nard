@@ -1,14 +1,14 @@
 name: Nard Android candidate compile (billing enabled, server gated)
 on:
   push:
-    branches: ['android-release-1.0.13-candidate']
+    branches: ['main', 'android-release-1.0.13-candidate']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   compile:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -34,11 +34,12 @@ jobs:
           APK=$(find android/build/outputs/apk/release -name '*.apk' -print -quit)
           test -n "$APK"
           python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); required=["assets/index.html","assets/auth.js","assets/league.html","assets/play3d.js","assets/vendor/three.module.min.js","assets/vendor/three.core.min.js","assets/vazirmatn.woff2","assets/dice.webp"]; missing=set(required)-set(z.namelist()); assert not missing, missing' "$APK"
+          python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); h=z.read("assets/index.html").decode(); assert "data-spin=" not in h; assert "data-roll>تاس بریز" in h; assert "#665336,#40382c" in h' "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -1
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='ir.kingsfall.nard' versionCode='14' versionName='1.0.13'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='ir.kingsfall.nard' versionCode='21' versionName='1.0.18'"
       - uses: actions/upload-artifact@v4
         with:
-          name: nard-android-1.0.13-unsigned-billing-enabled
+          name: nard-android-1.0.18-unsigned-billing-enabled
           path: android/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
@@ -53,4 +54,32 @@ jobs:
           name: android-official-signing-tools
           path: signing-tools/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
+
+      - name: Check APK alignment and create disposable test signature
+        run: |
+          APK=$(find android/build/outputs/apk/release -name '*.apk' -print -quit)
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOLS/zipalign" -c -v 4 "$APK"
+          mkdir -p install-test
+          keytool -genkeypair -keystore "$RUNNER_TEMP/nard-ci-test.p12" -storetype PKCS12 -storepass ci-test-only -keypass ci-test-only -alias ci-test -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Nard CI test"
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/nard-ci-test.p12" --ks-pass pass:ci-test-only --ks-key-alias ci-test --out install-test/ci.apk "$APK"
+          "$TOOLS/apksigner" verify --verbose install-test/ci.apk
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch candidate on Android 15 (disposable key)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install install-test/ci.apk
+            adb shell am start -W -n ir.kingsfall.nard/.MainActivity
+            adb shell pm path ir.kingsfall.nard
+            adb shell pidof ir.kingsfall.nard

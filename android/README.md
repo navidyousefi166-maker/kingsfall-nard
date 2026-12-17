@@ -1,6 +1,6 @@
-# Android 1.0.13 candidate — NOT FOR RELEASE
+# Android 1.0.18 candidate — NOT FOR RELEASE
 
-This branch reconstructs the native wrapper from android-release-1.0.5, the current main Nard web assets, and the 1.0.11 APK metadata (versionCode 12). The previous candidate used versionCode 13. This candidate uses versionCode 14. No private signing material is stored here.
+This branch reconstructs the native wrapper from android-release-1.0.5, the current main Nard web assets, and the 1.0.11 APK metadata (versionCode 12). The previous candidate used versionCode 13. This candidate uses versionCode 21 (above previously issued 1.0.16; installed-device versionCode must still be confirmed). No private signing material is stored here.
 
 Build with JDK 17, Gradle 8.9, SDK platform 35 and build tools 35.0.0. AndroidX, Google Maven, Maven Central, and JitPack must be reachable. For an unsigned local compile run `gradle -p android assembleDebug`. For signed builds, supply NARD_KEYSTORE (existing Nard PKCS12), NARD_PASSWORD_FILE (file containing only the password), and ANDROID_HOME outside the checkout; run `bash android/build.sh /path/to/candidate.apk`. The build refuses to deliver a signed APK with a different certificate.
 
