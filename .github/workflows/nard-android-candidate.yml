@@ -42,3 +42,15 @@ jobs:
           path: android/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Export official Android signing tools (no keys)
+        run: |
+          mkdir -p signing-tools/lib
+          cp "$ANDROID_HOME/build-tools/35.0.0/apksigner" signing-tools/
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" signing-tools/lib/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-official-signing-tools
+          path: signing-tools/
+          if-no-files-found: error
+          retention-days: 1
