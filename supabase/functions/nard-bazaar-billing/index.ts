@@ -36,9 +36,6 @@ async function verifyPurchase(sku:string,token:string) {
  if(r.status===401){cached=undefined;throw Error("Bazaar authorization expired; retry");}
  if(!r.ok) throw Error("Bazaar did not verify payment");
  const data=await r.json();
- // Consumption is not evidence of payment: a legitimately paid receipt is still valid
- // for idempotent reconciliation after consumption. Only the authoritative paid state,
- // provider-supplied payload and the DB's unique receipt/order checks can grant credit.
  if(data.purchaseState!==0 || ![0,1].includes(data.consumptionState) || typeof data.developerPayload!=="string" || !uuid.test(data.developerPayload)) throw Error("Purchase is not valid");
  return data.developerPayload;
 }
@@ -52,9 +49,17 @@ Deno.serve(async req=>{
   if(!a.ok)return json({error:"sign_in_required"},401);
   const user=await a.json();
   if(!uuid.test(user.id||"")||!user.email||user.is_anonymous!==false)return json({error:"registered_account_required"},403);
-  const raw=await req.text();
-  if(raw.length>16000)return json({error:"invalid_request"},400);
-  const body=JSON.parse(raw);
+  const length=Number(req.headers.get("content-length")||"0");
+  if(length>16000)return json({error:"invalid_request"},413);
+  const reader=req.body?.getReader();
+  if(!reader)return json({error:"invalid_request"},400);
+  const decoder=new TextDecoder();let raw="",size=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16000){await reader.cancel();return json({error:"invalid_request"},413);}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock();}
+  let body;try{body=JSON.parse(raw);}catch{return json({error:"invalid_request"},400);}
+  if(!body||typeof body!=="object"||Array.isArray(body)||!["status","begin","settle"].includes(body.action))return json({error:"invalid_action"},400);
+  if(body.action!=="status"&&!skus.has(body.sku))return json({error:"invalid_sku"},400);
+  if(body.action==="settle"&&(typeof body.purchaseToken!=="string"||body.purchaseToken.length<1||body.purchaseToken.length>1000))return json({error:"invalid_purchase_token"},400);
+  if(await rpc("nard_bazaar_allow_request",{p_account:user.id,p_action:body.action})!==true)return json({error:"too_many_requests"},429);
   if(body.action==="status"){await marketToken();return json({enabled:true});}
   if(!skus.has(body.sku))return json({error:"invalid_sku"},400);
   if(body.action==="begin"){
