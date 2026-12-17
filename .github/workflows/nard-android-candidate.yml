@@ -1,4 +1,4 @@
-name: Nard Android candidate compile (no payment)
+name: Nard Android candidate compile (billing enabled, server gated)
 on:
   push:
     branches: ['android-release-1.0.13-candidate']
@@ -28,7 +28,7 @@ jobs:
           node --input-type=module --check < network.js
           for f in *.js vendor/*.js; do node --input-type=module --check < "$f"; done
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-          gradle -p android --no-daemon assembleRelease -PnardBillingEnabled=false
+          gradle -p android --no-daemon assembleRelease -PnardBillingEnabled=true
       - name: Check APK manifest
         run: |
           APK=$(find android/build/outputs/apk/release -name '*.apk' -print -quit)
@@ -38,7 +38,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='ir.kingsfall.nard' versionCode='14' versionName='1.0.13'"
       - uses: actions/upload-artifact@v4
         with:
-          name: nard-android-1.0.13-unsigned-disabled
+          name: nard-android-1.0.13-unsigned-billing-enabled
           path: android/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
