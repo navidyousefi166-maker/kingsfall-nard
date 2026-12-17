@@ -189,16 +189,16 @@ export async function lobbyAvatars(roomId){return avatarRPC('nard_lobby_avatars'
 export async function roomPrice(){const r=await fetch(origin+'/rest/v1/rpc/nard_room_price',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت قیمت ناموفق بود.');return r.json()}
 export async function tokenWallet(){const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_token_wallet',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت موجودی ناموفق بود.');return r.json()}
 
-export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nard_leaderboard',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دریافت جدول ناموفق بود.');return r.json()}
+export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nard_league_leaderboard',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دریافت جدول ناموفق بود.');return r.json()}
 
-export function listenMatchRevisions(gameId,onRevision,onConnection){
+function listenPrivateRevisions(channel,validId,onRevision,onConnection){
   // Supabase Realtime protocol v1: only subscribe to private revision notifications.
   // Receive server-committed snapshots; never send board state or moves from the client.
-  const topic='realtime:nard:game:'+gameId;
+  const topic='realtime:'+channel;
   let ws=null,stopped=false,paused=false,opening=false,joined=false,generation=0;
   let ref=0,joinRef=null,heartbeatRef=null,access=null,account=null;
   let reconnectTimer=null,joinTimer=null,heartbeatTimer=null,backoff=800;
-  const validId=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(gameId);
+
   function connected(value){
     if(joined===value)return;
     joined=value;onConnection(value);
@@ -287,6 +287,15 @@ export function listenMatchRevisions(gameId,onRevision,onConnection){
   return subscription;
 }
 
+const validRevisionId=id=>typeof id==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+export function listenMatchRevisions(gameId,onRevision,onConnection){
+ return listenPrivateRevisions('nard:game:'+gameId,validRevisionId(gameId),onRevision,onConnection);
+}
+export function listenLeagueRevisions(onRevision,onConnection){
+ const id=accountEmail()?matchSessionKey():null;
+ return listenPrivateRevisions('nard:league-user:'+id,validRevisionId(id),onRevision,onConnection);
+}
+
 // Recovery uses the Auth service only; recovery sessions never replace a player's local account.
 export async function requestPasswordRecovery(email){
  const redirect='https://navidyousefi166-maker.github.io/kingsfall-nard/password-recovery.html';
@@ -296,6 +305,40 @@ export async function changeRecoveredPassword(access,password){
  const reply=await fetch(origin+'/auth/v1/user',{method:'PUT',signal:AbortSignal.timeout(10000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({password})});
  if(!reply.ok){const e=Error('تغییر رمز انجام نشد.');e.status=reply.status;throw e}
  try{await auth('logout?scope=global',{},access)}catch{}
+}
+
+export async function isNardAdmin(){
+ if(!accountEmail())return false;
+ const access=await gameToken();
+ const r=await fetch(origin+'/rest/v1/rpc/nard_is_admin',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
+ return r.ok && await r.json()===true;
+}
+
+export async function adminTournament(bestOf=null){if(!accountEmail())throw Error('ورود لازم است.');const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_admin_tournament',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({p_best_of:bestOf}),cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دسترسی یا ذخیره تنظیمات ناموفق بود.');return r.json()}
+
+export async function leagueRequest(action) {
+  const access = await gameToken();
+  const response = await fetch(origin + '/rest/v1/rpc/nard_league', {
+    method: 'POST',
+    headers: {apikey, Authorization: 'Bearer ' + access, 'Content-Type': 'application/json'},
+    body: JSON.stringify({action}),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw Error('ارتباط با لیگ برقرار نشد.');
+  return response.json();
+}
+
+export function matchSessionKey(){
+ const session=read(accountKey)||read(guestKey);
+ return session?.access_token?identity(session.access_token):null;
+}
+export async function matchRoute(){
+ if(!matchSessionKey())return {};
+ const access=await gameToken();
+ const response=await fetch(origin+'/rest/v1/rpc/nard_match_route',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw Error('Match route unavailable');
+ return response.json();
 }
 
 /** Billing never creates a guest or refreshes a session belonging to a different account. */

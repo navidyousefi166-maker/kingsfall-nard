@@ -1,3 +1,4 @@
+import {routeMatch} from './tournament-watch.js?v=20261204-route';
 import {checkerPlacement,checkerCapture} from './checker-audio.js';
 import {initial,legal,moves,apply,side,remaining} from './rules.js';
 const $=id=>document.getElementById(id), fa=n=>n.toLocaleString('fa-IR');
@@ -8,6 +9,14 @@ let remote=null, sending=false, pollTimer, pollInFlight=false, notice='';
 const matchId=new URLSearchParams(location.search).get('match');
 const quick=new URLSearchParams(location.search).has('quick');
 let s=fresh(true),selected=null,timer,animating=false;
+let openingReveal=null,openingRevealTimer=null;
+const showingOpening=()=>!!openingReveal;
+function clearOpeningReveal(){clearTimeout(openingRevealTimer);openingRevealTimer=null;openingReveal=null}
+function revealOpening(values){
+  clearOpeningReveal();
+  openingReveal={values:[...values],until:performance.now()+1200};
+  openingRevealTimer=setTimeout(()=>{clearOpeningReveal();render()},1200);
+}
 if(!online)try{const saved=JSON.parse(localStorage.getItem('nard-v1'));if(saved?.b?.p?.length===24){
   if(quick&&!saved.cpu){
     localStorage.setItem('nard-local',JSON.stringify(saved));
@@ -19,24 +28,38 @@ if(location.search==='?resume=local'){
   const local=JSON.parse(localStorage.getItem('nard-local'));
   if(local?.cpu===false)s=local;
 }}catch{}
-const checkerNames={emerald:['عاجی','مشکی'],sapphire:['مسی','نقره‌ای'],ruby:['رزگلد','سبز یشمی'],obsidian:['طلایی','مشکی'],ocean:['مرجانی','فیروزه‌ای'],violet:['نعناعی','بنفش'],'sky-red':['سفید','قرمز']};
+const checkerNames={arcade:['عاجی','مرجانی'],emerald:['عاجی','مشکی'],sapphire:['مسی','نقره‌ای'],ruby:['رزگلد','سبز یشمی'],obsidian:['طلایی','مشکی'],ocean:['مرجانی','فیروزه‌ای'],violet:['نعناعی','بنفش'],'sky-red':['سفید','قرمز']};
 const name=t=>(checkerNames[document.documentElement.dataset.nardTheme]||checkerNames.emerald)[side(t)], robot=()=>s.cpu&&s.t===-1&&!s.opening;
 const die=()=>{let a=new Uint8Array(1);do{crypto.getRandomValues(a)}while(a[0]>=252);return 1+a[0]%6};
 async function roll(){
-  if(animating||sending||s.playing||s.winner)return;
+  if(animating||sending||s.playing||s.winner||showingOpening())return;
   unlockDiceAudio();
   if(online){sendAction('roll');return}
+  if(s.opening){localOpeningRoll(1);return}
+  s.openingRolls=null;
   const a=die(),b=die();
   await animateDice([a,b]);
-  if(s.opening&&a===b){s.rolled=[a,b];s.note='تاس شروع مساوی شد. دوباره بریز.';render();return}
-  if(s.opening){s.t=a>b?1:-1;s.opening=false}
   s.ds=a===b?[a,a,a,a]:[a,b];s.rolled=[...s.ds];s.playing=true;s.note='';advance();
+}
+function localOpeningRoll(seat){
+  if(online||!s.opening||s.winner||showingOpening()||s.cpu&&seat===-1&&!(s.openingRolls?.[0]))return;
+  const values=s.openingRolls??[0,0],idx=side(seat);
+  if(values[idx])return;
+  unlockDiceAudio();playDiceSound();
+  s.openingRolls=[...values];s.openingRolls[idx]=die();
+  const [a,b]=s.openingRolls;
+  if(a&&b){
+    revealOpening([a,b]);
+    if(a===b){s.openingRolls=[0,0];s.note='تاس‌ها مساوی شد؛ دوباره تاس بریزید.';render();return}
+    s.t=a>b?1:-1;s.opening=false;s.ds=[];s.rolled=[];s.playing=false;s.note=name(s.t)+' شروع می‌کند؛ دو تاس تازه بریز.';render();return
+  }
+  render();
 }
 function advance(previousSource=null){
   if(s.b.off[side(s.t)]===15){s.winner=s.t;s.playing=false}
   else if(!legal(s.b,s.t,s.ds).length){
     s.note=s.ds.length?name(s.t)+' حرکت قانونی دیگری ندارد.':'';
-    s.t=-s.t;s.playing=false;s.ds=[];
+    s.t=-s.t;s.playing=false;s.ds=[];s.openingRolls=null;
   }
   selected=s.playing && !s.winner && previousSource!==null && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource)?previousSource:null;
   render();
@@ -254,6 +277,41 @@ function dicePresentation(rolled,ds,playing){
   });
   return {faces,count,isDouble};
 }
+// Grid cells are numbered left to right, top to bottom.
+const pipCells = [[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+function pipFace(value, rotation = '') {
+  const panel = document.createElement('span');
+  panel.className = 'nard-pips';
+  panel.setAttribute('aria-hidden','true');
+  if (rotation) panel.style.transform = rotation + ' translateZ(.5em)';
+  for (const cell of pipCells[value]) {
+    const pip = document.createElement('i');
+    pip.style.gridArea = Math.ceil(cell / 3) + ' / ' + ((cell - 1) % 3 + 1);
+    panel.append(pip);
+  }
+  return panel;
+}
+function tumbleDie(el, direction) {
+  // Opposite faces add to seven. The spin never reads the actual roll.
+  const sides = ['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)',
+    'rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
+  if (!el.animate || !CSS.supports('transform-style','preserve-3d')) {
+    el.append(pipFace(direction === 1 ? 3 : 5));
+    return;
+  }
+  sides.forEach((side,i) => el.append(pipFace(i+1,side)));
+  const frames = [];
+  // Two parabolic flights, losing vertical speed after impact.
+  for (let k=0;k<=40;k++) {
+    const t=k/40, u=t<.6?t/.6:(t-.6)/.4;
+    const h=4*u*(1-u)*(t<.6?.88:.26);
+    const x=direction*(1-t)*(1-t)*1.45;
+    const spin=(1-t)*(1-t);
+    frames.push({transform:'perspective(12em) translate('+x+'em,'+(-h)+'em) rotateX('+
+      (spin*540)+'deg) rotateY('+(direction*spin*450)+'deg)'});
+  }
+  el.animate(frames,{duration:660,fill:'both'});
+}
 function drawDice(rolled,ds=[],playing=false){
   const dice=$('dice'),countEl=$('dice-count');
   const view=dicePresentation(rolled,ds,playing);
@@ -261,7 +319,7 @@ function drawDice(rolled,ds=[],playing=false){
   for(const {d,spent} of view.faces){
     const el=document.createElement('span');
     el.className='die'+(spent?' spent':'');
-    el.textContent='⚀⚁⚂⚃⚄⚅'[d-1];
+    el.append(pipFace(d));
     el.ariaLabel='تاس '+fa(d);
     dice.append(el);
   }
@@ -345,6 +403,7 @@ async function animateDice(rolled){
     const face=document.createElement('span');
     face.className='die';face.setAttribute('aria-hidden','true');
     dice.append(face);
+    tumbleDie(face,i ? 1 : -1);
   }
   dice.classList.add('rolling');
   try{await new Promise(resolve=>setTimeout(resolve,660))}
@@ -416,8 +475,8 @@ function tickClock(){
   for(const [key,c] of Object.entries(clocks)){
     const seat=key==='self'?selfSeat:-selfSeat;
     c.dot.dataset.seat=String(seat);
-    const running=!!active&&remote.t===seat;
-    const expired=remote?.end_reason==='timeout'&&remote.winner===-seat;
+    const running=!!active&&(remote.opening_pending||remote.t===seat);
+    const expired=remote?.end_reason==='timeout'&&remote.winner===-seat||remote?.end_reason==='opening_timeout'&&remote.winner!==seat;
     const time=expired?0:running?sec:30;
     c.value.textContent='00:'+String(time).padStart(2,'0');
     c.value.classList.toggle('running',running);
@@ -437,7 +496,7 @@ async function rematchAction(action){
  try{
   const result=await requestRematch(remote.id,action);
   if(result.state==='matched'&&result.id){
-   rematchLeaving=true;stopResultTimer();location.replace('board.html?online&match='+encodeURIComponent(result.id));return;
+   if(await routeMatch({explicit:true})){rematchLeaving=true;stopResultTimer();return;}
   }
   if(!resultDialog.open)return;
   const btn=$('result-rematch'),msg=$('rematch-status');
@@ -473,7 +532,7 @@ async function closeResult(destination=null){
   if(rematchLeaving)return;
   try{
    const result=await requestRematch(remote.id,'decline');
-   if(result.state==='matched'&&result.id){rematchLeaving=true;location.replace('board.html?online&match='+encodeURIComponent(result.id));return}
+   if(result.state==='matched'&&result.id&&await routeMatch({explicit:true})){rematchLeaving=true;return}
   }catch{}
  }
  if(resultDialog.open)resultDialog.close();
@@ -489,15 +548,15 @@ function showMatchResult(){
   const winner=online?remote?.winner:s.winner;
   const ended=online?remote&&['done','left'].includes(remote.phase):!!winner;
   if(!ended){presentedResult=null;if(resultDialog.open)resultDialog.close();return}
-  if(!winner||animating||sending)return;
+  if((!winner&&!(online&&remote?.end_reason==='opening_timeout'))||animating||sending)return;
   const key=online?remote.id+':'+remote.phase+':'+winner:'local:'+winner;
   if(presentedResult===key)return;
   presentedResult=key;
   const self=online?remote.seat:1, localDuel=!online&&!s.cpu;
-  const win=localDuel||winner===self;
+  const win=!!winner&&(localDuel||winner===self);
   resultDialog.dataset.win=String(win);
   $('result-title').textContent=localDuel?'برد '+name(winner):win?'پیروز شدی!':'این بار باختی';
-  $('result-reason').textContent=online&&remote.end_reason==='timeout'?(win?'زمان حریف تمام شد.':'زمان شما تمام شد.'):online&&remote.phase==='left'?(win?'حریف مسابقه را ترک کرد.':'مسابقه را ترک کردی.'):'تمام ۱۵ مهرهٔ برنده از تخته خارج شدند.';
+  $('result-reason').textContent=online&&remote.end_reason==='opening_timeout'?(!winner?'هیچ‌کدام در مهلت ۳۰ ثانیه تاس نریختید؛ هر دو بازنده شدید.':win?'حریف در مهلت ۳۰ ثانیه تاس نریخت.':'در مهلت ۳۰ ثانیه تاس نریختی.'):online&&remote.end_reason==='timeout'?(win?'زمان حریف تمام شد.':'زمان شما تمام شد.'):online&&remote.phase==='left'?(win?'حریف مسابقه را ترک کرد.':'مسابقه را ترک کردی.'):'تمام ۱۵ مهرهٔ برنده از تخته خارج شدند.';
   $('result-first-label').textContent=localDuel?name(1):'شما';
   $('result-second-label').textContent=localDuel?name(-1):s.cpu?'کامپیوتر':'حریف';
   $('result-first-score').textContent=fa(s.b.off[side(self)])+' / ۱۵';
@@ -519,15 +578,15 @@ $('result-home').onclick=()=>void closeResult('./');
 const chatToggle=$('match-chat-toggle'),chatPanel=$('match-chat'),chatList=$('match-chat-messages'),chatInput=$('match-chat-input'),chatSend=$('match-chat-send'),chatStatus=$('match-chat-status');
 let chatGame=null,chatCursor=0,chatUnread=0,chatTimer=null,chatBusy=false,chatClosed=false,chatMuted=false;
 const chatMute=document.createElement('button');
-chatMute.type='button';chatMute.id='match-chat-mute';chatMute.setAttribute('aria-label','قطع نمایش پیام‌های حریف');
-const chatClose=$('match-chat-close'),chatActions=document.createElement('div');
-chatActions.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center';
-chatClose.before(chatActions);chatActions.append(chatMute,chatClose);
+chatMute.type='button';chatMute.id='match-chat-mute';chatMute.hidden=true;
+chatToggle.parentElement.append(chatMute);
 function chatMuteUI(){
- chatMute.textContent=chatMuted?'نمایش پیام‌های حریف':'قطع پیام‌های حریف';
+ chatMute.textContent=chatMuted?'رفع مسدودی':'مسدود کردن حریف';
+ chatMute.title=chatMuted?'باز کردن پیام و تماس حریف':'قطع پیام و تماس صوتی حریف';
+ chatMute.setAttribute('aria-label',chatMute.title);
  chatMute.setAttribute('aria-pressed',String(chatMuted));
  const heading=chatPanel.querySelector('.chat-heading small');
- heading.textContent=chatMuted?'پیام‌های حریف نمایش داده نمی‌شوند.':'فقط دو بازیکن همین مسابقه';
+ heading.textContent=chatMuted?'پیام و تماس صوتی حریف مسدود است.':'فقط دو بازیکن همین مسابقه';
 }
 function chatEmpty(){
  if(chatList.querySelector('.chat-bubble'))return;
@@ -540,6 +599,9 @@ function setChatMuted(muted){
  if(chatGame){try{sessionStorage.setItem('nard-match-muted:'+chatGame,muted?'1':'0')}catch{}}
  if(muted){chatList.querySelectorAll('.chat-bubble:not(.mine)').forEach(b=>b.remove());chatUnread=0;chatBadge()}
  chatMuteUI();chatEmpty();
+ if(muted){voiceStop();voiceAudio.muted=true;}
+ else{voiceAudio.muted=false;voicePassiveAt=-Infinity;}
+ updateVoice();
 }
 chatMute.onclick=()=>setChatMuted(!chatMuted);
 chatMuteUI();
@@ -581,14 +643,14 @@ async function chatPoll(message=null){
 }
 function updateChat(){
  if(!online||!remote||!['roll','move'].includes(remote.phase)){
-  clearInterval(chatTimer);chatTimer=null;chatGame=null;chatClosed=true;chatToggle.hidden=true;chatOpen(false);return
+  clearInterval(chatTimer);chatTimer=null;chatGame=null;chatClosed=true;chatToggle.hidden=true;chatMute.hidden=true;chatMuted=false;chatOpen(false);return
  }
  if(chatGame===remote.id)return;
  clearInterval(chatTimer);chatGame=remote.id;chatClosed=false;chatCursor=0;chatUnread=0;
  chatList.replaceChildren();
  chatMuted=false;try{chatMuted=sessionStorage.getItem('nard-match-muted:'+chatGame)==='1'}catch{}
  chatMuteUI();chatEmpty();
- chatInput.disabled=false;chatSend.disabled=false;chatStatus.textContent='';chatToggle.hidden=false;chatBadge();
+ chatInput.disabled=false;chatSend.disabled=false;chatStatus.textContent='';chatToggle.hidden=false;chatMute.hidden=false;chatBadge();
  chatTimer=setInterval(()=>{if(!document.hidden)void chatPoll()},1800);void chatPoll();
 }
 chatToggle.onclick=()=>chatOpen(chatPanel.hidden);
@@ -650,7 +712,7 @@ function voiceCreatePeer(epoch){
  return pc;
 }
 async function voicePoll(action='heartbeat'){
- if(!voiceSession||voiceBusy||!voiceActive())return;
+ if(chatMuted||!voiceSession||voiceBusy||!voiceActive())return;
  const game=voiceGame,session=voiceSession,run=voiceRun;
  voiceBusy=true;
  try{
@@ -683,25 +745,30 @@ function updateVoice(){
  }
  if(voiceGame!==remote.id){voiceStop();voiceGame=remote.id;voicePassiveAt=-Infinity}
  voiceJoin.hidden=false;
+ if(chatMuted){
+  if(voiceSession||voiceJoining||voicePC||voiceStream)voiceStop();
+  voiceAudio.muted=true;voiceJoin.disabled=true;showVoiceRequest(false);voiceText('صوت مسدود است');return;
+ }
+ voiceAudio.muted=false;voiceJoin.disabled=false;
  if(!voiceSupported){voiceJoin.disabled=true;voiceText('تماس در دسترس نیست');return}
  if(!voiceSession&&!voiceJoining&&performance.now()-voicePassiveAt>3000){
-  voicePassiveAt=performance.now();const game=voiceGame;
-  void voiceSignal(game,'status').then(r=>{if(game===voiceGame&&!voiceSession&&!voiceJoining&&voiceActive()){const requested=!!r.peer&&!r.closed;showVoiceRequest(requested);voiceText(requested?'🎙 پذیرش تماس حریف':voiceIdle)}}).catch(()=>{if(game===voiceGame&&!voiceSession&&!voiceJoining)showVoiceRequest(false)});
+  voicePassiveAt=performance.now();const game=voiceGame,run=voiceRun;
+  void voiceSignal(game,'status').then(r=>{if(run===voiceRun&&!chatMuted&&game===voiceGame&&!voiceSession&&!voiceJoining&&voiceActive()){const requested=!!r.peer&&!r.closed;showVoiceRequest(requested);voiceText(requested?'🎙 پذیرش تماس حریف':voiceIdle)}}).catch(()=>{if(run===voiceRun&&game===voiceGame&&!voiceSession&&!voiceJoining)showVoiceRequest(false)});
  }
 }
 voiceJoin.title='ارتباط مستقیم صوتی؛ ممکن است نشانی IP برای طرف مقابل قابل مشاهده باشد.';
 voiceJoin.onclick=async()=>{
- if(!voiceActive()||!voiceSupported)return;
+ if(chatMuted||!voiceActive()||!voiceSupported)return;
  if(voiceSession||voiceJoining){
   if(voicePC?.connectionState==='connected'&&voiceAudio.paused&&voiceAudio.srcObject){
-   try{await voiceAudio.play();voiceText('🔴 قطع تماس',true);return}catch{}
+   try{await voiceAudio.play();if(!chatMuted&&voiceSession)voiceText('🔴 قطع تماس',true);return}catch{}
   }
   voiceStop();return;
  }
  showVoiceRequest(false);voiceJoining=true;const run=++voiceRun;voiceText('در حال اتصال… ×',true);
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-  if(run!==voiceRun||!voiceActive()){stream.getTracks().forEach(t=>t.stop());return}
+  if(run!==voiceRun||chatMuted||!voiceActive()){stream.getTracks().forEach(t=>t.stop());return}
   stream.getAudioTracks().forEach(t=>t.enabled=false);voiceStream=stream;
   voiceSession=crypto.randomUUID();voiceLastOK=performance.now();
   await voicePoll('join');
@@ -711,6 +778,33 @@ voiceJoin.onclick=async()=>{
 };
 addEventListener('pagehide',()=>voiceStop());
 
+// Separate opening dice: white uses the left half, black the right half.
+const openingPads=[1,-1].map((seat,i)=>{
+  const box=document.createElement('div');box.className='opening-pad opening-pad-'+i;box.hidden=true;
+  const label=document.createElement('span');label.className='opening-label';
+  const face=document.createElement('span');face.className='opening-face';face.hidden=true;
+  const btn=document.createElement('button');btn.type='button';btn.className='gold opening-roll';
+  btn.textContent='تاس بریز';
+  btn.onclick=()=>{if(online){if(remote?.opening_pending&&remote.seat===seat&&!remote.opening_rolls?.[i])void roll()}else localOpeningRoll(seat)};
+  box.append(label,face,btn);$('dice-pad').after(box);return {seat,box,label,face,btn}
+});
+function renderOpeningDice(){
+  const pending=online?!!remote?.opening_pending&&remote.phase==='roll':s.opening;
+  const values=openingReveal?.values??(online?s.opening_rolls:s.openingRolls);
+  const split=pending||showingOpening();
+  $('dice-pad').hidden=!!split;
+  for(const [i,p] of openingPads.entries()){
+    p.box.hidden=!split;if(!split)continue;
+    const value=values?.[i]||0;
+    p.label.textContent=online?(remote?.seat===p.seat?'شما':'حریف'):s.cpu?(p.seat===1?'شما':'کامپیوتر'):name(p.seat);
+    p.face.hidden=!value;p.face.textContent=value?'⚀⚁⚂⚃⚄⚅'[value-1]:'';
+    p.face.classList.remove('spent');
+    p.btn.hidden=showingOpening()||!!value||!pending;
+    p.btn.disabled=online?remote?.seat!==p.seat||sending||animating||clockEnd>0&&clockEnd<=performance.now():s.cpu&&p.seat===-1;
+    p.btn.textContent=online&&remote?.seat!==p.seat||!online&&s.cpu&&p.seat===-1?'در انتظار تاس':'تاس بریز';
+  }
+  if(split)$('roll').hidden=true;
+}
 function render(){
   updateChat();updateVoice();
   tickClock();clearTimeout(timer);if(!online)try{localStorage.setItem('nard-v1',JSON.stringify(s));localStorage.setItem(s.cpu?'nard-cpu':'nard-local',JSON.stringify(s))}catch{}
@@ -732,33 +826,54 @@ function render(){
     $('settings').hidden=!!ended;$('settings').textContent=waiting?'لغو جست‌وجو':'ترک بازی';
     $('black').textContent=name(-1)+' · '+(remote?.seat===-1?'شما':'حریف');
     $('white').textContent=name(1)+' · '+(remote?.seat===1?'شما':'حریف');
-    $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):'نوبت '+name(s.t);
+    $('turn').textContent=waiting?'جست‌وجوی حریف':ended?(s.winner?'برد '+name(s.winner):'پایان بازی'):remote?.opening_pending?'تاس شروع':'نوبت '+name(s.t);
     $('msg').textContent=notice || (remote?.tournament_waiting?'منتظر ورود حریف به مسابقه تورنمنت…':waiting?'منتظر بازیکن دوم هستی…':ended?(remote.end_reason==='timeout'?(remote.winner===remote.seat?'زمان حریف تمام شد؛ شما برنده شدید.':'زمان شما تمام شد؛ باختید.'):remote.phase==='left'?'بازی با خروج بازیکن پایان یافت.':'هر ۱۵ مهره خارج شد.'):remote.seat!==s.t||pendingMove&&!s.playing?'منتظر حرکت حریف…':s.playing?(selected===null?'یک مهره انتخاب کن.':'مقصد روشن را لمس کن.'):'تاس بریز.');
     $('roll').hidden=remote?.phase!=='roll'||remote.seat!==s.t;
     $('roll').disabled=sending;
+    if(remote?.opening_pending&&remote.phase==='roll')$('msg').textContent=notice||(remote.opening_rolls?.[side(remote.seat)]?'منتظر تاس حریف…':remote.opening_round>1?'تاس‌ها مساوی شد؛ دوباره تاس بریز.':'برای تعیین شروع‌کننده، تاس خودت را بریز.');
+    if(!waiting&&!ended&&!remote.opening_pending&&remote.phase==='roll'&&remote.opening_rolls?.every(x=>x>0))$('msg').textContent=notice||(remote.seat===s.t?'شما شروع می‌کنی؛ دو تاس تازه بریز.':'حریف شروع می‌کند؛ منتظر تاس‌های جدید باش.');
+    if(ended&&remote.end_reason==='opening_timeout')$('msg').textContent=!remote.winner?'هر دو بازنده شدند.':remote.winner===remote.seat?'حریف تاس نریخت؛ شما برنده شدید.':'تاس نریختی؛ باختی.';
+    renderOpeningDice();
     showMatchResult();
     return;
   }
-  showMatchResult();
-  if(robot()&&!s.winner&&!$('dialog').open)timer=setTimeout(()=>computer(singles),650);
+  renderOpeningDice();showMatchResult();
+  if(showingOpening())return;
+  if(s.opening&&s.cpu&&s.openingRolls?.[0]&&!s.openingRolls?.[1]&&!$('dialog').open)timer=setTimeout(()=>localOpeningRoll(-1),650);
+  else if(robot()&&!s.winner&&!$('dialog').open)timer=setTimeout(()=>computer(singles),650);
 }
 $('roll').onclick=roll;$('settings').onclick=()=>{if(animating)return;clearTimeout(timer);$('dialog').showModal()};
 $('cancel').onclick=()=>$('dialog').close();$('dialog').onclose=render;
-for(const [id,cpu] of [['cpu',true],['local',false]])$(id).onclick=()=>{s=fresh(cpu);selected=null;$('dialog').close();render()};
+for(const [id,cpu] of [['cpu',true],['local',false]])$(id).onclick=()=>{clearOpeningReveal();s=fresh(cpu);selected=null;$('dialog').close();render()};
 async function accept(state,previousSource=null,exactMove=null,skipAnimation=false){
   if(remote && state.id===remote.id && state.version<remote.version)return;
+  if(openingReveal&&remote?.id===state.id&&state.version>remote.version){
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,openingReveal.until-performance.now())));
+    clearOpeningReveal();
+  }else if(remote&&remote.id!==state.id)clearOpeningReveal();
   anchorClock(state);
   if(remote?.version!==state.version || remote?.id!==state.id)selected=null;
   if(!skipAnimation&&remote&&remote.id===state.id){
-    if(remote.phase==='roll'&&state.version!==remote.version&&['move','roll'].includes(state.phase)&&Array.isArray(state.rolled)){
+    if(remote.opening_pending&&state.version!==remote.version){playDiceSound()}
+    else if(remote.phase==='roll'&&state.version!==remote.version&&['move','roll'].includes(state.phase)&&Array.isArray(state.rolled)){
       await animateDice(state.rolled);
     }
     let sequence=exactMove&&boardKey(apply(remote.b,remote.t,exactMove))===boardKey(state.b)?[exactMove]:inferMoves(remote,state);
     if(sequence.length)await animateSequence(remote.b,remote.t,sequence);
   }
+  const before=remote;
+  if(state.phase==='roll'&&state.opening_rolls?.length===2){
+    if(!state.opening_pending&&state.opening_rolls.every(x=>x>0)&&(!before||before.id!==state.id||before.opening_pending)){
+      revealOpening(state.opening_rolls);
+    }else if(state.opening_pending&&before?.id===state.id&&state.opening_round>before.opening_round){
+      const known=before.opening_rolls?.find(x=>x>0);
+      const pair=state.rolled?.length===2&&state.rolled[0]===state.rolled[1]?state.rolled:known?[known,known]:null;
+      if(pair)revealOpening(pair);
+    }
+  }
   remote=state;
   refreshMatchAvatars(state);
-  s={...state,cpu:false,opening:false,playing:state.phase==='move'&&!state.tournament_waiting,note:''};
+  s={...state,cpu:false,opening:!!state.opening_pending,playing:state.phase==='move'&&!state.tournament_waiting,note:''};
   if(previousSource!==null && s.playing && state.seat===s.t && legal(s.b,s.t,s.ds).some(m=>m.from===previousSource))selected=previousSource;
   render();
 }

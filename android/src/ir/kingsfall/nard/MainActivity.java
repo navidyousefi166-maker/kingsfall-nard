@@ -73,10 +73,16 @@ public final class MainActivity extends ComponentActivity {
                 if (!trusted(uri)) return super.shouldInterceptRequest(view, request);
                 String path = uri.getEncodedPath();
                 if ("/".equals(path)) path = "/index.html";
-                if (path != null && path.matches("/[a-zA-Z0-9_-]+\\.(html|js|css)")) {
-                    String mime = path.endsWith(".html") ? "text/html" : path.endsWith(".js") ? "text/javascript" : "text/css";
+                if (path != null && (path.matches("/[a-zA-Z0-9_-]+\\.(html|js|css|svg|webp|woff2)") ||
+                        path.matches("/vendor/[a-zA-Z0-9_.-]+\\.js"))) {
+                    String mime = path.endsWith(".html") ? "text/html" :
+                        path.endsWith(".js") ? "text/javascript" :
+                        path.endsWith(".css") ? "text/css" :
+                        path.endsWith(".svg") ? "image/svg+xml" :
+                        path.endsWith(".webp") ? "image/webp" : "font/woff2";
+                    String encoding = path.endsWith(".webp") || path.endsWith(".woff2") ? null : "UTF-8";
                     try {
-                        return new WebResourceResponse(mime, "UTF-8", getAssets().open(path.substring(1)));
+                        return new WebResourceResponse(mime, encoding, getAssets().open(path.substring(1)));
                     } catch (IOException ignored) { }
                 }
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));

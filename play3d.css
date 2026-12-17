@@ -1,0 +1,21 @@
+#field > .table-render {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:-1;
+  border-radius:inherit;
+}
+#field.rendering .point::before { visibility:hidden }
+#field.rendering .point > .stone {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+#field.rendering::after { visibility:hidden }
+#field.rendering .point.sel > .stone:last-child {
+  outline:2px solid #ffeb75;
+  outline-offset:-1px;
+}
+#table-mode { white-space:nowrap; direction:rtl }

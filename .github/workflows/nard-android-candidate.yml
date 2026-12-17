@@ -1,7 +1,7 @@
 name: Nard Android candidate compile (no payment)
 on:
   push:
-    branches: ['android-release-1.0.12-candidate']
+    branches: ['android-release-1.0.13-candidate']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,17 +26,19 @@ jobs:
         run: |
           node --input-type=module --check < auth.js
           node --input-type=module --check < network.js
+          for f in *.js vendor/*.js; do node --input-type=module --check < "$f"; done
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
           gradle -p android --no-daemon assembleRelease -PnardBillingEnabled=false
       - name: Check APK manifest
         run: |
           APK=$(find android/build/outputs/apk/release -name '*.apk' -print -quit)
           test -n "$APK"
+          python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); required=["assets/index.html","assets/auth.js","assets/league.html","assets/play3d.js","assets/vendor/three.module.min.js","assets/vendor/three.core.min.js","assets/vazirmatn.woff2","assets/dice.webp"]; missing=set(required)-set(z.namelist()); assert not missing, missing' "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -1
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='ir.kingsfall.nard' versionCode='13' versionName='1.0.12'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -q "package: name='ir.kingsfall.nard' versionCode='14' versionName='1.0.13'"
       - uses: actions/upload-artifact@v4
         with:
-          name: nard-android-1.0.12-unsigned-disabled
+          name: nard-android-1.0.13-unsigned-disabled
           path: android/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7

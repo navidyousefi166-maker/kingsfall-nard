@@ -1,7 +1,7 @@
 <!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://bqgrtkziqvxxakeazoee.supabase.co wss://bqgrtkziqvxxakeazoee.supabase.co; media-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>تخته‌نرد کینگزفال</title><script src="themes.js"></script><link rel="stylesheet" href="style.css"><style>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>تخته‌نرد کینگزفال</title><script src="themes.js?v=emerald1"></script><link rel="stylesheet" href="style.css"><style>
 /* Game-only responsive board. Intrinsic grid sizes must never expand the board. */
 html,body{width:100%;margin:0}
 .match-layout{width:100%;min-width:0}
@@ -9,7 +9,7 @@ html,body{width:100%;margin:0}
 .match-layout .board{width:100%;min-width:0;overflow:hidden;padding:clamp(5px,1.3vw,12px);margin:0 auto}
 .match-layout .field{width:100%;min-width:0;min-height:0;height:auto;aspect-ratio:1.75;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,.42fr) repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));overflow:hidden;container-type:inline-size}
 .match-layout .point{min-width:0;min-height:0;width:100%;height:100%;padding:1px 0;gap:0;overflow:hidden}
-.match-layout .stone{box-sizing:border-box;flex:0 0 auto;width:65%;width:min(86%,5.2cqw);height:auto;max-height:none;max-width:86%;aspect-ratio:1;line-height:1;font-size:clamp(9px,2.4vw,13px)}
+.match-layout .stone{box-sizing:border-box;flex:0 0 auto;width:74%;width:min(94%,5.55cqw);height:auto;max-height:none;max-width:94%;aspect-ratio:1;line-height:1;font-size:clamp(9px,2.4vw,13px)}
 .match-layout .controls>*{min-width:0}
 .match-layout .controls p{overflow-wrap:anywhere}
 .match-layout .actions{max-width:none;min-width:0}
@@ -32,7 +32,7 @@ html,body{width:100%;margin:0}
  .match-layout .seats b{overflow-wrap:anywhere}
  .match-layout .board{border-radius:8px}
  .match-layout .field{aspect-ratio:1.40}
- .match-layout .stone{width:80%;width:min(85%,6.3cqw);font-size:10px}
+ .match-layout .stone{width:90%;width:min(94%,6.85cqw);font-size:10px}
  .match-layout .controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:18px 0 10px}
  .match-layout .controls b{font-size:15px}
  .match-layout .controls p{font-size:12px;line-height:1.6;margin:3px 0}
@@ -87,9 +87,9 @@ html,body{width:100%;margin:0}
 /* Captured checkers occupy the physical center bar, one color per half. */
 .match-layout .field .captured-stack{grid-column:7;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-width:0;min-height:0;width:100%;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;opacity:1;pointer-events:none}
 .match-layout .field .captured-stack:not(:disabled){pointer-events:auto;cursor:pointer}
-.match-layout .field .captured-stack .stone{width:5.2cqw;max-width:none;flex:none;pointer-events:none}
+.match-layout .field .captured-stack .stone{width:5.55cqw;max-width:none;flex:none;pointer-events:none}
 .match-layout .field .captured-stack.bar-selected .stone:last-child{outline:2px solid var(--nard-accent,#edcd90);outline-offset:-2px}
-@media (orientation:portrait) and (max-width:700px){.match-layout .field .captured-stack .stone{width:6.3cqw}}
+@media (orientation:portrait) and (max-width:700px){.match-layout .field .captured-stack .stone{width:6.85cqw}}
 @media (orientation:landscape) and (max-height:600px){.match-layout .field .captured-stack .stone{width:4.6cqw}}
 
 /* Online clocks stay immediately above and below the same board in every orientation. */
@@ -162,7 +162,8 @@ html,body{width:100%;margin:0}
 @media (orientation:landscape) and (max-height:600px){.match-layout .chat-bottom-actions{grid-column:1/-1;margin-top:0}.match-layout .chat-bottom-actions #match-chat-toggle{min-height:32px}}
 
 .match-layout .chat-bottom-actions{gap:8px;flex-wrap:wrap}
-.match-layout .chat-bottom-actions #match-chat-toggle,.match-layout #voice-join{flex:1;min-width:120px;width:auto;min-height:42px;border-radius:12px}
+.match-layout .chat-bottom-actions #match-chat-toggle,.match-layout #voice-join,.match-layout #match-chat-mute{flex:1;min-width:100px;width:auto;min-height:42px;border-radius:12px}
+.match-layout #match-chat-mute[aria-pressed="true"]{background:#a82737;color:#fff;border-color:#e17b85}
 .match-layout #voice-join.voice-active{background:var(--nard-accent,#edcd90);color:var(--nard-ink,#202f25);border-color:var(--nard-accent,#edcd90)}
 
 /* Bearing-off wells: one extra column, separate from the captured-checker bar. */
@@ -198,8 +199,8 @@ html,body{width:100%;margin:0}
   box-shadow:inset 0 1px 2px var(--nard-rim,#b58f5e);
  }
  .match-layout .field{height:100%;width:100%;min-height:0;aspect-ratio:auto}
- .match-layout .field .point>.stone{width:min(86%,5.5cqw,calc((100vh - 26px)/11));width:min(86%,5.5cqw,calc((100dvh - 26px)/11));max-width:86%;height:auto;max-height:none;aspect-ratio:1}
- .match-layout .field .captured-stack .stone{width:min(5.5cqw,calc((100dvh - 26px)/11));max-width:none}
+ .match-layout .field .point>.stone{width:min(94%,6.5cqw,calc((100vh - 26px)/10));width:min(94%,6.5cqw,calc((100dvh - 26px)/10));max-width:94%;height:auto;max-height:none;aspect-ratio:1}
+ .match-layout .field .captured-stack .stone{width:min(6.5cqw,calc((100vh - 26px)/10));width:min(6.5cqw,calc((100dvh - 26px)/10));max-width:none}
  .match-layout .match-clock-row{direction:rtl;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(2px,1dvh,7px);min-height:0;min-width:0;padding:2px 4px;overflow:hidden;--player-ring:#168df7}
  .match-layout .match-clock-row[data-player="opponent"]{grid-area:opponent}
  .match-layout .match-clock-row[data-player="self"]{grid-area:self;--player-ring:#ff3b4e}
@@ -221,7 +222,7 @@ html,body{width:100%;margin:0}
  .match-layout .board-nav button{padding:2px 5px;font-size:inherit;line-height:1.3}
  .match-layout .tray{display:none}
  .match-layout .chat-bottom-actions{grid-area:chat;margin:0;padding:2px 3px;gap:3px;flex-wrap:nowrap;min-height:0;direction:rtl}
- .match-layout .chat-bottom-actions #match-chat-toggle,.match-layout .chat-bottom-actions #voice-join{min-width:0;min-height:0;padding:3px 2px;font-size:clamp(8px,2.3dvh,12px);white-space:normal;line-height:1.2;border-radius:6px}
+ .match-layout .chat-bottom-actions #match-chat-toggle,.match-layout .chat-bottom-actions #voice-join,.match-layout .chat-bottom-actions #match-chat-mute{min-width:0;min-height:0;padding:3px 2px;font-size:clamp(8px,2.3dvh,12px);white-space:normal;line-height:1.2;border-radius:6px}
  .match-layout #match-chat-toggle svg{width:13px;height:13px;flex:none}
  .match-layout .chat-bottom-actions:has(#match-chat-toggle[hidden]):has(#voice-join[hidden]){display:none}
  .match-layout .match-chat{position:absolute;left:2px;bottom:32px;z-index:12;width:min(310px,55vw);max-height:calc(100dvh - 36px);overflow:auto;direction:rtl;margin:0;background:var(--nard-bg,#101f1a)}
@@ -232,7 +233,45 @@ html,body{width:100%;margin:0}
  .match-layout #dice .die{width:clamp(23px,9dvh,65px);height:clamp(23px,9dvh,65px);font-size:clamp(23px,9dvh,65px)}
 }
 
-</style><main class="match-layout">
+
+/* Independent opening dice on the two halves of the board. */
+.opening-pad{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;direction:rtl}
+.opening-pad-0{left:23%}.opening-pad-1{left:69.6%}
+.opening-label{font-size:clamp(10px,2.4vmin,15px);font-weight:bold;white-space:nowrap;color:#fff4db;text-shadow:0 1px 3px #000;background:#172b25c9;border-radius:4px;padding:1px 5px}
+.opening-face{display:grid;place-items:center;width:clamp(24px,8vmin,62px);height:clamp(24px,8vmin,62px);font:clamp(24px,8vmin,62px)/1 Arial;background:#f5ead1;color:#2b342e;border:1px solid #d8c29b;border-radius:6px;box-shadow:0 2px 3px #0009}
+.opening-roll{pointer-events:auto;font-size:clamp(10px,2.6vmin,15px);padding:4px 8px;white-space:nowrap}
+.opening-roll:disabled{opacity:.55;pointer-events:none}
+/* Cross-browser geometry: keep the original theme, fit the board without stretching. */
+html{color-scheme:light;color-scheme:only light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.match-layout .field .point,.match-layout .field .captured-stack,.match-layout .field .off-well{-webkit-appearance:none;appearance:none}
+.match-layout .field .point:before{-webkit-clip-path:polygon(0 0,100% 0,50% 100%);clip-path:polygon(0 0,100% 0,50% 100%)}
+.match-layout .field .point>.stone,.match-layout .field .captured-stack>.stone{width:var(--nard-checker-size,90%);height:var(--nard-checker-size,auto);max-width:94%;max-height:none;aspect-ratio:1;flex:none}
+.match-layout .field .captured-stack>.stone{max-width:none;width:var(--nard-checker-size,25px)}
+.match-layout .field .point.target::after{width:15px;width:clamp(11px,3.8cqw,20px)}
+@media (orientation:landscape){
+ .match-layout{--nard-available-height:100vh;--nard-board-width:min(calc(100vw - var(--rail)),calc(var(--nard-available-height)*1.75));--nard-board-height:calc(var(--nard-board-width)/1.75);height:var(--nard-available-height)}
+ .match-layout .board,.match-layout .timed-board .board{align-self:center;justify-self:center;width:var(--nard-board-width);height:var(--nard-board-height);max-width:100%;max-height:100%}
+}
+@supports (height:100dvh){@media (orientation:landscape){.match-layout{--nard-available-height:100dvh}}}
+@supports not (height:100dvh){
+ #match-result{max-height:92vh}
+ @media (orientation:landscape){
+  .match-layout{--avatar-size:clamp(32px,min(18vh,11vw),126px)}
+  .match-layout .match-clock-row{gap:clamp(2px,1vh,7px)}
+  .match-layout .match-clock-player{font-size:clamp(10px,2.9vh,18px)}
+  .match-layout .match-clock-player img,.match-layout .match-clock-player:has(img[hidden])::before{border-width:clamp(2px,.55vh,5px)!important}
+  .match-layout .match-clock-value{font-size:clamp(13px,5vh,29px)}
+  .match-layout .controls{max-height:14vh}
+  .match-layout .controls b{font-size:clamp(10px,2.8vh,16px)}
+  .match-layout .controls p{font-size:clamp(9px,2.5vh,13px)}
+  .match-layout .board-nav{font-size:clamp(9px,2.4vh,13px)}
+  .match-layout .match-chat{max-height:calc(100vh - 36px)}
+  .match-layout .match-chat .chat-messages{height:clamp(45px,25vh,180px)}
+  .match-layout #dice .die{width:clamp(23px,9vh,65px);height:clamp(23px,9vh,65px);font-size:clamp(23px,9vh,65px)}
+ }
+}
+</style><link rel="stylesheet" href="arena.css?v=1"><link rel="stylesheet" href="club.css?v=1"><link rel="stylesheet" href="royal.css?v=arcade2">
+<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="table.css"><link rel="stylesheet" href="play3d.css"><script type="module" src="play3d.js"></script><main class="match-layout">
 <header><strong><span class="seal" aria-hidden="true"><span class="die-cube"><span class="die-face front"><i></i><i></i><i></i><i></i><i></i></span><span class="die-face top"><i></i></span><span class="die-face side"><i></i><i></i><i></i></span></span></span> کینگزفال</strong><span class="word">KINGSFALL &nbsp; / &nbsp; NARD</span></header>
 <section class="heading"><div><small>تالار بازی</small><h1>تخته‌نرد</h1></div><nav class="board-nav"><a href="./">خانه</a><button id="settings">بازی جدید</button><button type="button" id="landscape-fullscreen" hidden>حالت افقی</button></nav></section>
 <div class="seats"><b id="black"></b><span>◆</span><b id="white"></b></div>
@@ -244,7 +283,19 @@ html,body{width:100%;margin:0}
 <div class="result-confetti" aria-hidden="true"></div>
 <div class="result-kicker" lang="en" dir="ltr">KINGSFALL · NARD</div>
 <div class="result-emblem" aria-hidden="true">
-<svg class="result-victory" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path fill="#dcae4e" fill-opacity=".26" d="M18 9h28v14c0 12-6 19-14 19s-14-7-14-19z"/><path d="M18 13H8v7c0 9 5 14 14 14M46 13h10v7c0 9-5 14-14 14M32 42v9M22 56h20M25 51h14v5"/><path fill="#f3cf83" stroke="none" d="m32 15 2.5 5.3 5.8.8-4.1 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.1-4.1 5.8-.8z"/></svg>
+<svg class="result-victory" viewBox="0 0 128 128" aria-hidden="true">
+<defs>
+<linearGradient id="cast"><stop stop-color="#86501f"/><stop offset=".18" stop-color="#f6bd5d"/><stop offset=".32" stop-color="#fff5c3"/><stop offset=".48" stop-color="#edb858"/><stop offset=".75" stop-color="#a66022"/><stop offset=".94" stop-color="#ffdc82"/><stop offset="1" stop-color="#945421"/></linearGradient>
+</defs>
+<g fill="url(#cast)" stroke="#ffdb8a" stroke-width="1">
+<path fill="none" stroke="url(#cast)" stroke-width="7" d="M37 29H12Q14 65 48 65M91 29H116Q114 65 80 65"/>
+<path d="M57 71Q61 94 43 97L40 102H88L85 97Q67 94 71 71Z"/>
+<path d="M30 20Q32 74 64 79Q96 74 98 20Z"/>
+<rect x="26" y="13" width="76" height="9" rx="4"/>
+<ellipse cx="64" cy="14" rx="36" ry="4" fill="#753a19"/>
+<path d="M49 40L57 45L64 34L71 45L79 40L75 55H53Z" fill="#164037"/>
+<path fill="#142322" d="M36 102H92L97 118H31Z"/><rect x="46" y="106" width="36" height="8" rx="2"/>
+</g></svg>
 <svg class="result-defeat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="10" y="10" width="31" height="31" rx="8" transform="rotate(-12 25 25)"/><rect x="29" y="29" width="27" height="27" rx="7" transform="rotate(12 42 42)" fill="var(--nard-bg,#101f1a)"/><g fill="currentColor" stroke="none"><circle cx="19" cy="19" r="2.8"/><circle cx="31" cy="30" r="2.8"/><circle cx="42" cy="42" r="3"/></g></svg>
 </div>
 <h2 id="result-title"></h2><p class="result-reason" id="result-reason"></p>
@@ -253,4 +304,4 @@ html,body{width:100%;margin:0}
 <button type="button" id="result-home">بازگشت به خانه</button>
 
 </div></dialog>
-</main><script src="csp-board-fullscreen.js"></script><script type="module" src="game.js?v=20261204-edge-board"></script><script type="module" src="tournament-watch.js?v=20261201-connection-warning"></script></html>
+</main><script src="csp-board-fullscreen.js?v=20261206-responsive"></script><script type="module" src="game.js?v=arcade2"></script><script type="module" src="tournament-watch.js?v=20261204-route"></script></html>

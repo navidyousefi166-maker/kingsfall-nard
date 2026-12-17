@@ -1,67 +1,41 @@
-import {accountEmail,tournamentRequest} from './network.js';
-const POLL_BASE=3500,POLL_MAX=30000;
-let checking=false,leaving=false,pollDelay=POLL_BASE,pollDue=0,pollTimer=null;
-let failures=0,warning=null,watchedEmail=null;
-function hideWarning(){
- if(warning){warning.remove();warning=null}
-}
-function showWarning(){
- if(warning||document.hidden||!document.body)return;
- warning=document.createElement('div');
- warning.id='tournament-connection-warning';
- warning.setAttribute('role','status');
- warning.setAttribute('aria-live','polite');
- warning.setAttribute('aria-atomic','true');
- warning.dir='rtl';
- warning.style.cssText='position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1000;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 12px;border:1px solid #e8ba69;border-radius:10px;background:#322518;color:#ffe5b5;font:inherit;font-size:12px;line-height:1.55;text-align:center;box-shadow:0 3px 12px #0005;pointer-events:none';
- const title=document.createElement('strong');
- title.style.display='block';
- title.textContent='ارتباط با سرور تورنمنت برقرار نیست';
- const detail=document.createElement('span');
- detail.textContent='در حال تلاش برای اتصال مجدد…';
- warning.append(title,detail);
- document.body.append(warning);
-}
-function resetConnection(){
- failures=0;pollDelay=POLL_BASE;hideWarning();
-}
-function trackAccount(){
- const email=accountEmail()||null;
- if(email!==watchedEmail){watchedEmail=email;resetConnection();pollDue=0}
- return email;
-}
-function schedulePoll(delay=pollDelay){
- clearTimeout(pollTimer);pollTimer=null;pollDue=performance.now()+delay;
- if(!document.hidden&&!leaving)pollTimer=setTimeout(()=>void check(),delay);
-}
-function wakePoll(){
- clearTimeout(pollTimer);pollTimer=null;
- const email=trackAccount();
- if(document.hidden||checking||leaving)return;
- if(email&&failures>=2)showWarning();
- const remaining=Math.max(0,pollDue-performance.now());
- if(pollDelay>POLL_BASE&&remaining>0)schedulePoll(remaining);
- else void check();
+import {matchRoute,matchSessionKey} from './network.js?v=20261204-route';
+let pending=null,leaving=false,timer=null,delay=1800,epoch=0;
+const current=()=>new URLSearchParams(location.search).get('match');
+const isBoard=()=>location.pathname.endsWith('/board.html');
+const onHome=()=>location.pathname.endsWith('/')||location.pathname.endsWith('/index.html');
+export async function routeMatch({explicit=false}={}){
+ if(leaving)return true;
+ const account=matchSessionKey();
+ if(!account)return false;
+ const generation=epoch;
+ if(!pending){
+   const request=matchRoute();
+   pending=request;
+   request.finally(()=>{if(pending===request)pending=null}).catch(()=>{});
+ }
+ const selected=await pending;
+ if(leaving)return true;
+ if(generation!==epoch||account!==matchSessionKey()||document.hidden)return false;
+ if(!selected.game_id)return false;
+ if(current()===selected.game_id)return true;
+ // Rooms and quick play may resume from home, or through an explicit match action.
+ // Do not interrupt an unrelated offline game or room with a low-priority match.
+ if(selected.priority===1&&!explicit&&!onHome())return false;
+ leaving=true;
+ const mode=selected.kind==='league'?'&league=1':'';
+ location.replace('board.html?online'+mode+'&match='+encodeURIComponent(selected.game_id));
+ return true;
 }
 async function check(){
- if(checking||leaving||document.hidden)return;
- const email=trackAccount();
- if(!email){resetConnection();schedulePoll();return}
- clearTimeout(pollTimer);pollTimer=null;checking=true;
- try{
- const t=await tournamentRequest('status');
- if(email!==trackAccount())return;
- resetConnection();
- if(t.match_phase==='playing'&&t.game_id){
- const current=new URLSearchParams(location.search).get('match');
- if(current===t.game_id)return;
- leaving=true;location.replace('board.html?online&match='+encodeURIComponent(t.game_id));
- }
- }catch{
- if(email===trackAccount()){
-  failures++;pollDelay=Math.min(POLL_MAX,pollDelay*2);
-  if(failures>=2)showWarning();
- }
- }finally{checking=false;schedulePoll()}
+ clearTimeout(timer);
+ if(document.hidden||leaving)return;
+ try{await routeMatch();delay=1800}
+ catch{delay=Math.min(delay*2,15000)}
+ finally{if(!document.hidden&&!leaving)timer=setTimeout(check,delay)}
 }
-wakePoll();addEventListener('pageshow',wakePoll);document.addEventListener('visibilitychange',wakePoll);addEventListener('online',()=>{pollDue=0;wakePoll()});
+function wake(){clearTimeout(timer);if(!document.hidden&&!leaving)void check()}
+addEventListener('pageshow',()=>{epoch++;leaving=false;pending=null;wake()});
+addEventListener('pagehide',()=>{epoch++;clearTimeout(timer)});
+addEventListener('online',wake);
+document.addEventListener('visibilitychange',wake);
+void check();

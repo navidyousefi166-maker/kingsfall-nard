@@ -20,9 +20,10 @@ async function refresh(){
  const a=Date.parse(data.starts_at),b=Date.parse(data.server_now);
  if(!Number.isFinite(a)||!Number.isFinite(b))return;
  start=a;server=b;anchor=performance.now();
+ const format=$('tc-format');if(format){const n=Number(data.best_of);format.textContent=n===1?'تک‌حذفی معمولی': [3,5,7].includes(n)?'Best of '+n:'—';}
  $('tc-count').textContent=Number(data.count).toLocaleString('fa-IR')+' ثبت‌نام‌شده';tick();
  }catch{}finally{busy=false}
 }
-refresh();setInterval(tick,250);setInterval(refresh,30000);
+refresh();setInterval(tick,250);setInterval(refresh,10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();refresh()}});
 addEventListener('pageshow',refresh);

@@ -14,8 +14,8 @@ android {
         applicationId 'ir.kingsfall.nard'
         minSdk 26
         targetSdk 35
-        versionCode 13
-        versionName '1.0.12'
+        versionCode 14
+        versionName '1.0.13'
         buildConfigField 'boolean', 'NARD_BILLING_ENABLED', billingEnabled.toString()
     }
     buildFeatures { buildConfig true }
@@ -48,7 +48,7 @@ android {
     kotlinOptions { jvmTarget = '17' }
 }
 tasks.register('copyNardAssets', Sync) {
-    from('..') { include '*.html', '*.js', '*.css', 'bazaar-billing-config.json' }
+    from('..') { include '*.html', '*.js', '*.css', '*.svg', '*.webp', '*.woff2', 'Vazirmatn-LICENSE.txt', 'vendor/*.js', 'vendor/LICENSE', 'bazaar-billing-config.json' }
     into(assetOut)
 }
 tasks.named('preBuild').configure { dependsOn 'copyNardAssets' }
