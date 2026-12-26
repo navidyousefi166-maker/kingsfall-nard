@@ -16,7 +16,11 @@ type Profiles = {
 };
 type Command =
   "status" | "cancel" | "roll" | "leave" | "move" | "offer" | "decline";
-export function useMatch(online: boolean, back: () => void) {
+export function useMatch(
+  online: boolean,
+  back: () => void,
+  assignedId?: string,
+) {
   const [game, setGame] = useState(fresh);
   const [profiles, setProfiles] = useState<Profiles>({});
   const [warning, warn] = useState("");
@@ -101,7 +105,7 @@ export function useMatch(online: boolean, back: () => void) {
       }
       if (isDone(current)) {
         subscription?.close();
-        if (current.tournament_id) closed = true;
+        if (assignedId || current.tournament_id) closed = true;
       }
       setGame(current);
     }
@@ -138,7 +142,10 @@ export function useMatch(online: boolean, back: () => void) {
             callback.current();
             return;
           }
-          const route = await matchRoute().catch(() => ({}));
+          const route = assignedId
+            ? { game_id: assignedId }
+            : await matchRoute();
+
           if (!alive) return;
           const state = route?.game_id
             ? await requestGame("arrive", { game_id: route.game_id })
@@ -220,7 +227,11 @@ export function useMatch(online: boolean, back: () => void) {
               ? 2400
               : pending
                 ? 0
-                : !current || waiting || isDone(current) || !connected
+                : !current ||
+                    current.tournament_waiting ||
+                    waiting ||
+                    isDone(current) ||
+                    !connected
                   ? 1600
                   : 9000;
             pending = false;
@@ -257,6 +268,6 @@ export function useMatch(online: boolean, back: () => void) {
       window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [online]);
+  }, [online, assignedId]);
   return { game, setGame, busy, warning, rematch, profiles, act };
 }

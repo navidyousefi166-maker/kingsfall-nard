@@ -1,0 +1,56 @@
+.competitions button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: right;
+  font-size: 17px;
+  font-weight: 650;
+  padding: 18px 10px;
+  border-top: 1px solid #ffc98138;
+}
+.competitions button:first-child {
+  border: 1px solid #bb874c;
+  border-radius: 20px;
+  margin: 6px 0 16px;
+  min-height: 115px;
+  background:
+    linear-gradient(90deg, transparent 0%, #1b140fe6 56%),
+    url("/mount.webp") left 40%/65% auto no-repeat;
+}
+.competitions svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.competitions svg:last-child {
+  margin-inline-start: auto;
+  width: 17px;
+}
+.competitions small {
+  display: block;
+  color: #f5ce92;
+  font-size: 14px;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.event-time {
+  font-variant-numeric: tabular-nums;
+}
+dialog[data-events="true"] {
+  width: min(95vw, 920px);
+  max-width: 95vw;
+}
+dialog[data-events="true"] .sheetTop {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #211914;
+  border-bottom: 1px solid #e8bc7833;
+  padding: 0 12px;
+  border-radius: 16px;
+}
+@media (max-width: 500px) {
+  dialog[data-events="true"] .sheet {
+    padding: 10px;
+  }
+}

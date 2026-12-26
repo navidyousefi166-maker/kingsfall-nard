@@ -1,3 +1,4 @@
+import type { Assignment } from "./Competition";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -33,6 +34,7 @@ import Board from "./Board";
 import "./Game.css";
 
 type Props = {
+  assignment?: Assignment;
   mode: Mode;
   back: () => void;
   settings: () => void;
@@ -136,6 +138,7 @@ function useEffects(m: Match, sound: boolean, haptic: boolean) {
 }
 
 export default function Game({
+  assignment,
   mode,
   back,
   guide,
@@ -153,13 +156,21 @@ export default function Game({
     rematch,
     profiles,
     act,
-  } = useMatch(online, back);
+  } = useMatch(online, back, assignment?.gameId);
   const [now, tick] = useState(Date.now);
   const [rolling, setRolling] = useState(false);
   const [undo, setUndo] = useState<Match[]>([]);
   const [suggestion, suggest] = useState<Move>();
   const [confirming, confirm] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const title =
+    assignment?.kind === "league"
+      ? "لیگ شبانه"
+      : assignment?.kind === "tournament" || m.tournament_id
+        ? "تورنمنت"
+        : online
+          ? "بازی آنلاین"
+          : "بازی با رایانه";
   const searching =
     online && (m.phase === "waiting" || m.id.startsWith("cpu-"));
   const playing = !searching && !isDone(m);
@@ -315,10 +326,12 @@ export default function Game({
       <section className="kf-game kf-search" dir="rtl">
         <div>
           <img src="./crown.svg" alt="Kingsfall" />
-          <h2>در جست‌وجوی حریف</h2>
+          <h2>{assignment ? "در حال ورود به مسابقه" : "در جست‌وجوی حریف"}</h2>
           <LoaderCircle className={motion ? "kf-spin" : ""} />
-          <p role="status">{warning || "بازی سریع آنلاین"}</p>
-          <button onClick={() => act("cancel")}>لغو جست‌وجو</button>
+          <p role="status">{warning || title}</p>
+          <button onClick={() => (assignment ? back() : act("cancel"))}>
+            {assignment ? "بازگشت" : "لغو جست‌وجو"}
+          </button>
         </div>
       </section>
     );
@@ -354,7 +367,7 @@ export default function Game({
           </span>
           <strong dir="rtl">
             <i />
-            {online ? "بازی آنلاین" : "بازی با رایانه"}
+            {title}
           </strong>
           <button onClick={guide} aria-label="قوانین بازی">
             <BookOpen />
@@ -462,21 +475,24 @@ export default function Game({
             <h2>{m.winner === m.seat ? "پیروز شدید" : "شکست خوردید"}</h2>
             <p>{endReason(m)}</p>
             <p role="status">{warning || rematch}</p>
-            {!m.tournament_id && rematch !== "فرصت بازی مجدد پایان یافت" && (
-              <button
-                disabled={busy || rematch === "در انتظار پاسخ حریف"}
-                onClick={restart}
-              >
-                بازی مجدد
-              </button>
-            )}
+            {!assignment &&
+              !m.tournament_id &&
+              rematch !== "فرصت بازی مجدد پایان یافت" && (
+                <button
+                  disabled={busy || rematch === "در انتظار پاسخ حریف"}
+                  onClick={restart}
+                >
+                  بازی مجدد
+                </button>
+              )}
             <button
               onClick={() => {
-                if (online && !m.tournament_id && !warning) act("decline");
+                if (online && !assignment && !m.tournament_id && !warning)
+                  act("decline");
                 else back();
               }}
             >
-              خانه
+              {assignment ? "بازگشت به " + title : "خانه"}
             </button>
           </div>
         </div>

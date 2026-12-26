@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 import ts from "typescript-eslint";
 export default [
-  { ignores: ["dist/**", "node_modules/**", "android/**"] },
+  { ignores: ["dist/**", "site/**", "node_modules/**", "android/**"] },
   {
     files: ["src/**/*.tsx", "src/**/*.ts"],
     languageOptions: { parser: ts.parser },

@@ -682,6 +682,7 @@ export async function isNardAdmin() {
   return r.ok && (await r.json()) === true;
 }
 
+/** @param {number|null} [bestOf] */
 export async function adminTournament(bestOf = null) {
   if (!accountEmail()) throw Error("ورود لازم است.");
   const access = await gameToken();

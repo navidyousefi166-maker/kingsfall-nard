@@ -1,3 +1,9 @@
+import {
+  Competitions,
+  Countdown,
+  useAssignments,
+  type Assignment,
+} from "./Competition";
 import { Solid } from "./Solid";
 import {
   lazy,
@@ -20,6 +26,7 @@ import {
   ChartNoAxesColumn,
   Home as House,
   Trophy,
+  Shield,
   Plus,
   ChevronLeft,
   ChevronRight,
@@ -39,10 +46,12 @@ import {
   Sparkles,
   Globe,
 } from "lucide-react";
-import { matchSessionKey } from "../network.js";
+import { accountEmail, matchSessionKey } from "../network.js";
 import Account, { summary, watchRecovery } from "./Account";
 import type { Mode } from "./match";
 import "./style.css";
+const League = lazy(() => import("./League")),
+  Tournament = lazy(() => import("./Tournament"));
 const Jewel = lazy(() => import("./Jewel")),
   Game = lazy(() => import("./Game"));
 type Preferences = { sound: boolean; haptic: boolean; motion: boolean };
@@ -62,7 +71,10 @@ const labels = {
   training: "تمرین",
   profile: "پروفایل",
   ranking: "رتبه‌بندی",
-  history: "مسابقات",
+  history: "تاریخچهٔ مسابقات",
+  events: "مسابقات",
+  league: "لیگ شبانه",
+  tournament: "تورنمنت",
   shop: "فروشگاه توکن",
   purchases: "تاریخچه خرید",
   guide: "راهنما",
@@ -79,7 +91,10 @@ const icons = {
   training: Gamepad2,
   profile: UserRound,
   ranking: ChartNoAxesColumn,
-  history: Trophy,
+  history: History,
+  events: Trophy,
+  league: Shield,
+  tournament: Trophy,
   shop: Coins,
   purchases: Receipt,
   guide: BookOpen,
@@ -88,11 +103,13 @@ const icons = {
   alerts: Bell,
   online: Globe,
 };
-const nav: Page[] = ["history", "cpu", "home", "ranking", "profile"];
+const nav: Page[] = ["events", "cpu", "home", "ranking", "profile"];
 const menu: Page[] = [
   "profile",
   "online",
   "cpu",
+  "league",
+  "tournament",
   "history",
   "ranking",
   "shop",
@@ -102,7 +119,7 @@ const menu: Page[] = [
 ];
 const cards = [
   ["online", "table"],
-  ["ranking", "cup"],
+  ["events", "cup"],
   ["shop", "coins"],
   ["training", "target"],
   ["cpu", "robot"],
@@ -151,7 +168,7 @@ function Lobby({
         </button>
         <Logo />
         <nav>
-          {(["home", "cpu", "history", "ranking", "guide"] as Page[]).map(
+          {(["home", "cpu", "events", "ranking", "guide"] as Page[]).map(
             (p) => (
               <button key={p} onClick={() => go(p)}>
                 {p === "cpu" ? "بازی" : labels[p]}
@@ -277,7 +294,7 @@ function Lobby({
       <div className="launch">
         <button className="gold" onClick={() => go(selected)}>
           <Play fill="currentColor" />
-          {selected === "ranking" || selected === "shop"
+          {selected === "events" || selected === "shop"
             ? labels[selected]
             : "شروع بازی"}
         </button>
@@ -290,11 +307,11 @@ function Lobby({
         </button>
       </div>
       <section className="highlights">
-        <button className="mount panel" onClick={() => go("history")}>
-          <strong>مسابقات من</strong>
-          <small>نتیجهٔ بازی‌های اخیر</small>
+        <button className="mount panel" onClick={() => go("tournament")}>
+          <strong>تورنمنت</strong>
+          <Countdown />
           <span>
-            تاریخچه <ChevronLeft />
+            ورود به تورنمنت <ChevronLeft />
           </span>
         </button>
         <button className="panel leaders" onClick={() => go("ranking")}>
@@ -417,6 +434,15 @@ function App() {
     [user, update] = useState<Awaited<ReturnType<typeof summary>>>(guest),
     [page, set] = useState<Page>("home"),
     [mode, play] = useState<Mode | null>(null);
+  const [assignment, assign] = useState<Assignment | undefined>();
+  const pendingLogin = useRef<Page | null>(null);
+  const check = useAssignments(
+    !["shop", "purchases", "profile"].includes(page),
+    (next) => {
+      if (assignment?.gameId === next.gameId) return;
+      start("online", next);
+    },
+  );
   const rev = useRef(0),
     dialog = useRef<HTMLDialogElement>(null);
   const refresh = useCallback(() => {
@@ -442,12 +468,20 @@ function App() {
     if (history.state?.kf) history.back();
     else set("home");
   }
-  function start(m: Mode) {
-    history[page === "home" ? "pushState" : "replaceState"](
-      { kf: true, mode: m },
-      "",
-      "#/play",
-    );
+  function start(m: Mode, next?: Assignment) {
+    assign(next);
+    if (mode && page !== "home")
+      history.replaceState(
+        { kf: true, mode: m, assignment: next },
+        "",
+        "#/play",
+      );
+    else
+      history[page === "home" && !mode ? "pushState" : "replaceState"](
+        { kf: true, mode: m, assignment: next },
+        "",
+        "#/play",
+      );
     set("home");
     play(m);
   }
@@ -461,7 +495,7 @@ function App() {
       return;
     }
     history[page === "home" ? "pushState" : "replaceState"](
-      { kf: true, mode, page: p },
+      { kf: true, mode, page: p, assignment },
       "",
       "#/" + p,
     );
@@ -469,14 +503,23 @@ function App() {
   }
   useEffect(() => {
     const pop = () => {
+      pendingLogin.current = null;
+      assign(history.state?.assignment);
       set(history.state?.page || "home");
       play(history.state?.mode || null);
     };
     if (history.state?.kf) pop();
+    else if (["#/league", "#/tournament", "#/events"].includes(location.hash)) {
+      const p = location.hash.slice(2) as Page;
+      history.replaceState(null, "", location.pathname);
+      go(p);
+    }
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
   useEffect(() => {
+    if (page !== "profile") pendingLogin.current = null;
+    if (dialog.current) dialog.current.scrollTop = 0;
     if (page !== "home") dialog.current?.showModal();
     else dialog.current?.close();
   }, [page]);
@@ -486,12 +529,24 @@ function App() {
         {mode ? (
           <Suspense fallback={<div className="loading" />}>
             <Game
+              key={assignment?.gameId || mode}
+              assignment={assignment}
               {...prefs}
               mode={mode}
               settings={() => go("settings")}
               guide={() => go("guide")}
               back={() => {
-                close();
+                if (assignment) {
+                  const kind = assignment.kind;
+                  history.replaceState(
+                    { kf: true, page: kind },
+                    "",
+                    "#/" + kind,
+                  );
+                  assign(undefined);
+                  play(null);
+                  set(kind);
+                } else close();
                 refresh();
               }}
             />
@@ -500,6 +555,7 @@ function App() {
           <Lobby user={user} go={go} />
         )}
         <dialog
+          data-events={page === "league" || page === "tournament"}
           ref={dialog}
           onCancel={(e) => {
             e.preventDefault();
@@ -523,7 +579,25 @@ function App() {
                   <X />
                 </button>
               </div>
-              {page === "menu" ? (
+              {page === "events" ? (
+                <Competitions go={go} />
+              ) : page === "league" || page === "tournament" ? (
+                <Suspense fallback={<p role="status">در حال بارگذاری…</p>}>
+                  {(() => {
+                    const EventPage = page === "league" ? League : Tournament;
+                    return (
+                      <EventPage
+                        login={() => {
+                          pendingLogin.current = page;
+                          go("profile");
+                        }}
+                        play={() => check.current()}
+                        ranking={() => go("ranking")}
+                      />
+                    );
+                  })()}
+                </Suspense>
+              ) : page === "menu" ? (
                 menu.map((p) => {
                   const Icon = icons[p];
                   return (
@@ -567,7 +641,15 @@ function App() {
               ) : page === "alerts" ? (
                 <Alerts go={go} />
               ) : page === "online" ? null : (
-                <Account page={page} go={go} refresh={refresh} />
+                <Account
+                  page={page}
+                  go={go}
+                  refresh={() => {
+                    refresh();
+                    if (pendingLogin.current && accountEmail())
+                      go(pendingLogin.current);
+                  }}
+                />
               )}
             </motion.div>
           )}

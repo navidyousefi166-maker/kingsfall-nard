@@ -1,0 +1,212 @@
+.kf-cup {
+  font-size: 14px;
+  min-width: 0;
+}
+.kf-cup p {
+  margin: 0.8em 0;
+  line-height: 1.75;
+  color: #efddc4;
+}
+.kf-cup button,
+.cup-row > span,
+.cup-admin summary,
+.cup-champion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #ffdb99;
+}
+.kf-cup button:disabled {
+  opacity: 0.55;
+}
+.cup-hero {
+  background:
+    radial-gradient(circle at 79% 34%, #9660296e, transparent 46%),
+    linear-gradient(125deg, #2c1e19, #100d0b);
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+  min-height: 135px;
+  margin: 12px 0;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 2px #ffc06399,
+    0 7px 20px #0004;
+}
+.cup-hero img {
+  mix-blend-mode: screen;
+  width: 37%;
+  max-width: 145px;
+  filter: drop-shadow(0 6px 6px #0007);
+}
+.cup-clock {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.cup-clock b {
+  color: #ffdc9e;
+  font:
+    700 clamp(23px, 6.1vw, 30px)/1.4 Arial,
+    sans-serif;
+  letter-spacing: 1.5px;
+}
+.cup-clock small,
+.cup-card small,
+.kf-cup > small {
+  color: #dfc4a0;
+}
+.cup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.cup-row > span {
+  font-size: 13px;
+  color: #ffeed5;
+}
+.cup-row:first-of-type,
+.cup-row:last-of-type {
+  border-bottom: 1px solid #e8c1793b;
+}
+.cup-row h3 {
+  margin: 12px 0;
+}
+.kf-cup button.cup-cta {
+  width: 100%;
+  justify-content: center;
+  min-height: 46px;
+  color: #291805;
+  background: var(--brass);
+  box-shadow:
+    inset 0 1px 2px #ffefce,
+    0 3px 8px #0007;
+  border-radius: 30px;
+  font-weight: 800;
+  margin: 10px 0;
+}
+.cup-champion {
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.15em;
+  background: radial-gradient(ellipse at top, #efb04e34, transparent);
+  border-top: 1px solid #bf914e;
+  padding: 12px;
+  margin: 16px 0;
+}
+.cup-scroll {
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(52vh, 520px);
+  border: 1px solid #92632b66;
+  border-radius: 14px;
+  background: #110d0b;
+  margin: 10px 0;
+  scrollbar-color: #956636 #161210;
+  scrollbar-width: thin;
+}
+.cup-stage {
+  flex: 0 0 214px;
+  position: relative;
+  height: max-content;
+  padding: 0 12px;
+}
+.cup-stage h4 {
+  position: sticky;
+  top: 0;
+  background: #231a14;
+  color: #ffdb98;
+  font-size: 14px;
+  text-align: center;
+  padding: 9px 0;
+  z-index: 2;
+  margin: 0 -12px;
+}
+.cup-pair {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+.cup-stage:not(:last-child) .cup-pair::after {
+  position: absolute;
+  content: "";
+  height: 50%;
+  width: 12px;
+  left: 100%;
+  border: 1px solid #885e31;
+  border-left: none;
+}
+.cup-stage:not(:last-child) .cup-pair:nth-of-type(odd)::after {
+  top: 50%;
+  border-bottom: none;
+  border-top-right-radius: 6px;
+}
+.cup-stage:not(:last-child) .cup-pair:nth-of-type(even)::after {
+  bottom: 50%;
+  border-top: none;
+  border-bottom-right-radius: 6px;
+}
+.cup-stage:not(:first-child) .cup-pair::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  right: 100%;
+  border-top: 1px solid #885e31;
+}
+.cup-card {
+  padding: 8px 11px;
+  background: #241b17;
+  border: 1px solid #63503d;
+  border-radius: 13px;
+  min-width: 0;
+}
+.cup-card.playing,
+.cup-card.ready {
+  border-color: #ad7637;
+}
+.cup-card.mine {
+  border-color: #f6cb79;
+  box-shadow: 0 0 10px #ffc57244;
+}
+.cup-card > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 31px;
+}
+.cup-card > div + div {
+  border-top: 1px solid #fdca7926;
+}
+.cup-card bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.cup-card b {
+  margin-right: auto;
+}
+.cup-card .won {
+  color: #ffcf77;
+}
+.cup-admin summary {
+  cursor: pointer;
+}
+.cup-admin select {
+  display: block;
+  color: #ffebc5;
+  background: #221a15;
+  min-height: 44px;
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #da9956;
+  border-radius: 12px;
+  padding: 4px 8px;
+  font-size: 14px;
+}

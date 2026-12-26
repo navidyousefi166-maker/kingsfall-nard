@@ -4,24 +4,9 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Stone } from "./Board";
 
+import { dieWidth, landingX, faceNormals, faceUp, dots } from "./BoardDice";
+
 const tau = Math.PI * 2;
-const axisZ = new T.Vector3(0, 0, 1);
-const normals = [
-  [0, 0, 1],
-  [1, 0, 0],
-  [0, 1, 0],
-  [0, -1, 0],
-  [-1, 0, 0],
-  [0, 0, -1],
-].map(([x, y, z]) => new T.Vector3(x, y, z));
-const dots = [
-  [4],
-  [0, 8],
-  [0, 4, 8],
-  [0, 2, 6, 8],
-  [0, 2, 4, 6, 8],
-  [0, 2, 3, 5, 6, 8],
-];
 
 // Two overhead strip lights and a warm horizon for reflections on the lathed rims.
 function studio() {
@@ -72,11 +57,11 @@ function diePips() {
   const pose = new T.Object3D();
   let idx = 0;
   dots.forEach((face, i) => {
-    pose.quaternion.setFromUnitVectors(axisZ, normals[i]!);
-    pose.scale.set(1, 1, 0.25);
+    pose.quaternion.setFromUnitVectors(faceNormals[0], faceNormals[i]);
+    pose.scale.set(1, 1, 0.025);
     for (const n of face) {
       pose.position
-        .set(((n % 3) - 1) * 0.233, (Math.floor(n / 3) - 1) * 0.233, 0.502)
+        .set(((n % 3) - 1) * 0.233, (Math.floor(n / 3) - 1) * 0.233, 0.5002)
         .applyQuaternion(pose.quaternion);
       pose.updateMatrix();
       inst.setMatrixAt(idx++, pose.matrix);
@@ -87,12 +72,12 @@ function diePips() {
 
 function Die({
   face,
-  sign,
+  index,
   shadow,
   motion,
 }: {
   face: number;
-  sign: number;
+  index: number;
   shadow: T.Texture;
   motion: boolean;
 }) {
@@ -100,18 +85,7 @@ function Die({
   const shade = useRef<T.Mesh>(null!);
   const pips = useMemo(diePips, []);
   const cube = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 4, 0.146), []);
-  const resting = useMemo(
-    () =>
-      new T.Quaternion()
-        .setFromEuler(new T.Euler(0.31, -0.23, -sign * 0.45))
-        .multiply(
-          new T.Quaternion().setFromUnitVectors(
-            normals[face - 1] ?? axisZ,
-            axisZ,
-          ),
-        ),
-    [face, sign],
-  );
+  const resting = useMemo(() => faceUp(face), [face]);
   const elapsed = useRef(motion ? 0 : 0.84);
   const invalidate = useThree((s) => s.invalidate);
   useLayoutEffect(() => {
@@ -134,17 +108,18 @@ function Die({
       u -= flight;
       flight *= 0.5;
     }
-    const h = Math.max(0, 30 * u * (flight - u));
+    const h = t === 0.84 ? 0 : Math.max(0, 30 * u * (flight - u));
     const spin = (1 - t / 0.84) ** 1.65;
-    const x = sign * (1.12 + 3 * spin),
-      y = sign * (0.07 + 1.6 * spin);
+    const sign = index === 0 ? -1 : 1;
+    const x = landingX(index) + (2.1 + index * 0.8) * spin;
+    const y = sign * 1.65 * spin;
     const mesh = die.current;
-    mesh.position.set(x, y + 0.51 * h, 1 + h);
-    mesh.scale.setScalar(0.92 + 0.11 * h);
+    mesh.position.set(x, y + 0.51 * h, dieWidth / 2 + h);
+    mesh.scale.setScalar(dieWidth + 0.11 * h);
     mesh.rotation.set(sign * spin * 2 * tau, spin * tau, -sign * spin * tau);
     mesh.quaternion.multiply(resting);
-    shade.current.position.set(x + 0.1, y - 0.11, 0.28);
-    shade.current.scale.setScalar(1.95 + 0.3 * h);
+    shade.current.position.set(x + 0.05, y - 0.05, 0.015);
+    shade.current.scale.setScalar(1.45 + 0.3 * h);
     if (t < 0.84) invalidate();
   });
   return (
@@ -402,7 +377,7 @@ export default function BoardScene({
         {dice.slice(0, 2).map((face, i) => (
           <Die
             key={rollId + "-" + i}
-            sign={i === 0 ? -1 : 1}
+            index={i}
             motion={motion}
             face={face}
             shadow={assets.shadow}

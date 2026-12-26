@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { boardArt } from "./boardArt";
 import BoardScene from "./BoardScene";
 import "./Board.css";
+import { dieWidth, landingX, dots } from "./BoardDice";
 
 type Move = { from: number; to: number; d: number };
 type Props = {
@@ -56,7 +57,7 @@ function layout(board: Props["board"], flip: boolean) {
         : flip
           ? point >= 12
           : point < 12;
-    const step = point === 24 ? 0.072 : 0.083;
+    const step = point === 24 ? 0.072 : 0.079;
     for (let i = 0; i < Math.min(count, 5); i++) {
       stones.push({
         side,
@@ -121,7 +122,23 @@ function Flat({
       })}
       <div className="kf-flat-dice">
         {dice.slice(0, 2).map((d, i) => (
-          <span key={i}>{String.fromCodePoint(0x267f + d)}</span>
+          <span
+            key={i}
+            style={{
+              left: percent(0.5 + landingX(i) / 13),
+              width: percent(dieWidth / 13),
+            }}
+          >
+            {dots[d - 1].map((n) => (
+              <i
+                key={n}
+                style={{
+                  left: percent(0.5 + ((n % 3) - 1) * 0.233),
+                  top: percent(0.5 + (1 - Math.floor(n / 3)) * 0.233),
+                }}
+              />
+            ))}
+          </span>
         ))}
       </div>
     </>

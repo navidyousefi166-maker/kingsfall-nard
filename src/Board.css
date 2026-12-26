@@ -208,17 +208,25 @@
 .kf-flat-dice {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2cqw;
 }
 .kf-flat-dice span {
-  font: 6cqw/1 sans-serif;
-  color: #ffd47d;
-  background: #131111;
-  border-radius: 1cqw;
-  box-shadow: 0 0.6cqw 1cqw #140604;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, #39352e, #131111 60%);
+  border-radius: 15%;
+  box-shadow:
+    inset 0 0 0.25cqw #ffe2aa99,
+    0 0.35cqw 0.65cqw #140604;
+}
+.kf-flat-dice i {
+  position: absolute;
+  width: 16.2%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffd47d;
+  transform: translate(-50%, -50%);
 }
 /* Fiber measures the perspective-projected bounds. Place its framebuffer at the
    local, untransformed size so the CSS projection is only applied once. */
