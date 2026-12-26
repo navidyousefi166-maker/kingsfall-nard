@@ -1,0 +1,234 @@
+.kf-table {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.kf-rail {
+  position: absolute;
+  inset: 1.6% 3.9% 4.7%;
+  transform: perspective(200cqw) rotateX(18deg);
+  transform-origin: center;
+  border-radius: 5.2cqw;
+  border: 0.29cqw solid #e6a855;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 48%,
+      #ffb03d44 49%,
+      #fff5b9 49.8%,
+      #190600 50%,
+      #e49337 50.2%,
+      transparent 52%
+    ),
+    radial-gradient(ellipse at 50% 1%, #ffca73, transparent 24%),
+    repeating-linear-gradient(
+      3deg,
+      #230e0470,
+      transparent 1px,
+      #39160332 2px,
+      transparent 4px
+    ),
+    linear-gradient(
+      132deg,
+      #ae6935,
+      #4d2012 9%,
+      #25100c 21%,
+      #653220 34%,
+      #2d1510 47%,
+      #612819 69%,
+      #301309 90%,
+      #8f4823
+    );
+  box-shadow:
+    inset 0 0 0.4cqw 0.22cqw #ffe7a987,
+    inset 0 0 2cqw 0.65cqw #1d0903,
+    0 0.45cqw 0.2cqw #48200e,
+    0 1.65cqw 0.16cqw #220d07,
+    0 1.88cqw 0.18cqw #ffc267,
+    0 1.94cqw 1cqw #fb941e9c,
+    0 2cqw 4cqw #000,
+    0 0 3cqw #f3923359;
+}
+.kf-rail::before,
+.kf-rail::after {
+  position: absolute;
+  content: "";
+  inset: 1.2% 50.2% 1.4% 0.92%;
+  border-radius: 4cqw 1.3cqw 1.3cqw 4cqw;
+  border: 0.2cqw solid #e0a850;
+  box-shadow:
+    inset 0 0 0.3cqw #ffe3a9,
+    0 0 0.4cqw #74401f;
+}
+.kf-rail::after {
+  transform: scaleX(-1);
+  inset: 1.2% 0.92% 1.4% 50.2%;
+}
+.kf-field {
+  position: absolute;
+  inset: 3.62% 5.2%;
+  z-index: 1;
+  border-radius: 1.8cqw;
+  border: 0.22cqw solid #b97638;
+  box-shadow:
+    0 0.25cqw 0.45cqw #ffd288,
+    0 -0.6cqw 0.6cqw 0.38cqw #160702;
+}
+.kf-table .kf-render,
+.kf-table .kf-render canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.kf-table button.kf-point {
+  position: absolute;
+  width: 7.69231%;
+  height: 50%;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  border-radius: 0.9cqw;
+  background: none;
+  transform: none;
+  touch-action: none;
+  cursor: default;
+}
+.kf-table button.kf-point:focus-visible {
+  outline: 0.5cqw solid white;
+  outline-offset: -0.5cqw;
+}
+.kf-table button.kf-point.source {
+  cursor: grab;
+}
+.kf-point i {
+  position: absolute;
+  width: 1.3cqw;
+  aspect-ratio: 1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+  background: #ffe79e;
+  box-shadow:
+    0 0 0.18cqw 0.24cqw #6a3316,
+    0 0 1.1cqw 0.5cqw #ffb539;
+  pointer-events: none;
+}
+.kf-table button.kf-point.chosen::before,
+.kf-table button.kf-point.dest::before {
+  content: "";
+  position: absolute;
+  inset: 12% 0 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: #ffbe4a2b;
+  box-shadow: inset 0 0 0.6cqw 0.17cqw #ffe08d;
+  cursor: pointer;
+}
+.kf-table button.kf-point.chosen::before {
+  outline: 0.34cqw solid #fff4bc;
+  outline-offset: -0.2cqw;
+}
+.kf-point.dest i {
+  width: 3.5cqw;
+  background: #ffe7ab70;
+  border: 0.52cqw solid #ffe799;
+}
+.kf-point.recommended i {
+  background: #fff;
+}
+.kf-table .kf-count,
+.kf-table button.kf-off {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  border-radius: 2cqw;
+  background: #251207;
+  border: 0.23cqw solid #ffd36f;
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.5;
+  font-size: 2.4cqw;
+  color: #fff;
+  padding: 0.15cqw 1cqw;
+  pointer-events: none;
+}
+.kf-table button.kf-off {
+  left: 96%;
+  top: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  padding: 1cqw 2cqw;
+  font-size: max(12px, 2.4cqw);
+  color: #201005;
+  background: linear-gradient(#fff3b0, #ffb538);
+  box-shadow: 0 0 1.8cqw #ffb538;
+}
+.kf-flat-stone {
+  position: absolute;
+  width: 7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0.44cqw #51361a,
+    0 0.8cqw 1cqw #0d0201cc,
+    inset 0.13cqw 0.24cqw 0.3cqw #fff9;
+  border: 0.17cqw solid #dda752;
+  background: radial-gradient(
+    circle at 30% 20%,
+    #73645f,
+    #110d0f 45%,
+    #403535 68%,
+    #000 73%
+  );
+}
+.kf-flat-stone.pale {
+  background: radial-gradient(
+    circle at 30% 20%,
+    #fff,
+    #d7c6b5 45%,
+    #fff 68%,
+    #ad8861 73%
+  );
+}
+.kf-flat-dice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+}
+.kf-flat-dice span {
+  font: 6cqw/1 sans-serif;
+  color: #ffd47d;
+  background: #131111;
+  border-radius: 1cqw;
+  box-shadow: 0 0.6cqw 1cqw #140604;
+}
+/* Fiber measures the perspective-projected bounds. Place its framebuffer at the
+   local, untransformed size so the CSS projection is only applied once. */
+.kf-table .kf-render canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+.kf-rail {
+  inset-inline: 5.2%;
+}
+.kf-table button.kf-point.upper::before {
+  inset: 0 0 12%;
+}

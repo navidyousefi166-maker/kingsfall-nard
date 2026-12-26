@@ -10,6 +10,7 @@ def assetOut = layout.buildDirectory.dir('generated/nardAssets')
 android {
     namespace 'ir.kingsfall.nard'
     compileSdk 35
+    buildToolsVersion "35.0.0"
     defaultConfig {
         applicationId 'ir.kingsfall.nard'
         minSdk 26
@@ -48,7 +49,8 @@ android {
     kotlinOptions { jvmTarget = '17' }
 }
 tasks.register('copyNardAssets', Sync) {
-    from('..') { include '*.html', '*.js', '*.css', '*.svg', '*.webp', '*.woff2', 'Vazirmatn-LICENSE.txt', 'vendor/*.js', 'vendor/LICENSE', 'bazaar-billing-config.json' }
+    from('../dist')
+    doFirst { if (!file('../dist/index.html').exists()) throw new GradleException('Run npm run build first') }
     into(assetOut)
 }
 tasks.named('preBuild').configure { dependsOn 'copyNardAssets' }

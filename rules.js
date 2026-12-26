@@ -5,6 +5,7 @@ export function initial(){
 }
 export const side=t=>t===1?0:1;
 export function moves(b,t,d){
+  if(!Number.isInteger(d)||d<1||d>6||Math.abs(t)!==1)return [];
   const idx=side(t), barred=b.bar[idx]>0;
   const froms=barred?[24]:Array.from({length:24},(_,i)=>i).filter(i=>b.p[i]*t>0);
   const distance=i=>t===1?i+1:24-i;
@@ -54,4 +55,70 @@ export function legal(b,t,ds){
   }
   const high=Math.max(...out.map(m=>m.d));
   return count===1?out.filter(m=>m.d===high):out;
+}
+
+export function diceFor(a,b) {
+  return a===b ? [a,a,a,a] : [a,b]
+}
+
+export function winType(board, winner) {
+  if (!winner || board.off[side(winner)]!==15) return 0
+  if (board.off[side(-winner)]>0) return 1
+  const home = winner===1 ? board.p.slice(0,6) : board.p.slice(18)
+  return board.bar[side(-winner)] || home.some(n=>n*winner<0) ? 3 : 2
+}
+
+export function pips(board,t) {
+  return board.p.reduce((sum,n,i)=>sum + Math.max(0,n*t)*(t===1 ? i+1 : 24-i),25*board.bar[side(t)])
+}
+
+function evaluate(board,t,strategic) {
+  if (board.off[side(t)]===15) return winType(board,t)*10000
+  let value=pips(board,-t)-pips(board,t)+board.off[side(t)]*5+board.bar[side(-t)]*9
+  let wall=0
+  for(let i=0;i<24;i++){
+    const n=board.p[i]*t
+    if(n>=2){
+      wall++
+      value+=strategic ? wall*1.6+(t===1?i<6:i>=18)*3-Math.max(n-3,0)*2 : 2
+    } else {
+      wall=0
+      if(n!==1)continue
+      if(!strategic){ value-=1; continue }
+      // Approximate the opponent's direct shots, including entry from the bar.
+      let threats=0
+      for(let d=1;d<=6;d++){
+        const j=i-t*d
+        if(board.bar[side(-t)] ? (j===(t===1?-1:24)) : board.p[j]*t<0) threats++
+      }
+      value-=(1-(1-threats/6)**2)*(t===1?24-i:i+1)
+    }
+  }
+  return value
+}
+
+// Hard evaluates distinct reachable end-of-turn positions instead of choosing
+// greedily. Bound the number of expanded positions for slower mobile CPUs.
+export function chooseMove(b,t,ds,level) {
+  const available=legal(b,t,ds)
+  if(available.length<2)return available[0]
+  if(level==='easy')return available[Math.floor(Math.random()*available.length)]
+  const seen=new Set()
+  let best=-Infinity, choice=available[0]
+  function visit(pos,left,first) {
+    const key=pos.p.join()+'/'+left.join()+'/'+pos.bar.join()+'/'+pos.off.join()
+    if(seen.has(key))return
+    seen.add(key)
+    if(level==='hard'&&left.length&&seen.size<800){
+      const next=legal(pos,t,left)
+      if(next.length){
+        for(const m of next)visit(apply(pos,t,m),remaining(left,m.d),first)
+        return
+      }
+    }
+    const score=evaluate(pos,t,level==='hard')
+    if(score>best){best=score;choice=first}
+  }
+  for(const m of available)visit(apply(b,t,m),remaining(ds,m.d),m)
+  return choice
 }

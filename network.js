@@ -47,25 +47,20 @@ function recordMatch(key,state){
  else if(read(key)?.id===state.id)localStorage.removeItem(key);
 }
 
-export async function enterAccount(email,password){
+export async function enterAccount(email,password,register=false){
  email=email.trim().toLowerCase();
+ if(register && (password.length<8 || new TextEncoder().encode(password).length>72))
+  throw Error('رمز حساب جدید باید حداقل ۸ نویسه و حداکثر ۷۲ بایت باشد.');
  let result;
- try{result=await auth('token?grant_type=password',{email,password})}
+ try{result=await auth(register?'signup':'token?grant_type=password',{email,password})}
  catch(e){
-  if(e.code==='email_not_confirmed')throw Error('تأیید ایمیل هنوز در تنظیمات سرور فعال است.');
-  if(e.code!=='invalid_credentials')throw e;
-  if(password.length<8)throw Error('رمز حساب جدید باید حداقل ۸ نویسه باشد.');
-  try{result=await auth('signup',{email,password})}
-  catch(err){
-   if(['user_already_exists','email_exists'].includes(err.code))throw Error('ایمیل یا رمز عبور صحیح نیست.');
-   if(err.code==='weak_password')throw Error('رمز عبور قوی‌تری انتخاب کن.');
-   throw err;
-  }
-  if(!result.access_token){
-   if(result.user?.identities?.length===0||result.identities?.length===0)throw Error('ایمیل یا رمز عبور صحیح نیست.');
-   throw Error('ثبت‌نام بدون تأیید ایمیل هنوز در تنظیمات سرور فعال نشده است.');
-  }
+  if(e.code==='email_not_confirmed')throw Error('لطفاً ایمیل خود را تأیید کنید.',{cause:e});
+  if(e.code==='invalid_credentials')throw Error('ایمیل یا رمز عبور صحیح نیست.',{cause:e});
+  if(e.code==='weak_password')throw Error('رمز عبور قوی‌تری انتخاب کنید.',{cause:e});
+  if(e.status===429)throw Error('تعداد درخواست‌ها زیاد است. کمی بعد تلاش کنید.',{cause:e});
+  throw Error(register?'ثبت‌نام انجام نشد. ایمیل را بررسی کنید.':'ورود انجام نشد. دوباره تلاش کنید.',{cause:e});
  }
+ if(register&&!result.access_token)throw Error('ایمیل خود را برای تأیید حساب بررسی کنید یا وارد شوید.');
  if(!result.access_token||!result.user?.email||result.user.is_anonymous||result.user.email.toLowerCase()!==email)throw Error('ورود کامل نشد.');
  store(accountKey,result,result.user.email);
  return result.user.email;
@@ -73,7 +68,7 @@ export async function enterAccount(email,password){
 export async function signOutAccount(){
  const saved=read(accountKey);
  if(!saved)return;
- try{const access=await gameToken();await auth('logout?scope=local',{},access)}catch{}
+ try{const access=await gameToken();await auth('logout?scope=local',{},access)}catch{/* Local sign-out must still complete offline. */}
  if(read(accountKey)?.email===saved.email)localStorage.removeItem(accountKey);
 }
 async function rpcGame(access,action,params){
@@ -107,10 +102,11 @@ export async function requestGame(action,params={}){
 async function avatarRPC(name,params){
  if(!read(accountKey)&&!read(guestKey))throw Error('ابتدا وارد حساب شو.');
  const access=await gameToken();
- const response=await fetch(origin+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(params)});
+ const response=await fetch(origin+'/rest/v1/rpc/'+name,{method:'POST',signal:AbortSignal.timeout(9000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(params)});
  if(!response.ok)throw Error('دریافت یا ذخیره عکس انجام نشد.');
  return response.json();
 }
+/** @param {string|null} [gameId] */
 export async function getAvatars(gameId=null){return avatarRPC('nard_get_avatars',{game_id:gameId})}
 export async function setAvatar(image){
  if(!accountEmail())throw Error('برای عکس پروفایل با ایمیل وارد شو.');
@@ -121,7 +117,7 @@ export async function requestRematch(gameId,action='status'){
  if(!read(accountKey)&&!read(guestKey))throw Error('Sign in required');
  const access=await gameToken(),key=activeKey(access);
  return withLock('nard-match:'+ (identity(access)||'local'),async()=>{
-  const response=await fetch(origin+'/rest/v1/rpc/nard_rematch',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({game_id:gameId,action})});
+  const response=await fetch(origin+'/rest/v1/rpc/nard_rematch',{method:'POST',signal:AbortSignal.timeout(9000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({game_id:gameId,action})});
   if(!response.ok)throw Error('Rematch unavailable');
   const result=await response.json();
   if(result.state==='matched'&&result.id&&key)localStorage.setItem(key,JSON.stringify({id:result.id}));
@@ -159,6 +155,7 @@ export async function tournamentSchedule(){
  return res.json();
 }
 
+/** @param {string|null} [newName] */
 export async function profileUsername(newName=null){
  if(!accountEmail())throw Error('ابتدا وارد حساب شو.');
  const access=await gameToken();
@@ -168,26 +165,7 @@ export async function profileUsername(newName=null){
  return data.username;
 }
 
-export async function lobbyRequest(action='status',params={}){
- if(!read(accountKey)&&!read(guestKey)&&!['create','join','create_public','join_public'].includes(action))return {phase:'idle'};
- const access=await gameToken();
- const response=await fetch(origin+'/rest/v1/rpc/nard_lobby',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({action,...params}),signal:AbortSignal.timeout(8000)});
- const data=await response.json();
- if(!response.ok)throw Error(data.code==='P0004'?'قیمت تغییر کرده است؛ دوباره هزینه را بررسی کن.':data.code==='P0005'?'موجودی توکن کافی نیست.':data.code==='P0003'?'از این اتاق اخراج شده‌ای و دیگر اجازه ورود به آن را نداری.':data.code==='42501'?'اجازه انجام این کار را نداری.':data.code==='54000'?'ظرفیت اتاق تکمیل است.':data.code==='22023'?'کد اتاق یا اطلاعات واردشده معتبر نیست.':data.code==='55000'?'ابتدا بازی یا درخواست فعلی را پایان بده.':'ارتباط با اتاق برقرار نشد.');
- if(data.game_id)recordMatch(activeKey(access),{id:data.game_id,phase:'move'});
- return data;
-}
-
-export async function publicLobbies(){
- const response=await fetch(origin+'/rest/v1/rpc/nard_public_lobbies',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
- if(!response.ok)throw Error('دریافت اتاق‌های عمومی انجام نشد.');
- return response.json();
-}
-
-export async function lobbyAvatars(roomId){return avatarRPC('nard_lobby_avatars',{room_id:roomId})}
-
-export async function roomPrice(){const r=await fetch(origin+'/rest/v1/rpc/nard_room_price',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت قیمت ناموفق بود.');return r.json()}
-export async function tokenWallet(){const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_token_wallet',{method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت موجودی ناموفق بود.');return r.json()}
+export async function tokenWallet(){const access=await gameToken();const r=await fetch(origin+'/rest/v1/rpc/nard_token_wallet',{method:'POST',signal:AbortSignal.timeout(9000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok)throw Error('دریافت موجودی ناموفق بود.');return r.json()}
 
 export async function leaderboard(){const r=await fetch(origin+'/rest/v1/rpc/nard_league_leaderboard',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('دریافت جدول ناموفق بود.');return r.json()}
 
@@ -215,7 +193,7 @@ function listenPrivateRevisions(channel,validId,onRevision,onConnection){
     clearTimeout(joinTimer);clearTimeout(reconnectTimer);clearInterval(heartbeatTimer);
     joinTimer=reconnectTimer=heartbeatTimer=null;heartbeatRef=null;
     const old=ws;ws=null;access=null;account=null;joinRef=null;
-    if(old){old.onopen=old.onmessage=old.onerror=old.onclose=null;try{old.close()}catch{}}
+    if(old){old.onopen=old.onmessage=old.onerror=old.onclose=null;try{old.close()}catch{/* Socket is already closed. */}}
     connected(false);
     if(retry&&!stopped&&!paused&&validId){
       reconnectTimer=setTimeout(connect,backoff);
@@ -304,7 +282,7 @@ export async function requestPasswordRecovery(email){
 export async function changeRecoveredPassword(access,password){
  const reply=await fetch(origin+'/auth/v1/user',{method:'PUT',signal:AbortSignal.timeout(10000),headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({password})});
  if(!reply.ok){const e=Error('تغییر رمز انجام نشد.');e.status=reply.status;throw e}
- try{await auth('logout?scope=global',{},access)}catch{}
+ try{await auth('logout?scope=global',{},access)}catch{/* Password change already succeeded. */}
 }
 
 export async function isNardAdmin(){
@@ -345,6 +323,17 @@ export async function matchRoute(){
 export async function registeredBillingSession(){
  const email=accountEmail();if(!email)throw Error('Registered account required');
  const access=await gameToken();
- if(accountEmail()!==email||!identity(access))throw Error('Account changed');
+ if(accountEmail()!==email||!identity(access)||read(accountKey)?.access_token!==access)throw Error('Account changed');
  return access;
+}
+
+export async function personalHistory(section){
+ const endpoint=section==='purchases'?'nard_my_purchases':'nard_my_matches';
+ const access=await registeredBillingSession();
+ const result=await fetch(origin+'/rest/v1/rpc/'+endpoint,{
+  method:'POST',headers:{apikey,Authorization:'Bearer '+access,'Content-Type':'application/json'},
+  signal:AbortSignal.timeout(9000),body:'{}',cache:'no-store'
+ });
+ if(!result.ok)throw Error(result.status===404?'سرویس سوابق هنوز فعال نشده است.':'دریافت سوابق انجام نشد.');
+ return result.json();
 }

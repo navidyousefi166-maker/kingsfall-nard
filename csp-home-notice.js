@@ -1,1 +1,0 @@
-if(new URLSearchParams(location.search).has("roomclosed")){const notice=document.getElementById("room-closed-notice");notice.hidden=false;if(new URLSearchParams(location.search).has("kicked"))notice.textContent="میزبان شما را از اتاق اخراج کرد.";}

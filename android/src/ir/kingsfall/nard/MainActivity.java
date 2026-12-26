@@ -101,7 +101,7 @@ public final class MainActivity extends ComponentActivity {
                 String url = web.getUrl();
                 Uri page = url == null ? Uri.EMPTY : Uri.parse(url);
                 String path = page.getPath();
-                if (!trusted(page) || !trusted(request.getOrigin()) || (!"/board.html".equals(path) && !"/room.html".equals(path))
+                if (!trusted(page) || !trusted(request.getOrigin()) || (!"/board.html".equals(path))
                         || !Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
                         || pendingMic != null) {
                     request.deny();
