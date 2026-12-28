@@ -1,3 +1,4 @@
+import { groupMode, connectGroup } from "./telegram";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getAvatars,
@@ -9,12 +10,13 @@ import {
 import { fresh, fromServer, isDone, type Match, type Move } from "./match";
 
 type Profiles = {
+  clocks?: number[];
   self?: string;
   opponent?: string;
   self_username?: string;
   opponent_username?: string;
 };
-type Command =
+export type Command =
   "status" | "cancel" | "roll" | "leave" | "move" | "offer" | "decline";
 export function useMatch(
   online: boolean,
@@ -37,6 +39,7 @@ export function useMatch(
   );
   useEffect(() => {
     if (!online) return;
+    if (groupMode) return connectGroup(setGame, setProfiles, warn, lock, send);
     let alive = true,
       active = false,
       cancel = false,

@@ -1,3 +1,4 @@
+import { groupMode, closeGroup } from "./telegram";
 import {
   Competitions,
   Countdown,
@@ -433,11 +434,11 @@ function App() {
   const prefs = usePrefs(),
     [user, update] = useState<Awaited<ReturnType<typeof summary>>>(guest),
     [page, set] = useState<Page>("home"),
-    [mode, play] = useState<Mode | null>(null);
+    [mode, play] = useState<Mode | null>(groupMode ? "online" : null);
   const [assignment, assign] = useState<Assignment | undefined>();
   const pendingLogin = useRef<Page | null>(null);
   const check = useAssignments(
-    !["shop", "purchases", "profile"].includes(page),
+    !groupMode && !["shop", "purchases", "profile"].includes(page),
     (next) => {
       if (assignment?.gameId === next.gameId) return;
       start("online", next);
@@ -454,6 +455,7 @@ function App() {
       .catch(() => {});
   }, []);
   useEffect(() => {
+    if (groupMode) return;
     refresh();
     const stop = watchRecovery();
     window.addEventListener("nard-wallet-refresh", refresh);
@@ -506,7 +508,7 @@ function App() {
       pendingLogin.current = null;
       assign(history.state?.assignment);
       set(history.state?.page || "home");
-      play(history.state?.mode || null);
+      play(groupMode ? "online" : history.state?.mode || null);
     };
     if (history.state?.kf) pop();
     else if (["#/league", "#/tournament", "#/events"].includes(location.hash)) {
@@ -536,6 +538,7 @@ function App() {
               settings={() => go("settings")}
               guide={() => go("guide")}
               back={() => {
+                if (groupMode) return closeGroup();
                 if (assignment) {
                   const kind = assignment.kind;
                   history.replaceState(

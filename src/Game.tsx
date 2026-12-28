@@ -1,3 +1,4 @@
+import { groupMode } from "./telegram";
 import type { Assignment } from "./Competition";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -232,7 +233,7 @@ export default function Game({
     }
   }, [mine, m, online, playing, rolling, motion, mode, setGame]);
   useEffect(() => {
-    if (isDone(m)) remember(m, mode, opponent);
+    if (!groupMode && isDone(m)) remember(m, mode, opponent);
   }, [m, mode, opponent]);
   useEffect(() => {
     if (confirming && !isDone(m)) dialog.current?.showModal();
@@ -287,7 +288,11 @@ export default function Game({
     const avatar = self ? profiles.self : profiles.opponent;
     const running =
       playing && (m.opening_pending ? !m.opening_rolls?.[side(t)] : m.t === t);
-    const left = running ? seconds : 30;
+    const left = running
+      ? seconds
+      : groupMode
+        ? Math.ceil((profiles.clocks?.[side(t)] ?? 300000) / 1000)
+        : 30;
     return (
       <div key={t} className={"kf-player" + (running ? " current" : "")}>
         <div>
@@ -316,7 +321,7 @@ export default function Game({
         <div className={"kf-clock" + (left <= 5 ? " urgent" : "")} role="timer">
           <Clock3 size={14} />
           <b dir="ltr">{m.deadline || !online ? clock(left) : "—"}</b>
-          <progress value={left} max={duration / 1000} />
+          <progress value={left} max={groupMode ? 300 : duration / 1000} />
         </div>
       </div>
     );
@@ -326,11 +331,17 @@ export default function Game({
       <section className="kf-game kf-search" dir="rtl">
         <div>
           <img src="./crown.svg" alt="Kingsfall" />
-          <h2>{assignment ? "در حال ورود به مسابقه" : "در جست‌وجوی حریف"}</h2>
+          <h2>
+            {groupMode
+              ? "تخته‌نرد گروه"
+              : assignment
+                ? "در حال ورود به مسابقه"
+                : "در جست‌وجوی حریف"}
+          </h2>
           <LoaderCircle className={motion ? "kf-spin" : ""} />
           <p role="status">{warning || title}</p>
           <button onClick={() => (assignment ? back() : act("cancel"))}>
-            {assignment ? "بازگشت" : "لغو جست‌وجو"}
+            {groupMode ? "بستن" : assignment ? "بازگشت" : "لغو جست‌وجو"}
           </button>
         </div>
       </section>
@@ -475,7 +486,8 @@ export default function Game({
             <h2>{m.winner === m.seat ? "پیروز شدید" : "شکست خوردید"}</h2>
             <p>{endReason(m)}</p>
             <p role="status">{warning || rematch}</p>
-            {!assignment &&
+            {!groupMode &&
+              !assignment &&
               !m.tournament_id &&
               rematch !== "فرصت بازی مجدد پایان یافت" && (
                 <button
@@ -492,7 +504,7 @@ export default function Game({
                 else back();
               }}
             >
-              {assignment ? "بازگشت به " + title : "خانه"}
+              {groupMode ? "بستن" : assignment ? "بازگشت به " + title : "خانه"}
             </button>
           </div>
         </div>
