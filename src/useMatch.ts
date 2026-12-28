@@ -210,7 +210,19 @@ export function useMatch(
             args,
           );
           if (!alive) return;
-          if (next.id !== id) throw Error("Unexpected game");
+          // Ranked matchmaking can redirect a waiting ticket to the
+          // opponent's game. Only follow the server's status response.
+          if (
+            next.id !== id &&
+            !(
+              command === "status" &&
+              current.phase === "waiting" &&
+              !current.tournament_waiting &&
+              !current.tournament_id &&
+              (next.phase === "roll" || next.phase === "move")
+            )
+          )
+            throw Error("Unexpected game");
           accept(next);
         }
         if (alive) warn("");
