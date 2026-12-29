@@ -1,6 +1,14 @@
 import { groupMode } from "./telegram";
 import type { Assignment } from "./Competition";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { watchTurnClock } from "./turnClock";
 import {
   ArrowLeft,
   Bot,
@@ -194,10 +202,8 @@ export default function Game({
   );
   useEffects(m, sound, haptic);
   useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(() => tick(Date.now()), 240);
-    return () => window.clearInterval(id);
-  }, [playing]);
+    if (playing && m.deadline) return watchTurnClock(m.deadline, tick);
+  }, [playing, m.deadline]);
   useEffect(() => {
     if (!playing || seconds > 0) return;
     if (online) act("status");
@@ -252,22 +258,25 @@ export default function Game({
     if (online) act("roll");
     else setGame(localRoll(m, die(), die()));
   }
-  function move(step: Move) {
-    if (
-      !moves.some(
-        (x) => x.from === step.from && x.to === step.to && x.d === step.d,
-      ) ||
-      (m.deadline && Date.now() >= m.deadline)
-    )
-      return;
-    suggest(undefined);
-    if (online) act("move", step);
-    else {
-      const next = localMove(m, step);
-      setUndo(next.t === m.t && !isDone(next) ? [...undo, m] : []);
-      setGame(next);
-    }
-  }
+  const move = useCallback(
+    (step: Move) => {
+      if (
+        !moves.some(
+          (x) => x.from === step.from && x.to === step.to && x.d === step.d,
+        ) ||
+        (m.deadline && Date.now() >= m.deadline)
+      )
+        return;
+      suggest(undefined);
+      if (online) act("move", step);
+      else {
+        const next = localMove(m, step);
+        setUndo(next.t === m.t && !isDone(next) ? [...undo, m] : []);
+        setGame(next);
+      }
+    },
+    [moves, m, online, act, undo, setGame],
+  );
   function surrender() {
     confirm(false);
     if (online) act("leave");

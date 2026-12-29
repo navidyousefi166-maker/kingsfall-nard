@@ -1,8 +1,7 @@
 import { Solid } from "./Solid";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import gsap from "gsap";
 
 function carve(low: boolean) {
   const n = low ? 60 : 92;
@@ -20,6 +19,14 @@ function carve(low: boolean) {
     [0, 1],
     [0, -1],
   ];
+  // Compute each face's pip layout once, not for each vertex.
+  const layouts = [0, 6, 5, 2, 4, 3].map((count) =>
+    pip
+      .slice(0, count === 4 ? 5 : count === 6 ? 7 : count)
+      .filter((_, j) => !(j === 2 && count % 2 === 0)),
+  );
+  const stride = (n + 1) ** 2;
+  const radius2 = 0.18 ** 2;
   const sheet = document.createElement("canvas");
   sheet.width = 1536;
   sheet.height = 1024;
@@ -27,20 +34,21 @@ function carve(low: boolean) {
   ink.fillStyle = "#100c0b";
   ink.fillRect(0, 0, 1536, 1024);
   for (let i = 0; i < pos.count; i++) {
-    const face = Math.floor(i / (n + 1) ** 2),
-      count = [0, 6, 5, 2, 4, 3][face];
+    const face = Math.floor(i / stride),
+      dots = layouts[face];
     const x = uv.getX(i) * 2 - 1,
       y = uv.getY(i) * 2 - 1;
-    const dots = pip
-      .slice(0, count === 4 ? 5 : count === 6 ? 7 : count)
-      .filter((_, j) => !(j === 2 && count % 2 === 0));
-    const d = Math.min(
-      ...dots.map(([a, b]) => Math.hypot(x - a * 0.49, y - b * 0.49)),
-    );
+    let nearest2 = radius2;
+    for (let k = 0; k < dots.length; k++) {
+      const dx = x - dots[k][0] * 0.49;
+      if (dx * dx >= nearest2) continue;
+      const dy = y - dots[k][1] * 0.49;
+      nearest2 = Math.min(nearest2, dx * dx + dy * dy);
+    }
     const col = face % 3,
       row = Math.floor(face / 3);
     uv.setXY(i, (col + uv.getX(i)) / 3, (row + uv.getY(i)) / 2);
-    if (i % (n + 1) ** 2 === 0)
+    if (i % stride === 0)
       for (const [a, b] of dots) {
         const u = (col + 0.5 + a * 0.245) * 512,
           v = (1.5 - row - b * 0.245) * 512;
@@ -63,7 +71,7 @@ function carve(low: boolean) {
       }
     v.fromBufferAttribute(pos, i);
     core.copy(v).clampScalar(-0.79, 0.79);
-    const depth = 0.073 * Math.max(0, 1 - (d / 0.18) ** 2) ** 1.5;
+    const depth = 0.073 * (1 - nearest2 / radius2) ** 1.5;
     v.sub(core)
       .setLength(0.21 - depth)
       .add(core);
@@ -93,8 +101,14 @@ function monogram() {
   tex.colorSpace = T.SRGBColorSpace;
   return tex;
 }
-export default function Jewel({ motion }: { motion: boolean }) {
+function Jewel({ motion, paused }: { motion: boolean; paused: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const sleeping = useRef(paused);
+  const resume = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    sleeping.current = paused;
+    if (!paused) resume.current?.();
+  }, [paused]);
   useEffect(() => {
     const el = ref.current!,
       canvas = document.createElement("canvas");
@@ -197,7 +211,8 @@ export default function Jewel({ motion }: { motion: boolean }) {
     const pivot = new T.Group();
     scene.add(pivot);
     pivot.add(die);
-    const state = { x: 0, y: 0, t: 0 };
+    const state = { x: 0, y: 0 };
+    let release: { at: number; x: number; y: number } | null = null;
     let lastFrame = 0,
       slow = 0,
       raf = 0,
@@ -209,7 +224,18 @@ export default function Jewel({ motion }: { motion: boolean }) {
       vy = 0;
     function paint(now = performance.now()) {
       raf = 0;
-      if (!visible || document.hidden || canvas.hidden) return;
+      if (sleeping.current || !visible || document.hidden || canvas.hidden) return;
+      if (release) {
+        // Use the existing render loop for the 460ms coast, 400ms hold,
+        // and 1400ms ease back to the original orientation.
+        const ms = Math.max(0, now - release.at);
+        const coast = 1 - (1 - Math.min(1, ms / 460)) ** 4;
+        const t = Math.max(0, Math.min(1, (ms - 860) / 1400));
+        const weight = t < 0.5 ? 1 - 4 * t ** 3 : 4 * (1 - t) ** 3;
+        state.x = (release.x + vx * 95 * coast) * weight;
+        state.y = (release.y + vy * 95 * coast) * weight;
+        if (t === 1) release = null;
+      }
       if (motion && now - start > 1000 && now - start < 6000) {
         if (lastFrame && now - lastFrame > 34) slow++;
         if (slow === 14 && renderer.getPixelRatio() > 1) {
@@ -228,12 +254,13 @@ export default function Jewel({ motion }: { motion: boolean }) {
       );
       pivot.position.y = 0.045 * Math.sin(a * 1.6);
       renderer.render(scene, camera);
-      el.classList.add("ready");
+      if (!el.classList.contains("ready")) el.classList.add("ready");
       if (motion) raf = requestAnimationFrame(paint);
     }
     function wake() {
-      if (!raf) raf = requestAnimationFrame(paint);
+      if (!raf && !sleeping.current) raf = requestAnimationFrame(paint);
     }
+    resume.current = wake;
     const resize = new ResizeObserver(() => {
       renderer.setSize(el.clientWidth, el.clientWidth);
       wake();
@@ -248,7 +275,7 @@ export default function Jewel({ motion }: { motion: boolean }) {
     let px = 0,
       py = 0;
     el.onpointerdown = (e) => {
-      gsap.killTweensOf(state);
+      release = null;
       held = true;
       el.setPointerCapture(e.pointerId);
       px = e.clientX;
@@ -272,22 +299,9 @@ export default function Jewel({ motion }: { motion: boolean }) {
     };
     function reset() {
       held = false;
-      gsap.killTweensOf(state);
-      gsap
-        .timeline({ onUpdate: wake })
-        .to(state, {
-          x: state.x + vx * 95,
-          y: state.y + vy * 95,
-          duration: motion ? 0.46 : 0,
-          ease: "power3.out",
-        })
-        .to(state, {
-          x: 0,
-          y: 0,
-          duration: motion ? 1.4 : 0,
-          ease: "power2.inOut",
-          delay: motion ? 0.4 : 0,
-        });
+      if (motion) release = { at: performance.now(), x: state.x, y: state.y };
+      else state.x = state.y = 0;
+      wake();
     }
     el.onlostpointercapture = reset;
     el.onkeydown = (e) => {
@@ -298,7 +312,9 @@ export default function Jewel({ motion }: { motion: boolean }) {
       }
     };
     return () => {
-      gsap.killTweensOf(state);
+      resume.current = null;
+      el.onpointerdown = el.onpointermove = el.onlostpointercapture = null;
+      el.onkeydown = null;
       resize.disconnect();
       observer.disconnect();
       cancelAnimationFrame(raf);
@@ -325,3 +341,5 @@ export default function Jewel({ motion }: { motion: boolean }) {
     </div>
   );
 }
+
+export default memo(Jewel);

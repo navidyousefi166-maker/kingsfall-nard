@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useRef, useState } from "react";
+import { Component, memo, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent, ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { boardArt } from "./boardArt";
@@ -145,7 +145,7 @@ function Flat({
   );
 }
 
-export default function Board({
+function Board({
   board,
   turn,
   moves,
@@ -390,3 +390,6 @@ export default function Board({
     </div>
   );
 }
+
+// A clock update must not resubmit the WebGL scene or rebuild touch targets.
+export default memo(Board);

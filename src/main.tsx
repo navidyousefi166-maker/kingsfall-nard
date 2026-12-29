@@ -15,7 +15,6 @@ import {
   useCallback,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { motion, MotionConfig } from "motion/react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
@@ -144,10 +143,26 @@ function slot(x: number) {
     stops[i] + ((stops[i + 1] ?? stops[i]) - stops[i]) * (x - Math.floor(x))
   );
 }
+// The tournament panel is hidden by CSS below 820px. Do not mount its
+// timer or request its schedule until the panel can actually be seen.
+function LobbyCountdown() {
+  const [wide, setWide] = useState(() => matchMedia("(min-width: 820px)").matches);
+  useEffect(() => {
+    const media = matchMedia("(min-width: 820px)");
+    const sync = () => setWide(media.matches);
+    media.addEventListener("change", sync);
+    sync();
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return wide ? <Countdown /> : null;
+}
+
 function Lobby({
   user,
   go,
+  paused,
 }: {
+  paused: boolean;
   user: Awaited<ReturnType<typeof summary>>;
   go: Go;
 }) {
@@ -158,7 +173,7 @@ function Lobby({
   const selected = cards[active][0];
   const motionOn = usePrefs((s) => s.motion);
   return (
-    <main className="lobby">
+    <main className="lobby" data-paused={paused}>
       <header className="mast">
         <button
           aria-label="منو"
@@ -211,7 +226,7 @@ function Lobby({
             </div>
           }
         >
-          <Jewel motion={motionOn} />
+          <Jewel motion={motionOn} paused={paused} />
         </Suspense>
         <div className="orbit front" />
         <div
@@ -310,7 +325,7 @@ function Lobby({
       <section className="highlights">
         <button className="mount panel" onClick={() => go("tournament")}>
           <strong>تورنمنت</strong>
-          <Countdown />
+          {!paused && <LobbyCountdown />}
           <span>
             ورود به تورنمنت <ChevronLeft />
           </span>
@@ -526,139 +541,132 @@ function App() {
     else dialog.current?.close();
   }, [page]);
   return (
-    <MotionConfig reducedMotion={prefs.motion ? "never" : "always"}>
-      <div className={prefs.motion ? "" : "quiet"}>
-        {mode ? (
-          <Suspense fallback={<div className="loading" />}>
-            <Game
-              key={assignment?.gameId || mode}
-              assignment={assignment}
-              {...prefs}
-              mode={mode}
-              settings={() => go("settings")}
-              guide={() => go("guide")}
-              back={() => {
-                if (groupMode) return closeGroup();
-                if (assignment) {
-                  const kind = assignment.kind;
-                  history.replaceState(
-                    { kf: true, page: kind },
-                    "",
-                    "#/" + kind,
-                  );
-                  assign(undefined);
-                  play(null);
-                  set(kind);
-                } else close();
-                refresh();
-              }}
-            />
-          </Suspense>
-        ) : (
-          <Lobby user={user} go={go} />
-        )}
-        <dialog
-          data-events={page === "league" || page === "tournament"}
-          ref={dialog}
-          onCancel={(e) => {
-            e.preventDefault();
-            close();
-          }}
-          onClick={(e) => {
-            if (e.target === dialog.current) close();
-          }}
-        >
-          {page !== "home" && (
-            <motion.div
-              key={page}
-              className="sheet"
-              initial={prefs.motion ? { opacity: 0, y: 20 } : false}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <div className="sheetTop">
-                <img src="./crown.svg" alt="" />
-                <h1>{labels[page]}</h1>
-                <button aria-label="بستن" onClick={close}>
-                  <X />
-                </button>
-              </div>
-              {page === "events" ? (
-                <Competitions go={go} />
-              ) : page === "league" || page === "tournament" ? (
-                <Suspense fallback={<p role="status">در حال بارگذاری…</p>}>
-                  {(() => {
-                    const EventPage = page === "league" ? League : Tournament;
-                    return (
-                      <EventPage
-                        login={() => {
-                          pendingLogin.current = page;
-                          go("profile");
-                        }}
-                        play={() => check.current()}
-                        ranking={() => go("ranking")}
-                      />
-                    );
-                  })()}
-                </Suspense>
-              ) : page === "menu" ? (
-                menu.map((p) => {
-                  const Icon = icons[p];
+    <div className={prefs.motion ? "" : "quiet"}>
+      {mode ? (
+        <Suspense fallback={<div className="loading" />}>
+          <Game
+            key={assignment?.gameId || mode}
+            assignment={assignment}
+            {...prefs}
+            mode={mode}
+            settings={() => go("settings")}
+            guide={() => go("guide")}
+            back={() => {
+              if (groupMode) return closeGroup();
+              if (assignment) {
+                const kind = assignment.kind;
+                history.replaceState(
+                  { kf: true, page: kind },
+                  "",
+                  "#/" + kind,
+                );
+                assign(undefined);
+                play(null);
+                set(kind);
+              } else close();
+              refresh();
+            }}
+          />
+        </Suspense>
+      ) : (
+        <Lobby user={user} go={go} paused={page !== "home"} />
+      )}
+      <dialog
+        data-events={page === "league" || page === "tournament"}
+        ref={dialog}
+        onCancel={(e) => {
+          e.preventDefault();
+          close();
+        }}
+        onClick={(e) => {
+          if (e.target === dialog.current) close();
+        }}
+      >
+        {page !== "home" && (
+          <div key={page} className="sheet">
+            <div className="sheetTop">
+              <img src="./crown.svg" alt="" />
+              <h1>{labels[page]}</h1>
+              <button aria-label="بستن" onClick={close}>
+                <X />
+              </button>
+            </div>
+            {page === "events" ? (
+              <Competitions go={go} />
+            ) : page === "league" || page === "tournament" ? (
+              <Suspense fallback={<p role="status">در حال بارگذاری…</p>}>
+                {(() => {
+                  const EventPage = page === "league" ? League : Tournament;
                   return (
-                    <button className="option" key={p} onClick={() => go(p)}>
-                      <Icon />
-                      {labels[p]}
-                      <ChevronLeft />
-                    </button>
+                    <EventPage
+                      login={() => {
+                        pendingLogin.current = page;
+                        go("profile");
+                      }}
+                      play={() => check.current()}
+                      ranking={() => go("ranking")}
+                    />
                   );
-                })
-              ) : page === "cpu" || page === "training" ? (
-                (["easy", "medium", "hard"] as const).map((v, i) => (
-                  <button className="option" key={v} onClick={() => start(v)}>
-                    <Bot />
-                    {["آسان", "متوسط", "سخت"][i]}
-                    <Play />
+                })()}
+              </Suspense>
+            ) : page === "menu" ? (
+              menu.map((p) => {
+                const Icon = icons[p];
+                return (
+                  <button className="option" key={p} onClick={() => go(p)}>
+                    <Icon />
+                    {labels[p]}
+                    <ChevronLeft />
                   </button>
-                ))
-              ) : page === "guide" ? (
-                <Guide />
-              ) : page === "settings" ? (
-                (
-                  [
-                    ["sound", "صدای بازی", Volume2],
-                    ["haptic", "لرزش", Vibrate],
-                    ["motion", "حرکت‌های تزئینی", Sparkles],
-                  ] as const
-                ).map(([k, t, I]) => (
-                  <button
-                    key={k}
-                    className="option"
-                    role="switch"
-                    aria-checked={prefs[k]}
-                    onClick={() => usePrefs.setState({ [k]: !prefs[k] })}
-                  >
-                    <I />
-                    {t}
-                    <b>{prefs[k] ? "روشن" : "خاموش"}</b>
-                  </button>
-                ))
-              ) : page === "alerts" ? (
-                <Alerts go={go} />
-              ) : page === "online" ? null : (
-                <Account
-                  page={page}
-                  go={go}
-                  refresh={() => {
-                    refresh();
-                    if (pendingLogin.current && accountEmail())
-                      go(pendingLogin.current);
-                  }}
-                />
-              )}
-            </motion.div>
-          )}
-        </dialog>
-      </div>
-    </MotionConfig>
+                );
+              })
+            ) : page === "cpu" || page === "training" ? (
+              (["easy", "medium", "hard"] as const).map((v, i) => (
+                <button className="option" key={v} onClick={() => start(v)}>
+                  <Bot />
+                  {["آسان", "متوسط", "سخت"][i]}
+                  <Play />
+                </button>
+              ))
+            ) : page === "guide" ? (
+              <Guide />
+            ) : page === "settings" ? (
+              (
+                [
+                  ["sound", "صدای بازی", Volume2],
+                  ["haptic", "لرزش", Vibrate],
+                  ["motion", "حرکت‌های تزئینی", Sparkles],
+                ] as const
+              ).map(([k, t, I]) => (
+                <button
+                  key={k}
+                  className="option"
+                  role="switch"
+                  aria-checked={prefs[k]}
+                  onClick={() => usePrefs.setState({ [k]: !prefs[k] })}
+                >
+                  <I />
+                  {t}
+                  <b>{prefs[k] ? "روشن" : "خاموش"}</b>
+                </button>
+              ))
+            ) : page === "alerts" ? (
+              <Alerts go={go} />
+            ) : page === "online" ? null : (
+              <Account
+                page={page}
+                go={go}
+                refresh={() => {
+                  refresh();
+                  if (pendingLogin.current && accountEmail())
+                    go(pendingLogin.current);
+                }}
+              />
+            )}
+          </div>
+        )}
+      </dialog>
+    </div>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

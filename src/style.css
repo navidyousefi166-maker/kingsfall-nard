@@ -656,8 +656,20 @@ dialog::backdrop {
   background: #0d0706ac;
   backdrop-filter: blur(8px);
 }
+@keyframes sheet-open {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
 .sheet {
   padding: 20px;
+  animation: sheet-open 240ms cubic-bezier(0.2, 0.75, 0.3, 1);
+}
+.lobby[data-paused="true"] *,
+.lobby[data-paused="true"] *::before,
+.lobby[data-paused="true"] *::after {
+  animation-play-state: paused;
 }
 .sheetTop,
 .option {

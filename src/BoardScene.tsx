@@ -11,9 +11,10 @@ const tau = Math.PI * 2;
 // Two overhead strip lights and a warm horizon for reflections on the lathed rims.
 function studio() {
   const data = new Float32Array(256 * 128 * 4);
-  for (let y = 0; y < 128; y++)
-    for (let x = 0; x < 256; x++) {
-      const a = y + 11 * Math.sin(x / 22);
+  for (let x = 0; x < 256; x++) {
+    const shift = 11 * Math.sin(x / 22);
+    for (let y = 0; y < 128; y++) {
+      const a = y + shift;
       const power =
         a > 88 && a < 97 && x % 74 < 54
           ? 6
@@ -22,8 +23,13 @@ function studio() {
             : a > 20 && a < 39
               ? 0.85
               : 0.085;
-      data.set([power, power * 0.85, power * 0.7, 1], (y * 256 + x) * 4);
+      const i = (y * 256 + x) * 4;
+      data[i] = power;
+      data[i + 1] = power * 0.85;
+      data[i + 2] = power * 0.7;
+      data[i + 3] = 1;
     }
+  }
   const env = new T.DataTexture(data, 256, 128, T.RGBAFormat, T.FloatType);
   env.mapping = T.EquirectangularReflectionMapping;
   env.needsUpdate = true;

@@ -13,7 +13,7 @@ Use Node 24 and npm ci. Run npm run dev for Vite, npm run lint and npm test for 
 
 Build dist first. With an installed Android SDK 35, build tools 35.0.0, JDK 17 or 21 and Gradle 8.9, run gradle -p android assembleDebug -PnardBillingEnabled=true. Verify assets in the APK match dist and use apksigner verify. The debug certificate cannot replace a store-signed installation. Use a separate device or emulator. Keep release keys, provider credentials and server gates outside source control. Verify both products, cancellation, recovery, idempotent settlement, WebView and reconnection on a dedicated test environment before release.
 
-The home and match environments use original generated artwork, procedural geometry, Vazirmatn (OFL), Lucide (ISC) and GSAP under its standard license. See package-lock.json for pinned software licenses.
+The home and match environments use original generated artwork, procedural geometry, Vazirmatn (OFL) and Lucide (ISC). See package-lock.json for pinned software licenses.
 
 ## League, tournament and publishing
 
