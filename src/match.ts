@@ -25,6 +25,7 @@ export type Match = {
   end_reason?: string;
   tournament_waiting?: boolean;
   tournament_id?: string;
+  turnMs?: number;
   turn_deadline?: string;
   server_now?: string;
   deadline: number;

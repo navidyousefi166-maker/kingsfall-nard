@@ -183,9 +183,11 @@ export default function Game({
   const searching =
     online && (m.phase === "waiting" || m.id.startsWith("cpu-"));
   const playing = !searching && !isDone(m);
+  // Telegram matches started before per-turn clocks retain their time bank.
+  const clockMs = groupMode ? (m.turnMs ?? 300_000) : duration;
   const seconds = m.deadline
-    ? Math.ceil(Math.max(0, m.deadline - now) / 1000)
-    : 30;
+    ? Math.ceil(Math.min(clockMs, Math.max(0, m.deadline - now)) / 1000)
+    : clockMs / 1000;
   const mine = ownTurn(m);
   const opponent = online ? profiles.opponent_username || "حریف" : "رایانه";
   const input =
@@ -300,8 +302,8 @@ export default function Game({
     const left = running
       ? seconds
       : groupMode
-        ? Math.ceil((profiles.clocks?.[side(t)] ?? 300000) / 1000)
-        : 30;
+        ? Math.ceil((profiles.clocks?.[side(t)] ?? clockMs) / 1000)
+        : duration / 1000;
     return (
       <div key={t} className={"kf-player" + (running ? " current" : "")}>
         <div>
@@ -330,7 +332,7 @@ export default function Game({
         <div className={"kf-clock" + (left <= 5 ? " urgent" : "")} role="timer">
           <Clock3 size={14} />
           <b dir="ltr">{m.deadline || !online ? clock(left) : "—"}</b>
-          <progress value={left} max={groupMode ? 300 : duration / 1000} />
+          <progress value={left} max={clockMs / 1000} />
         </div>
       </div>
     );

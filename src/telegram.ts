@@ -34,6 +34,8 @@ type Snapshot = {
   t: number;
   rev: number;
   time: number[];
+  turnMs?: number;
+  turn_deadline?: string;
   names: string[];
   dice: number[];
   result?: string;
@@ -49,8 +51,12 @@ type Snapshot = {
 type Action = "status" | "roll" | "move" | "leave";
 type Pending = { step: Move; preview: Match };
 
-function toMatch(v: Snapshot): Match {
+function toMatch(v: Snapshot, previous?: Match): Match {
   const seat = v.side === 0 ? 1 : -1;
+  const deadline = Date.now() + v.time[v.t];
+  // Repeated snapshots of one turn must never add network delay to the clock.
+  const sameTurn =
+    previous && v.turn_deadline && v.turn_deadline === previous.turn_deadline;
   return {
     id: v.nard.id,
     b: v.nard.b,
@@ -60,7 +66,9 @@ function toMatch(v: Snapshot): Match {
     ds: v.dice,
     rolled: v.nard.rolled,
     rollId: v.nard.rollId,
-    deadline: Date.now() + v.time[v.t],
+    turnMs: v.turnMs,
+    turn_deadline: v.turn_deadline,
+    deadline: sameTurn ? Math.min(previous.deadline, deadline) : deadline,
     phase: v.result
       ? v.nard.reason === "resign"
         ? "left"
@@ -170,7 +178,7 @@ export function connectGroup(
     )
       return;
 
-    const next = toMatch(v);
+    const next = toMatch(v, previous);
     ended = !!v.result;
     profiles({
       self_username: v.names[v.side],
